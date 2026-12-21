@@ -4,7 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 
 import '../../../app/theme/app_theme.dart';
-import '../../../shared/services/maharashtra_location_service.dart';
+import '../../../core/services/maharashtra_location_service.dart';
 import '../../../shared/services/selected_area_storage.dart';
 import '../../../shared/services/gps_location_service.dart';
 

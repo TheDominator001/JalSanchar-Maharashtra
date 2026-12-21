@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- All traffic must use HTTPS, except the Maharashtra location directory
+     server, which does not offer HTTPS yet. Remove this exception as soon as
+     an HTTPS endpoint is available. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">115.124.105.220</domain>
+    </domain-config>
+</network-security-config>
