@@ -72,6 +72,81 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
     }
   }
 
+  Future<bool> _confirm(String title, String message, String action) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    );
+
+    return confirmed == true;
+  }
+
+  Future<void> _setPublication(
+    ManagedDamModel dam, {
+    required bool publish,
+  }) async {
+    final ok = await _confirm(
+      publish ? 'Verify and publish dam?' : 'Unpublish dam?',
+      publish
+          ? 'Confirm that the details of "${dam.damName}" have been checked '
+                'against an official source. Citizens will then see this '
+                'record.'
+          : 'Citizens will no longer see the Firestore record for '
+                '"${dam.damName}".',
+      publish ? 'Publish' : 'Unpublish',
+    );
+    if (!ok || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+
+    try {
+      await _repository.setPublication(
+        damId: dam.damId,
+        publish: publish,
+        uid: widget.account.uid,
+      );
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(publish ? 'Dam published.' : 'Dam unpublished.'),
+        ),
+      );
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('Action failed: $error')));
+    }
+  }
+
+  Future<void> _deleteDam(ManagedDamModel dam) async {
+    final ok = await _confirm(
+      'Delete dam record?',
+      '"${dam.damName}" (${dam.damId}) will be permanently deleted from '
+          'Firestore. Its measurements are not deleted.',
+      'Delete',
+    );
+    if (!ok || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+
+    try {
+      await _repository.deleteDam(dam.damId);
+      messenger.showSnackBar(const SnackBar(content: Text('Dam deleted.')));
+    } catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text('Delete failed: $error')));
+    }
+  }
+
   Future<void> _openDamForm({ManagedDamModel? dam}) async {
     final result = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
@@ -544,6 +619,12 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
                   (dam) => _DamCard(
                     dam: dam,
                     onEdit: () => _openDamForm(dam: dam),
+                    onPublish: account.isPersonalAdministrator
+                        ? () => _setPublication(dam, publish: !dam.isPublished)
+                        : null,
+                    onDelete: account.isPersonalAdministrator
+                        ? () => _deleteDam(dam)
+                        : null,
                   ),
                 ),
             ],
@@ -585,8 +666,15 @@ class _ImportResultRow extends StatelessWidget {
 class _DamCard extends StatelessWidget {
   final ManagedDamModel dam;
   final VoidCallback onEdit;
+  final VoidCallback? onPublish;
+  final VoidCallback? onDelete;
 
-  const _DamCard({required this.dam, required this.onEdit});
+  const _DamCard({
+    required this.dam,
+    required this.onEdit,
+    this.onPublish,
+    this.onDelete,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -613,6 +701,30 @@ class _DamCard extends StatelessWidget {
                   onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined),
                 ),
+                if (onPublish != null || onDelete != null)
+                  PopupMenuButton<String>(
+                    tooltip: 'Dam actions',
+                    onSelected: (value) {
+                      if (value == 'publish') onPublish?.call();
+                      if (value == 'delete') onDelete?.call();
+                    },
+                    itemBuilder: (context) => [
+                      if (onPublish != null)
+                        PopupMenuItem(
+                          value: 'publish',
+                          child: Text(
+                            dam.isPublished
+                                ? 'Unpublish'
+                                : 'Verify and publish',
+                          ),
+                        ),
+                      if (onDelete != null)
+                        const PopupMenuItem(
+                          value: 'delete',
+                          child: Text('Delete'),
+                        ),
+                    ],
+                  ),
               ],
             ),
 

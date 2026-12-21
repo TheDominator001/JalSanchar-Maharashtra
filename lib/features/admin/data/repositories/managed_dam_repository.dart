@@ -83,7 +83,38 @@ class ManagedDamRepository {
     data.remove('createdAt');
     data.remove('createdBy');
 
+    // Verification and publication change only through setPublication.
+    data.remove('verificationStatus');
+    data.remove('publicationStatus');
+    data.remove('lastVerifiedAt');
+
     await document.update(data);
+  }
+
+  /// Publishes a dam to citizens (marking it verified) or takes it back to
+  /// draft. Only the Personal Administrator may do this.
+  Future<void> setPublication({
+    required String damId,
+    required bool publish,
+    required String uid,
+  }) async {
+    final data = <String, dynamic>{
+      'publicationStatus': publish ? 'published' : 'draft',
+      'updatedBy': uid,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    if (publish) {
+      data['verificationStatus'] = 'verified';
+      data['lastVerifiedAt'] = FieldValue.serverTimestamp();
+    }
+
+    await _dams.doc(damId).update(data);
+  }
+
+  /// Deletes a dam record. Only the Personal Administrator may do this.
+  Future<void> deleteDam(String damId) async {
+    await _dams.doc(damId).delete();
   }
 
   List<ManagedDamModel> _mapDocuments(

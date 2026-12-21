@@ -168,8 +168,9 @@ class OfficialUpdateModel {
   List<String> validate() {
     final problems = <String>[];
 
-    if (scopeId.trim().isEmpty)
+    if (scopeId.trim().isEmpty) {
       problems.add('Select a district or state-wide.');
+    }
     if (!kind.categories.containsKey(category)) {
       problems.add('Select a category.');
     }

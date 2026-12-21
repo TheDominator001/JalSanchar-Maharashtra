@@ -627,3 +627,54 @@ test("Citizens can list published updates for their district and state-wide", as
 test("Citizens cannot read draft announcements", async () => {
   await assertFails(getDoc(doc(db(null), "announcements", "a-draft")));
 });
+
+// ------------------------------------------------------------------
+// Dam publication
+// ------------------------------------------------------------------
+
+test("Personal Administrator can verify and publish a dam", async () => {
+  await assertSucceeds(
+    updateDoc(doc(db(PERSONAL_ADMIN), "dams", "dam-1"), {
+      publicationStatus: "published",
+      verificationStatus: "verified",
+      lastVerifiedAt: serverTimestamp(),
+    })
+  );
+});
+
+test("A scoped dam official cannot publish a dam", async () => {
+  await assertFails(
+    updateDoc(doc(db(PUNE_DAM_AUTHORITY), "dams", "dam-1"), {
+      publicationStatus: "published",
+    })
+  );
+});
+
+test("A scoped dam official can still edit dam details", async () => {
+  await assertSucceeds(
+    updateDoc(doc(db(PUNE_DAM_AUTHORITY), "dams", "dam-1"), {
+      river: "Mula",
+    })
+  );
+});
+
+test("A scoped dam official cannot create an already published dam", async () => {
+  await assertFails(
+    setDoc(doc(db(PUNE_DAM_AUTHORITY), "dams", "dam-new"), {
+      damName: "New",
+      scopeId: "Pune",
+      publicationStatus: "published",
+    })
+  );
+});
+
+test("Citizens can list published dams", async () => {
+  await assertSucceeds(
+    getDocs(
+      query(
+        collection(db(null), "dams"),
+        where("publicationStatus", "==", "published")
+      )
+    )
+  );
+});
