@@ -1625,6 +1625,7 @@ service cloud.firestore {
       // Citizens see verified operators only (query with
       // verificationStatus == 'verified'). Applicants see their own.
       allow read: if isStateAdministrator()
+        || (resource == null && signedIn() && request.auth.uid == operatorId)
         || resource.data.verificationStatus == 'verified'
         || (signedIn() && resource.data.get('applicantUid', '') == request.auth.uid)
         || canManageTankerData(resource.data.scopeId);

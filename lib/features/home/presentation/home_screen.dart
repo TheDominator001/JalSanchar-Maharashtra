@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/services/selected_area_storage.dart';
 import '../../../shared/widgets/jal_sanchar_drawer.dart';
+import '../../submissions/presentation/citizen_submissions_screen.dart';
+import '../../tankers/presentation/citizen/tanker_support_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -333,9 +335,23 @@ class _HomeScreenState extends State<HomeScreen> {
                         icon: Icons.science_rounded,
                         title: 'Water Quality',
                       ),
-                      const _ServiceCard(
+                      _ServiceCard(
                         icon: Icons.local_shipping_rounded,
                         title: 'Tanker Support',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const TankerSupportScreen(),
+                          ),
+                        ),
+                      ),
+                      _ServiceCard(
+                        icon: Icons.rate_review_rounded,
+                        title: 'Share and Feedback',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const CitizenSubmissionsScreen(),
+                          ),
+                        ),
                       ),
                       const _ServiceCard(
                         icon: Icons.account_balance_rounded,

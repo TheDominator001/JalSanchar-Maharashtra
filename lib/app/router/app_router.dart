@@ -10,6 +10,7 @@ import '../../features/important_notices/presentation/important_notices_screen.d
 import '../../features/nearby_dams/presentation/nearby_dams_screen.dart';
 import '../../features/dams/presentation/screens/dam_details_screen.dart';
 import '../../features/admin/presentation/screens/admin_login_screen.dart';
+import '../../features/complaints/presentation/citizen_complaints_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/welcome',
@@ -69,11 +70,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/complaints',
-              builder: (context, state) => const FeaturePlaceholderScreen(
-                title: 'Complaints',
-                subtitle: 'Register and track water-related complaints',
-                icon: Icons.report_problem_rounded,
-              ),
+              builder: (context, state) => const CitizenComplaintsScreen(),
             ),
           ],
         ),

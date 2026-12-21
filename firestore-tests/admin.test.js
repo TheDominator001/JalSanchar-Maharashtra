@@ -765,3 +765,37 @@ test("Citizens cannot create notifications", async () => {
     })
   );
 });
+
+test("An applicant can check their own operator record before applying", async () => {
+  await assertSucceeds(getDoc(doc(db(APPLICANT), "tanker_operators", APPLICANT)));
+  await assertFails(getDoc(doc(db(APPLICANT), "tanker_operators", OTHER_CITIZEN)));
+});
+
+test("Officials can check whether a tanker registration number is free", async () => {
+  await assertSucceeds(getDoc(doc(db(PUNE_DISTRICT), "tankers", "MH12ZZ0001")));
+  await assertFails(getDoc(doc(db(NASHIK_DISTRICT), "tankers", "MH12AB1234")));
+  await assertFails(getDoc(doc(db(CITIZEN), "tankers", "MH12ZZ0001")));
+});
+
+test("A district administrator lists operators, requests and complaints in their district", async () => {
+  const s = db(PUNE_DISTRICT);
+  for (const name of ["tanker_operators", "tankers", "water_requests", "complaints", "video_submissions"]) {
+    await assertSucceeds(
+      getDocs(query(collection(s, name), where("scopeId", "==", "Pune")))
+    );
+  }
+  await assertFails(getDocs(collection(s, "water_requests")));
+});
+
+test("An applicant records their verification documents", async () => {
+  await assertSucceeds(
+    setDoc(doc(db(APPLICANT), "operator_verifications", APPLICANT), {
+      documents: [{ label: "Licence", reference: "TL-123" }],
+      updatedBy: APPLICANT,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    getDoc(doc(db(OTHER_CITIZEN), "operator_verifications", APPLICANT))
+  );
+});
