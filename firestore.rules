@@ -158,7 +158,8 @@ service cloud.firestore {
           'updatedBy',
           'updatedAt',
           'publishedBy',
-          'publishedAt'
+          'publishedAt',
+          'lastAuditId'
         ])
         && data.scopeId is string
         && data.scopeId.size() > 0
@@ -209,7 +210,8 @@ service cloud.firestore {
           'updatedBy',
           'updatedAt',
           'publishedBy',
-          'publishedAt'
+          'publishedAt',
+          'lastAuditId'
         ])
         && data.kind in ['announcement', 'notice']
         && data.scopeId is string
@@ -584,10 +586,17 @@ service cloud.firestore {
             'assignedScopeIds',
             'reviewedAt',
             'reviewedBy',
-            'reviewRemarks'
+            'reviewRemarks',
+            'updatedBy',
+            'updatedAt',
+            'lastAuditId'
           ])
 
-        && data.uid == resource.data.uid;
+        && data.uid == resource.data.uid
+
+        && stampedNow()
+
+        && auditedBy('official_applications', userId);
     }
 
     function validApproval(userId) {
@@ -706,6 +715,656 @@ service cloud.firestore {
     }
 
     // ========================================================
+    // AUDIT TRAIL FOR ADMINISTRATIVE CHANGES
+    // ========================================================
+
+    // Audited documents name their audit entry in lastAuditId. The entry
+    // must be written by the same official in the same request.
+    function auditedBy(entityType, entityId) {
+      let id = request.resource.data.get('lastAuditId', '');
+
+      return id is string
+        && id.size() > 0
+        && existsAfter(auditPath(id))
+        && auditEntryMatches(getAfter(auditPath(id)).data, entityType, entityId);
+    }
+
+    function auditEntryMatches(log, entityType, entityId) {
+      return log.performedBy == request.auth.uid
+        && log.entityType == entityType
+        && log.entityId == entityId
+        && log.createdAt == request.time;
+    }
+
+    // The written document records who changed it, and when.
+    function stampedNow() {
+      return request.resource.data.get('updatedBy', '') == request.auth.uid
+        && request.resource.data.get('updatedAt', null) == request.time;
+    }
+
+    // An audit entry for any change other than measurement review. It is
+    // accepted only when the document it names was written (or deleted) by
+    // the same official in the same request.
+    function validGeneralAudit(logId) {
+      let data = request.resource.data;
+
+      return isActiveOfficial()
+        && data.keys().hasAll([
+          'entityType',
+          'entityId',
+          'action',
+          'performedBy',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'entityType',
+          'entityId',
+          'action',
+          'performedBy',
+          'scopeId',
+          'reason',
+          'details',
+          'createdAt'
+        ])
+        // entityType is the audited document's collection name.
+        && data.entityType is string
+        && data.entityType.matches('^(official_accounts|official_applications|dams|water_supply_schedules|announcements|tanker_operators|tankers|water_requests|complaints|video_submissions|feedback)$')
+        && data.entityId is string
+        && data.entityId.size() > 0
+        && data.action is string
+        && data.action.size() > 0
+        && data.action.size() <= 64
+        && data.performedBy == request.auth.uid
+        && data.createdAt == request.time
+        && (
+          data.get('reason', null) == null
+          || (data.reason is string && data.reason.size() <= 1000)
+        )
+        && auditTargetMatches(
+          logId,
+          /databases/$(database)/documents/$(data.entityType)/$(data.entityId)
+        );
+    }
+
+    function auditTargetMatches(logId, path) {
+      return existsAfter(path)
+        ? auditTargetStamped(logId, getAfter(path).data)
+        // A deletion: the document existed and is gone after this request.
+        : exists(path);
+    }
+
+    function auditTargetStamped(logId, entity) {
+      return entity.get('lastAuditId', '') == logId
+        && entity.get('updatedBy', '') == request.auth.uid
+        && entity.get('updatedAt', null) == request.time;
+    }
+
+    // ========================================================
+    // SHARED VALIDATION
+    // ========================================================
+
+    // The 36 districts of Maharashtra (matches DistrictScope in the app).
+    // A single pattern keeps the check to one expression.
+    function isDistrict(value) {
+      return value is string
+        && value.matches('^(Ahilyanagar|Akola|Amravati|Beed|Bhandara|Buldhana|Chandrapur|Chhatrapati Sambhajinagar|Dharashiv|Dhule|Gadchiroli|Gondia|Hingoli|Jalgaon|Jalna|Kolhapur|Latur|Mumbai City|Mumbai Suburban|Nagpur|Nanded|Nandurbar|Nashik|Palghar|Parbhani|Pune|Raigad|Ratnagiri|Sangli|Satara|Sindhudurg|Solapur|Thane|Wardha|Washim|Yavatmal)$');
+    }
+
+    function isIndianMobile(value) {
+      return value is string && value.matches('^[+]91[6-9][0-9]{9}$');
+    }
+
+    function boundedText(value, minSize, maxSize) {
+      return value is string
+        && value.size() >= minSize
+        && value.size() <= maxSize;
+    }
+
+    function optionalText(data, key, maxSize) {
+      return data.get(key, null) == null
+        || boundedText(data.get(key, ''), 0, maxSize);
+    }
+
+    // ========================================================
+    // OFFICIAL ACCOUNT CHANGES
+    // ========================================================
+
+    function validAccountChange() {
+      let data = request.resource.data;
+
+      return data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'roles',
+          'scopeIds',
+          'statusReason',
+          'updatedBy',
+          'updatedAt',
+          'lastAuditId'
+        ])
+        && data.status in ['active', 'suspended']
+        && data.roles is list
+        && data.roles.size() == 1
+        && data.roles[0] in [
+          'district_administrator',
+          'municipal_administrator',
+          'taluka_administrator',
+          'dam_authority',
+          'data_entry_officer',
+          'approving_officer'
+        ]
+        && data.scopeIds is list
+        && data.scopeIds.size() == 1
+        && isDistrict(data.scopeIds[0])
+        && optionalText(data, 'statusReason', 500)
+        && stampedNow();
+    }
+
+    // ========================================================
+    // TANKER, REQUEST, COMPLAINT AND SUBMISSION HELPERS
+    // ========================================================
+
+    // Tanker services are run by the State Administrator state-wide, and by
+    // district, municipal and taluka administrators in their jurisdiction.
+    function canManageTankerData(scopeId) {
+      return hasOfficialAccount()
+        && tankerManagerAccount(officialAccount(), scopeId);
+    }
+
+    // Reads the caller's account once, keeping each request well inside
+    // the rules evaluation limit.
+    function tankerManagerAccount(acct, scopeId) {
+      return acct.get('status', '') == 'active'
+        && acct.get('roles', []) is list
+        && acct.get('scopeIds', []) is list
+        && (
+          acct.roles.hasAny(['state_administrator'])
+          || (
+            acct.roles.hasAny([
+              'district_administrator',
+              'municipal_administrator',
+              'taluka_administrator'
+            ])
+            && !acct.roles.hasAny(['personal_administrator'])
+            && !acct.scopeIds.hasAny(['*'])
+            && scopeId is string
+            && acct.scopeIds.hasAny([scopeId])
+          )
+        );
+    }
+
+    function canManageComplaintData(scopeId) {
+      return canManageTankerData(scopeId);
+    }
+
+    // Citizen submissions (project videos) are reviewed by the State
+    // Administrator and district administrators in their district.
+    function canReviewSubmission(scopeId) {
+      return hasOfficialAccount()
+        && submissionReviewerAccount(officialAccount(), scopeId);
+    }
+
+    function submissionReviewerAccount(acct, scopeId) {
+      return acct.get('status', '') == 'active'
+        && acct.get('roles', []) is list
+        && acct.get('scopeIds', []) is list
+        && (
+          acct.roles.hasAny(['state_administrator'])
+          || (
+            acct.roles.hasAny(['district_administrator'])
+            && !acct.scopeIds.hasAny(['*'])
+            && scopeId is string
+            && acct.scopeIds.hasAny([scopeId])
+          )
+        );
+    }
+
+    function operatorPath(operatorId) {
+      return /databases/$(database)/documents/tanker_operators/$(operatorId);
+    }
+
+    function tankerPath(tankerId) {
+      return /databases/$(database)/documents/tankers/$(tankerId);
+    }
+
+    function validOperatorFields() {
+      let data = request.resource.data;
+
+      return data.keys().hasOnly([
+          'name',
+          'operatorType',
+          'organisation',
+          'contactPhone',
+          'scopeId',
+          'serviceAreas',
+          'verificationStatus',
+          'verifiedBy',
+          'verifiedAt',
+          'statusReason',
+          'applicantUid',
+          'createdBy',
+          'createdAt',
+          'updatedBy',
+          'updatedAt',
+          'lastAuditId'
+        ])
+        && boundedText(data.name, 3, 120)
+        && data.operatorType in ['government', 'private']
+        && optionalText(data, 'organisation', 160)
+        && isIndianMobile(data.contactPhone)
+        && isDistrict(data.scopeId)
+        && data.serviceAreas is list
+        && data.serviceAreas.size() <= 50
+        && data.verificationStatus in [
+          'pending',
+          'verified',
+          'rejected',
+          'suspended'
+        ]
+        && optionalText(data, 'statusReason', 500);
+    }
+
+    // Officials add operators. Government operators are authorised by the
+    // adding official; private operators start pending verification.
+    function validOperatorCreateByOfficial(operatorId) {
+      let data = request.resource.data;
+
+      return canManageTankerData(data.scopeId)
+        && validOperatorFields()
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time
+        && stampedNow()
+        && (
+          data.operatorType == 'government'
+            ? (
+              data.verificationStatus == 'verified'
+              && data.verifiedBy == request.auth.uid
+              && data.verifiedAt == request.time
+            )
+            : (
+              data.verificationStatus == 'pending'
+              && data.get('verifiedBy', null) == null
+            )
+        )
+        && auditedBy('tanker_operators', operatorId);
+    }
+
+    // A private operator applies for themselves, using their own user ID.
+    function validOperatorApplication(operatorId) {
+      let data = request.resource.data;
+
+      return signedIn()
+        && operatorId == request.auth.uid
+        && validOperatorFields()
+        && data.operatorType == 'private'
+        && data.verificationStatus == 'pending'
+        && data.applicantUid == request.auth.uid
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time
+        && data.get('verifiedBy', null) == null
+        && data.get('lastAuditId', null) == null;
+    }
+
+    function validOperatorUpdate(operatorId) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let changed = after.diff(before).affectedKeys();
+
+      return canManageTankerData(before.scopeId)
+        && after.scopeId == before.scopeId
+        && validOperatorFields()
+        && !changed.hasAny([
+          'operatorType',
+          'applicantUid',
+          'createdBy',
+          'createdAt'
+        ])
+        && stampedNow()
+        && (
+          !changed.hasAny(['verificationStatus'])
+            ? !changed.hasAny(['verifiedBy', 'verifiedAt'])
+            : after.verificationStatus == 'verified'
+              ? (
+                after.verifiedBy == request.auth.uid
+                && after.verifiedAt == request.time
+              )
+              : (
+                after.verificationStatus in ['rejected', 'suspended']
+                && boundedText(after.get('statusReason', ''), 5, 500)
+              )
+        )
+        && auditedBy('tanker_operators', operatorId);
+    }
+
+    function validTankerFields(tankerId) {
+      let data = request.resource.data;
+
+      return data.keys().hasOnly([
+          'registrationNumber',
+          'capacityLitres',
+          'operatorId',
+          'operatorName',
+          'operatorType',
+          'scopeId',
+          'status',
+          'createdBy',
+          'createdAt',
+          'updatedBy',
+          'updatedAt',
+          'lastAuditId'
+        ])
+        && data.registrationNumber == tankerId
+        && data.registrationNumber.matches('^[A-Z]{2}[0-9]{2}[A-Z]{0,3}[0-9]{4}$')
+        && data.capacityLitres is int
+        && data.capacityLitres >= 1000
+        && data.capacityLitres <= 50000
+        && data.operatorId is string
+        && boundedText(data.operatorName, 1, 120)
+        && data.operatorType in ['government', 'private']
+        && isDistrict(data.scopeId)
+        && data.status in ['active', 'inactive'];
+    }
+
+    // An active tanker must belong to a verified operator in the same
+    // district.
+    function tankerOperatorEligible() {
+      let data = request.resource.data;
+
+      return data.status == 'inactive'
+        || operatorEligible(get(operatorPath(data.operatorId)).data, data);
+    }
+
+    function operatorEligible(operator, data) {
+      return operator.verificationStatus == 'verified'
+        && operator.scopeId == data.scopeId
+        && operator.operatorType == data.operatorType;
+    }
+
+    function validRequestCreate() {
+      let data = request.resource.data;
+
+      return signedIn()
+        && data.keys().hasOnly([
+          'requesterUid',
+          'requesterName',
+          'contactPhone',
+          'scopeId',
+          'areaType',
+          'locationText',
+          'quantityLitres',
+          'purpose',
+          'notes',
+          'status',
+          'createdAt',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.requesterUid == request.auth.uid
+        && boundedText(data.requesterName, 2, 120)
+        && isIndianMobile(data.contactPhone)
+        && isDistrict(data.scopeId)
+        && data.areaType in ['rural', 'urban']
+        && boundedText(data.locationText, 3, 300)
+        && data.quantityLitres is int
+        && data.quantityLitres >= 500
+        && data.quantityLitres <= 50000
+        && data.purpose in ['drinking', 'domestic', 'livestock', 'other']
+        && optionalText(data, 'notes', 500)
+        && data.status == 'submitted'
+        && data.createdAt == request.time
+        && stampedNow();
+    }
+
+    // Officials move a request through assignment and delivery. The target
+    // status picks one transition to evaluate.
+    function validRequestOfficialUpdate(requestId) {
+      let before = resource.data;
+      let after = request.resource.data;
+
+      return canManageTankerData(before.scopeId)
+        && after.diff(before).affectedKeys().hasOnly([
+          'status',
+          'assignedOperatorId',
+          'assignedOperatorName',
+          'assignedTankerId',
+          'assignedBy',
+          'assignedAt',
+          'deliveredAt',
+          'deliveryNote',
+          'statusReason',
+          'updatedBy',
+          'updatedAt',
+          'lastAuditId'
+        ])
+        && stampedNow()
+        && (
+          after.status == 'assigned'
+            ? validRequestAssignment(before, after)
+            : after.status == 'in_transit'
+              ? before.status == 'assigned'
+              : after.status == 'delivered'
+                ? (
+                  before.status in ['assigned', 'in_transit']
+                  && after.deliveredAt == request.time
+                  && optionalText(after, 'deliveryNote', 500)
+                )
+                : (
+                  after.status == 'rejected'
+                  && before.status in ['submitted', 'assigned']
+                  && boundedText(after.get('statusReason', ''), 5, 500)
+                )
+        )
+        && auditedBy('water_requests', requestId);
+    }
+
+    function validRequestAssignment(before, after) {
+      return before.status in ['submitted', 'assigned']
+        && after.assignedBy == request.auth.uid
+        && after.assignedAt == request.time
+        && boundedText(after.assignedOperatorName, 1, 120)
+        && assignedTankerEligible(
+          get(tankerPath(after.assignedTankerId)).data,
+          after
+        );
+    }
+
+    function assignedTankerEligible(tanker, after) {
+      return tanker.status == 'active'
+        && tanker.scopeId == after.scopeId
+        && tanker.operatorId == after.assignedOperatorId
+        && get(operatorPath(tanker.operatorId)).data.verificationStatus == 'verified';
+    }
+
+    // A citizen may cancel their own request before delivery starts.
+    function validRequestCancel() {
+      return resource.data.requesterUid == request.auth.uid
+        && resource.data.status in ['submitted', 'assigned']
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && stampedNow();
+    }
+
+    function validComplaintCreate() {
+      let data = request.resource.data;
+
+      return signedIn()
+        && data.keys().hasOnly([
+          'referenceNumber',
+          'userId',
+          'complainantName',
+          'contactPhone',
+          'scopeId',
+          'locationText',
+          'category',
+          'description',
+          'status',
+          'createdAt',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && boundedText(data.referenceNumber, 6, 32)
+        && boundedText(data.complainantName, 2, 120)
+        && (data.get('contactPhone', null) == null || isIndianMobile(data.contactPhone))
+        && isDistrict(data.scopeId)
+        && boundedText(data.locationText, 3, 300)
+        && data.category in [
+          'no_supply',
+          'low_pressure',
+          'water_quality',
+          'leakage',
+          'tanker_delay',
+          'billing',
+          'other'
+        ]
+        && boundedText(data.description, 10, 2000)
+        && data.status == 'submitted'
+        && data.createdAt == request.time
+        && stampedNow();
+    }
+
+    function validComplaintOfficialUpdate(complaintId) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let changed = after.diff(before).affectedKeys();
+
+      return canManageComplaintData(before.scopeId)
+        && changed.hasOnly([
+          'status',
+          'officialResponse',
+          'respondedBy',
+          'respondedAt',
+          'updatedBy',
+          'updatedAt',
+          'lastAuditId'
+        ])
+        && after.status in ['submitted', 'in_progress', 'resolved', 'rejected', 'closed']
+        && optionalText(after, 'officialResponse', 2000)
+        && (
+          !changed.hasAny(['officialResponse'])
+          || (
+            after.respondedBy == request.auth.uid
+            && after.respondedAt == request.time
+          )
+        )
+        && (
+          !(after.status in ['resolved', 'rejected'])
+          || boundedText(after.get('officialResponse', ''), 5, 2000)
+        )
+        && stampedNow()
+        && auditedBy('complaints', complaintId);
+    }
+
+    function validVideoSubmissionCreate() {
+      let data = request.resource.data;
+
+      return signedIn()
+        && data.keys().hasOnly([
+          'submittedBy',
+          'submitterName',
+          'videoUrl',
+          'scopeId',
+          'taluka',
+          'village',
+          'colony',
+          'remarks',
+          'reviewStatus',
+          'createdAt',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.submittedBy == request.auth.uid
+        && boundedText(data.submitterName, 2, 120)
+        && boundedText(data.videoUrl, 12, 500)
+        && data.videoUrl.matches('^https://.+')
+        && isDistrict(data.scopeId)
+        && boundedText(data.taluka, 2, 120)
+        && boundedText(data.village, 2, 120)
+        && optionalText(data, 'colony', 120)
+        && optionalText(data, 'remarks', 1000)
+        && data.reviewStatus == 'pending'
+        && data.createdAt == request.time
+        && stampedNow();
+    }
+
+    function validReviewUpdate(entityType, entityId, statuses) {
+      let after = request.resource.data;
+
+      return after.diff(resource.data).affectedKeys().hasOnly([
+          'reviewStatus',
+          'reviewNote',
+          'reviewedBy',
+          'reviewedAt',
+          'updatedBy',
+          'updatedAt',
+          'lastAuditId'
+        ])
+        && after.reviewStatus in statuses
+        && after.reviewedBy == request.auth.uid
+        && after.reviewedAt == request.time
+        && optionalText(after, 'reviewNote', 1000)
+        && stampedNow()
+        && auditedBy(entityType, entityId);
+    }
+
+    function validFeedbackCreate() {
+      let data = request.resource.data;
+
+      return signedIn()
+        && data.keys().hasOnly([
+          'userId',
+          'rating',
+          'reason',
+          'reviewStatus',
+          'createdAt',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && boundedText(data.reason, 3, 2000)
+        && data.reviewStatus == 'new'
+        && data.createdAt == request.time
+        && stampedNow();
+    }
+
+    function validNotificationCreate() {
+      let data = request.resource.data;
+
+      return isActiveOfficial()
+        && data.keys().hasOnly([
+          'recipientUid',
+          'title',
+          'body',
+          'category',
+          'refId',
+          'createdBy',
+          'createdAt',
+          'readAt'
+        ])
+        && boundedText(data.recipientUid, 1, 128)
+        && boundedText(data.title, 3, 120)
+        && boundedText(data.body, 3, 1000)
+        && data.category in [
+          'water_request',
+          'complaint',
+          'tanker_operator',
+          'video_submission',
+          'account'
+        ]
+        && optionalText(data, 'refId', 128)
+        && data.createdBy == request.auth.uid
+        && data.createdAt == request.time
+        && data.get('readAt', null) == null;
+    }
+
+
+    // ========================================================
     // CITIZEN USER ACCOUNTS
     // ========================================================
 
@@ -759,8 +1418,20 @@ service cloud.firestore {
         && !exists(officialPath(userId))
         && validOfficialAccountCreate(userId);
 
-      // Prevent client-side role and jurisdiction changes.
-      allow update, delete: if false;
+      // The State Administrator may suspend, reactivate or reassign
+      // officials it approved. The two administrator accounts are managed
+      // only from the Firebase console. Every change is audited.
+      allow update: if isStateAdministrator()
+        && request.auth.uid != userId
+        && resource.data.roles is list
+        && !resource.data.roles.hasAny([
+          'state_administrator',
+          'personal_administrator'
+        ])
+        && validAccountChange()
+        && auditedBy('official_accounts', userId);
+
+      allow delete: if false;
     }
 
     // ========================================================
@@ -937,34 +1608,180 @@ service cloud.firestore {
 
     match /complaints/{complaintId} {
 
-      allow create: if signedIn()
-        && request.resource.data.userId == request.auth.uid;
+      allow create: if validComplaintCreate();
 
-      allow read: if signedIn()
-        && (
-          resource.data.userId == request.auth.uid
-          || canManageOfficialData(resource.data.scopeId)
+      // Role checks come first so unfiltered official queries are allowed.
+      allow read: if isStateAdministrator()
+        || (signedIn() && resource.data.userId == request.auth.uid)
+        || canManageComplaintData(resource.data.scopeId);
+
+      allow update: if validComplaintOfficialUpdate(complaintId);
+
+      allow delete: if false;
+    }
+
+    // ========================================================
+    // TANKER OPERATORS
+    // ========================================================
+
+    match /tanker_operators/{operatorId} {
+
+      // Citizens see verified operators only (query with
+      // verificationStatus == 'verified'). Applicants see their own.
+      allow read: if isStateAdministrator()
+        || resource.data.verificationStatus == 'verified'
+        || (signedIn() && resource.data.get('applicantUid', '') == request.auth.uid)
+        || canManageTankerData(resource.data.scopeId);
+
+      allow create: if request.resource.data.get('lastAuditId', null) == null
+        ? validOperatorApplication(operatorId)
+        : validOperatorCreateByOfficial(operatorId);
+
+      allow update: if validOperatorUpdate(operatorId);
+
+      // Operators are suspended, never deleted, so history is kept.
+      allow delete: if false;
+    }
+
+    // Verification documents stay private to officials and the applicant.
+    match /operator_verifications/{operatorId} {
+
+      allow read: if isStateAdministrator()
+        || (signedIn() && request.auth.uid == operatorId)
+        || (
+          exists(operatorPath(operatorId))
+          && canManageTankerData(get(operatorPath(operatorId)).data.scopeId)
         );
 
-      allow update: if signedIn()
-        && (
-          (
-            resource.data.userId == request.auth.uid
-            && request.resource.data.userId == request.auth.uid
-            && request.resource.data.scopeId
-              == resource.data.scopeId
+      allow create, update: if (
+          (signedIn() && request.auth.uid == operatorId)
+          || (
+            existsAfter(operatorPath(operatorId))
+            && canManageTankerData(getAfter(operatorPath(operatorId)).data.scopeId)
           )
-          ||
-          (
-            canManageOfficialData(resource.data.scopeId)
-            && canManageOfficialData(
-              request.resource.data.scopeId
-            )
-          )
+        )
+        && request.resource.data.keys().hasOnly([
+          'documents',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && request.resource.data.documents is list
+        && request.resource.data.documents.size() <= 10
+        && stampedNow();
+
+      allow delete: if false;
+    }
+
+    // ========================================================
+    // TANKERS
+    // ========================================================
+
+    // Document ID is the vehicle registration number, which prevents
+    // duplicate registrations.
+    match /tankers/{tankerId} {
+
+      allow read: if isStateAdministrator()
+        || canManageTankerData(resource.data.scopeId);
+
+      allow create: if canManageTankerData(request.resource.data.scopeId)
+        && validTankerFields(tankerId)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && stampedNow()
+        && tankerOperatorEligible()
+        && auditedBy('tankers', tankerId);
+
+      allow update: if canManageTankerData(resource.data.scopeId)
+        && validTankerFields(tankerId)
+        && request.resource.data.scopeId == resource.data.scopeId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'registrationNumber',
+          'createdBy',
+          'createdAt'
+        ])
+        && stampedNow()
+        && tankerOperatorEligible()
+        && auditedBy('tankers', tankerId);
+
+      allow delete: if false;
+    }
+
+    // ========================================================
+    // TANKER WATER REQUESTS
+    // ========================================================
+
+    match /water_requests/{requestId} {
+
+      allow create: if validRequestCreate();
+
+      allow read: if isStateAdministrator()
+        || (signedIn() && resource.data.requesterUid == request.auth.uid)
+        || canManageTankerData(resource.data.scopeId);
+
+      allow update: if request.resource.data.get('status', '') == 'cancelled'
+        ? validRequestCancel()
+        : validRequestOfficialUpdate(requestId);
+
+      allow delete: if false;
+    }
+
+    // ========================================================
+    // PROJECT VIDEO SUBMISSIONS AND FEEDBACK
+    // ========================================================
+
+    match /video_submissions/{submissionId} {
+
+      allow create: if validVideoSubmissionCreate();
+
+      allow read: if isStateAdministrator()
+        || resource.data.reviewStatus == 'approved'
+        || (signedIn() && resource.data.submittedBy == request.auth.uid)
+        || canReviewSubmission(resource.data.scopeId);
+
+      allow update: if canReviewSubmission(resource.data.scopeId)
+        && validReviewUpdate(
+          'video_submissions',
+          submissionId,
+          ['approved', 'rejected']
         );
 
       allow delete: if false;
     }
+
+    match /feedback/{feedbackId} {
+
+      allow create: if validFeedbackCreate();
+
+      allow read: if isStateAdministrator()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+
+      allow update: if isStateAdministrator()
+        && validReviewUpdate('feedback', feedbackId, ['reviewed']);
+
+      allow delete: if false;
+    }
+
+    // ========================================================
+    // IN-APP NOTIFICATIONS
+    // ========================================================
+
+    match /notifications/{notificationId} {
+
+      allow create: if validNotificationCreate();
+
+      allow read: if signedIn()
+        && resource.data.recipientUid == request.auth.uid;
+
+      // The recipient may only mark a notification as read, or remove it.
+      allow update: if signedIn()
+        && resource.data.recipientUid == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+        && request.resource.data.readAt == request.time;
+
+      allow delete: if signedIn()
+        && resource.data.recipientUid == request.auth.uid;
+    }
+
 
     // ========================================================
     // AUDIT LOGS
@@ -976,7 +1793,9 @@ service cloud.firestore {
 
       // Entries are accepted only alongside the change they record, and
       // can never be edited or removed.
-      allow create: if validMeasurementAudit(logId);
+      allow create: if request.resource.data.get('entityType', '') == 'dam_measurement'
+        ? validMeasurementAudit(logId)
+        : validGeneralAudit(logId);
       allow update, delete: if false;
     }
   }
