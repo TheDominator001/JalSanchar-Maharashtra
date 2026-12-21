@@ -439,20 +439,42 @@ service cloud.firestore {
       allow read: if isPublishedVerifiedMeasurement()
         || canReadMeasurementData(resource.data.scopeId);
 
+      // Clients may only create unverified drafts. Verification and
+      // publication are performed by Cloud Functions (Admin SDK).
       allow create: if canManageMeasurementData(
-        request.resource.data.scopeId
-      );
+          request.resource.data.scopeId
+        )
+        && request.resource.data.verificationStatus == 'pending'
+        && request.resource.data.publicationStatus == 'draft'
+        && !('verifiedBy' in request.resource.data)
+        && !('publishedBy' in request.resource.data)
+        && !('publishedAt' in request.resource.data);
 
+      // Clients may edit only drafts, and may not touch workflow fields.
       allow update: if canManageMeasurementData(
           resource.data.scopeId
         )
         && canManageMeasurementData(
           request.resource.data.scopeId
-        );
+        )
+        && resource.data.publicationStatus == 'draft'
+        && request.resource.data.scopeId == resource.data.scopeId
+        && !request.resource.data.diff(resource.data)
+          .affectedKeys()
+          .hasAny([
+            'verificationStatus',
+            'publicationStatus',
+            'verifiedBy',
+            'verifiedAt',
+            'publishedBy',
+            'publishedAt'
+          ]);
 
+      // Only unpublished drafts can be deleted from the client.
       allow delete: if canManageMeasurementData(
-        resource.data.scopeId
-      );
+          resource.data.scopeId
+        )
+        && resource.data.publicationStatus == 'draft';
     }
 
     // ========================================================
