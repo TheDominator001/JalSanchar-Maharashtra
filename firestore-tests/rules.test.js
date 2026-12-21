@@ -94,6 +94,27 @@ function newSchedule(uid, scopeId = "Pune", overrides = {}) {
   };
 }
 
+function newUpdate(uid, scopeId = "Pune", overrides = {}) {
+  return {
+    kind: "announcement",
+    scopeId,
+    category: "supply",
+    priority: "normal",
+    title: "Supply update",
+    message: "Supply will be reduced on Monday for maintenance.",
+    areaDescription: null,
+    effectiveFrom: null,
+    effectiveTo: null,
+    dataSource: "Test office",
+    publicationStatus: "draft",
+    createdBy: uid,
+    createdAt: serverTimestamp(),
+    updatedBy: uid,
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  };
+}
+
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: "demo-jalsanchar",
@@ -144,6 +165,21 @@ beforeEach(async () => {
       ...draftMeasurement(PUNE_ENTRY),
       verificationStatus: "verified",
       publicationStatus: "published",
+    });
+
+    await setDoc(doc(admin, "announcements", "a-draft"), {
+      ...newUpdate(PUNE_DISTRICT),
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    });
+
+    await setDoc(doc(admin, "announcements", "a-published"), {
+      ...newUpdate(STATE_ADMIN, "Maharashtra"),
+      publicationStatus: "published",
+      publishedBy: STATE_ADMIN,
+      publishedAt: Timestamp.now(),
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
 
     await setDoc(doc(admin, "water_supply_schedules", "s-1"), {
@@ -482,4 +518,112 @@ test("Scoped officials can list schedules in their scope", async () => {
       )
     )
   );
+});
+
+// ------------------------------------------------------------------
+// Announcements and important notices
+// ------------------------------------------------------------------
+
+test("State Administrator can draft a state-wide announcement", async () => {
+  await assertSucceeds(
+    setDoc(
+      doc(db(STATE_ADMIN), "announcements", "a-new"),
+      newUpdate(STATE_ADMIN, "Maharashtra")
+    )
+  );
+});
+
+test("State Administrator can list all announcements", async () => {
+  await assertSucceeds(getDocs(collection(db(STATE_ADMIN), "announcements")));
+});
+
+test("District administrator cannot post state-wide", async () => {
+  await assertFails(
+    setDoc(
+      doc(db(PUNE_DISTRICT), "announcements", "a-new"),
+      newUpdate(PUNE_DISTRICT, "Maharashtra")
+    )
+  );
+});
+
+test("District administrator can draft a notice for their district", async () => {
+  await assertSucceeds(
+    setDoc(
+      doc(db(PUNE_DISTRICT), "announcements", "a-new"),
+      newUpdate(PUNE_DISTRICT, "Pune", {
+        kind: "notice",
+        category: "maintenance",
+        priority: "urgent",
+      })
+    )
+  );
+});
+
+test("Personal Administrator cannot post announcements", async () => {
+  await assertFails(
+    setDoc(
+      doc(db(PERSONAL_ADMIN), "announcements", "a-new"),
+      newUpdate(PERSONAL_ADMIN, "Pune")
+    )
+  );
+});
+
+test("A new announcement must start as a draft", async () => {
+  await assertFails(
+    setDoc(
+      doc(db(PUNE_DISTRICT), "announcements", "a-new"),
+      newUpdate(PUNE_DISTRICT, "Pune", { publicationStatus: "published" })
+    )
+  );
+});
+
+test("An announcement needs a message and an issuing office", async () => {
+  await assertFails(
+    setDoc(
+      doc(db(PUNE_DISTRICT), "announcements", "a-new"),
+      newUpdate(PUNE_DISTRICT, "Pune", { message: "short" })
+    )
+  );
+  await assertFails(
+    setDoc(
+      doc(db(PUNE_DISTRICT), "announcements", "a-new2"),
+      newUpdate(PUNE_DISTRICT, "Pune", { dataSource: "" })
+    )
+  );
+});
+
+test("A district administrator can publish their draft", async () => {
+  await assertSucceeds(
+    updateDoc(doc(db(PUNE_DISTRICT), "announcements", "a-draft"), {
+      publicationStatus: "published",
+      publishedBy: PUNE_DISTRICT,
+      publishedAt: serverTimestamp(),
+      updatedBy: PUNE_DISTRICT,
+      updatedAt: serverTimestamp(),
+    })
+  );
+});
+
+test("Published announcements cannot be deleted", async () => {
+  await assertFails(
+    deleteDoc(doc(db(STATE_ADMIN), "announcements", "a-published"))
+  );
+  await assertSucceeds(deleteDoc(doc(db(PUNE_DISTRICT), "announcements", "a-draft")));
+});
+
+test("Citizens can list published updates for their district and state-wide", async () => {
+  await assertSucceeds(
+    getDocs(
+      query(
+        collection(db(null), "announcements"),
+        where("scopeId", "in", ["Maharashtra", "Pune"]),
+        where("publicationStatus", "==", "published"),
+        orderBy("publishedAt", "desc")
+      )
+    )
+  );
+});
+
+test("Citizens cannot read draft announcements", async () => {
+  await assertFails(getDoc(doc(db(null), "announcements", "a-draft")));
 });

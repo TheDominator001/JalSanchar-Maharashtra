@@ -1,6 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/scope/district_scope.dart';
+import '../../../shared/services/selected_area_storage.dart';
+import '../data/models/official_update_model.dart';
+import '../data/repositories/official_update_repository.dart';
 
 enum AnnouncementCategory {
   all,
@@ -19,6 +26,7 @@ class WaterAnnouncement {
   final String? effectiveLabel;
   final AnnouncementCategory category;
   final bool isImportant;
+  final String? source;
 
   const WaterAnnouncement({
     required this.id,
@@ -29,7 +37,46 @@ class WaterAnnouncement {
     this.effectiveLabel,
     required this.category,
     this.isImportant = false,
+    this.source,
   });
+
+  /// Builds the view from a published Firestore record.
+  factory WaterAnnouncement.fromOfficial(OfficialUpdateModel update) {
+    final dateFormat = DateFormat('d MMM yyyy');
+    final published = update.publishedAt;
+    final from = update.effectiveFrom;
+    final to = update.effectiveTo;
+
+    String? effective;
+    if (from != null && to != null) {
+      effective =
+          'Effective ${dateFormat.format(from)} to ${dateFormat.format(to)}';
+    } else if (from != null) {
+      effective = 'Effective from ${dateFormat.format(from)}';
+    } else if (to != null) {
+      effective = 'Effective until ${dateFormat.format(to)}';
+    }
+
+    final region = update.isStatewide ? 'All of Maharashtra' : update.scopeId;
+    final locality = update.areaDescription;
+
+    return WaterAnnouncement(
+      id: update.id,
+      title: update.title,
+      message: update.message,
+      area: locality == null ? region : '$locality, $region',
+      publishedLabel: published == null
+          ? 'Published'
+          : 'Published ${dateFormat.format(published)}',
+      effectiveLabel: effective,
+      category: AnnouncementCategory.values.firstWhere(
+        (category) => category.name == update.category,
+        orElse: () => AnnouncementCategory.general,
+      ),
+      isImportant: update.priority != OfficialUpdatePriority.normal,
+      source: update.dataSource,
+    );
+  }
 }
 
 class AnnouncementsScreen extends StatefulWidget {
@@ -42,51 +89,78 @@ class AnnouncementsScreen extends StatefulWidget {
 class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
   AnnouncementCategory selectedCategory = AnnouncementCategory.all;
 
-  // Sample content for interface development only. These are not official notices.
-  static const List<WaterAnnouncement> _sampleAnnouncements = [
-    WaterAnnouncement(
-      id: 'sample-001',
-      title: 'Scheduled water supply maintenance',
-      message:
-          'This is sample development content. A local water authority may '
-          'publish maintenance details, affected areas and expected restoration '
-          'time here after the information source is connected and verified.',
-      area: 'Sample area – Maharashtra',
-      publishedLabel: 'Sample notice',
-      effectiveLabel: 'Schedule to be confirmed',
-      category: AnnouncementCategory.interruption,
-      isImportant: true,
-    ),
-    WaterAnnouncement(
-      id: 'sample-002',
-      title: 'Water conservation advisory',
-      message:
-          'Use water carefully, repair leaking taps and avoid unnecessary '
-          'wastage. This sample advisory demonstrates how general public '
-          'information will appear in Jal Sanchar.',
-      area: 'All areas – sample',
-      publishedLabel: 'Sample notice',
-      category: AnnouncementCategory.general,
-    ),
-    WaterAnnouncement(
-      id: 'sample-003',
-      title: 'Water supply information',
-      message:
-          'Area-specific supply updates will be displayed here when verified '
-          'schedules and announcements are connected. No live supply status '
-          'is being reported in this development version.',
-      area: 'Selected area – sample',
-      publishedLabel: 'Sample notice',
-      effectiveLabel: 'No live schedule connected',
-      category: AnnouncementCategory.supply,
-    ),
-  ];
+  final OfficialUpdateRepository _repository = OfficialUpdateRepository();
+  StreamSubscription<List<OfficialUpdateModel>>? _subscription;
+
+  List<WaterAnnouncement> _announcements = const [];
+  bool _loading = true;
+  Object? _error;
+  String? _districtScope;
+  String? _savedDistrictName;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final saved = await SelectedAreaStorage.getSavedArea();
+    if (!mounted) return;
+
+    _savedDistrictName = saved['districtName'];
+    _districtScope = DistrictScope.fromName(_savedDistrictName);
+
+    _subscription = _repository
+        .watchPublished(
+          kind: OfficialUpdateKind.announcement,
+          districtScopeId: _districtScope,
+        )
+        .listen(
+          (updates) {
+            if (!mounted) return;
+            setState(() {
+              _loading = false;
+              _error = null;
+              _announcements = updates
+                  .map(WaterAnnouncement.fromOfficial)
+                  .toList();
+            });
+          },
+          onError: (Object error) {
+            if (!mounted) return;
+            setState(() {
+              _loading = false;
+              _error = error;
+            });
+          },
+        );
+  }
+
+  String get _statusMessage {
+    if (_loading) return 'Loading official announcements...';
+    if (_error != null) {
+      return 'Announcements could not be loaded. Check your connection and '
+          'try again.';
+    }
+    final area = _districtScope == null
+        ? 'state-wide announcements only. Save your area in My Area to '
+              'also see announcements for your district'
+        : 'announcements for $_districtScope and state-wide';
+    return 'Showing official $area.';
+  }
 
   List<WaterAnnouncement> get _filteredAnnouncements {
     if (selectedCategory == AnnouncementCategory.all) {
-      return _sampleAnnouncements;
+      return _announcements;
     }
-    return _sampleAnnouncements
+    return _announcements
         .where((item) => item.category == selectedCategory)
         .toList();
   }
@@ -183,15 +257,13 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                     text: announcement.effectiveLabel!,
                   ),
                 ],
-                const SizedBox(height: 18),
-                const Text(
-                  'Development sample — not an official government notice.',
-                  style: TextStyle(
-                    color: Colors.black54,
-                    fontSize: 12,
-                    fontStyle: FontStyle.italic,
+                if (announcement.source != null) ...[
+                  const SizedBox(height: 8),
+                  _DetailRow(
+                    icon: Icons.account_balance_outlined,
+                    text: 'Issued by ${announcement.source}',
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -260,16 +332,15 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                   color: Colors.amber.withValues(alpha: 0.5),
                 ),
               ),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline_rounded, color: Colors.orange),
-                  SizedBox(width: 9),
+                  const Icon(Icons.info_outline_rounded, color: Colors.orange),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: Text(
-                      'Sample announcements are shown for development. '
-                      'They are not live or official water-supply updates.',
-                      style: TextStyle(fontSize: 12),
+                      _statusMessage,
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                 ],
@@ -326,11 +397,22 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               ],
             ),
             const SizedBox(height: 10),
-            if (announcements.isEmpty)
+            if (_loading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 36),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (announcements.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 36),
                 child: Center(
-                  child: Text('No announcements in this category.'),
+                  child: Text(
+                    _announcements.isEmpty
+                        ? 'No official announcements have been published '
+                              'for your area yet.'
+                        : 'No announcements in this category.',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               )
             else

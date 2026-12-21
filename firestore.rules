@@ -189,6 +189,76 @@ service cloud.firestore {
         );
     }
 
+    function validOfficialUpdate() {
+      let data = request.resource.data;
+
+      return data.keys().hasOnly([
+          'kind',
+          'scopeId',
+          'category',
+          'priority',
+          'title',
+          'message',
+          'areaDescription',
+          'effectiveFrom',
+          'effectiveTo',
+          'dataSource',
+          'publicationStatus',
+          'createdBy',
+          'createdAt',
+          'updatedBy',
+          'updatedAt',
+          'publishedBy',
+          'publishedAt'
+        ])
+        && data.kind in ['announcement', 'notice']
+        && data.scopeId is string
+        && data.scopeId.size() > 0
+        && data.category is string
+        && data.priority in ['urgent', 'high', 'normal']
+        && data.title is string
+        && data.title.size() >= 3
+        && data.title.size() <= 200
+        && data.message is string
+        && data.message.size() >= 10
+        && data.message.size() <= 5000
+        && data.dataSource is string
+        && data.dataSource.size() > 0
+        && data.publicationStatus in ['draft', 'published', 'withdrawn']
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time
+        && (
+          data.publicationStatus != 'published'
+          || (
+            data.publishedBy is string
+            && data.publishedAt is timestamp
+          )
+        );
+    }
+
+    function validOfficialUpdateCreate() {
+      return validOfficialUpdate()
+        && request.resource.data.publicationStatus == 'draft'
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+    }
+
+    function validOfficialUpdateChange() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+
+      return validOfficialUpdate()
+        && request.resource.data.scopeId == resource.data.scopeId
+        && request.resource.data.kind == resource.data.kind
+        && !changed.hasAny(['createdBy', 'createdAt'])
+        && (
+          !changed.hasAny(['publishedBy', 'publishedAt'])
+          || (
+            request.resource.data.publishedBy == request.auth.uid
+            && request.resource.data.publishedAt == request.time
+          )
+        );
+    }
+
     function validScheduleCreate() {
       return validSchedule()
         && request.resource.data.publicationStatus == 'draft'
@@ -630,25 +700,25 @@ service cloud.firestore {
     // ANNOUNCEMENTS
     // ========================================================
 
+    // Announcements and important notices. The State Administrator may
+    // publish state-wide (scope 'Maharashtra') or to any district.
     match /announcements/{announcementId} {
 
-      allow read: if isPublishedOfficialContent()
+      allow read: if isStateAdministrator()
+        || isPublishedOfficialContent()
         || canManageOfficialData(resource.data.scopeId);
 
       allow create: if canManageOfficialData(
-        request.resource.data.scopeId
-      );
-
-      allow update: if canManageOfficialData(
-          resource.data.scopeId
-        )
-        && canManageOfficialData(
           request.resource.data.scopeId
-        );
+        )
+        && validOfficialUpdateCreate();
 
-      allow delete: if canManageOfficialData(
-        resource.data.scopeId
-      );
+      allow update: if canManageOfficialData(resource.data.scopeId)
+        && validOfficialUpdateChange();
+
+      // Published or withdrawn updates are kept for history.
+      allow delete: if canManageOfficialData(resource.data.scopeId)
+        && resource.data.publicationStatus == 'draft';
     }
 
     // ========================================================

@@ -1,6 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../core/scope/district_scope.dart';
+import '../../../shared/services/selected_area_storage.dart';
+import '../../announcements/data/models/official_update_model.dart';
+import '../../announcements/data/repositories/official_update_repository.dart';
 
 enum NoticePriority { urgent, high, normal }
 
@@ -15,6 +22,7 @@ class ImportantNotice {
   final String publishedLabel;
   final NoticePriority priority;
   final NoticeCategory category;
+  final String? source;
 
   const ImportantNotice({
     required this.id,
@@ -25,7 +33,43 @@ class ImportantNotice {
     required this.publishedLabel,
     required this.priority,
     required this.category,
+    this.source,
   });
+
+  static const Map<String, NoticeCategory> _categories = {
+    'water_supply': NoticeCategory.waterSupply,
+    'maintenance': NoticeCategory.maintenance,
+    'safety': NoticeCategory.safety,
+    'public_advisory': NoticeCategory.publicAdvisory,
+  };
+
+  /// Builds the view from a published Firestore record.
+  factory ImportantNotice.fromOfficial(OfficialUpdateModel update) {
+    final published = update.publishedAt;
+    final message = update.message;
+    final region = update.isStatewide ? 'All of Maharashtra' : update.scopeId;
+    final locality = update.areaDescription;
+
+    return ImportantNotice(
+      id: update.id,
+      title: update.title,
+      summary: message.length <= 140
+          ? message
+          : '${message.substring(0, 137).trimRight()}...',
+      details: message,
+      area: locality == null ? region : '$locality, $region',
+      publishedLabel: published == null
+          ? 'Published'
+          : 'Published ${DateFormat('d MMM yyyy').format(published)}',
+      priority: switch (update.priority) {
+        OfficialUpdatePriority.urgent => NoticePriority.urgent,
+        OfficialUpdatePriority.high => NoticePriority.high,
+        OfficialUpdatePriority.normal => NoticePriority.normal,
+      },
+      category: _categories[update.category] ?? NoticeCategory.publicAdvisory,
+      source: update.dataSource,
+    );
+  }
 }
 
 class ImportantNoticesScreen extends StatefulWidget {
@@ -39,69 +83,68 @@ class ImportantNoticesScreen extends StatefulWidget {
 class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
   NoticeCategory selectedCategory = NoticeCategory.all;
 
-  // Sample development content only. These are not official public notices.
-  static const List<ImportantNotice> _notices = [
-    ImportantNotice(
-      id: 'notice-sample-001',
-      title: 'Water supply interruption advisory',
-      summary:
-          'Example of a high-priority notice for a planned interruption.',
-      details:
-          'This is sample content to demonstrate the notice layout. In the '
-          'live app, the authorized water authority notice should provide the '
-          'affected locations, reason for interruption, start time, expected '
-          'restoration time and contact information. No real interruption is '
-          'being announced here.',
-      area: 'Sample area – Maharashtra',
-      publishedLabel: 'Sample development notice',
-      priority: NoticePriority.high,
-      category: NoticeCategory.waterSupply,
-    ),
-    ImportantNotice(
-      id: 'notice-sample-002',
-      title: 'Water infrastructure maintenance',
-      summary:
-          'Example of a maintenance notice with affected-area information.',
-      details:
-          'This sample demonstrates how maintenance details will be shown. '
-          'Verified notices can include the work description, affected '
-          'service areas, planned date and updates from the responsible '
-          'authority.',
-      area: 'Sample area – Maharashtra',
-      publishedLabel: 'Sample development notice',
-      priority: NoticePriority.normal,
-      category: NoticeCategory.maintenance,
-    ),
-    ImportantNotice(
-      id: 'notice-sample-003',
-      title: 'Drinking water safety advisory',
-      summary:
-          'Example of a public advisory related to drinking water safety.',
-      details:
-          'This is illustrative content only, not a current health or water '
-          'quality warning. Official advisories should identify the issuing '
-          'authority, affected area, date, recommended precautions and '
-          'verified contact information.',
-      area: 'Sample area – Maharashtra',
-      publishedLabel: 'Sample development notice',
-      priority: NoticePriority.urgent,
-      category: NoticeCategory.safety,
-    ),
-    ImportantNotice(
-      id: 'notice-sample-004',
-      title: 'Public water conservation message',
-      summary:
-          'Example of a general public information notice.',
-      details:
-          'This sample shows where general public advisories will appear. '
-          'The production version can display verified conservation '
-          'instructions and information published by the relevant authority.',
-      area: 'All areas – sample',
-      publishedLabel: 'Sample development notice',
-      priority: NoticePriority.normal,
-      category: NoticeCategory.publicAdvisory,
-    ),
-  ];
+  final OfficialUpdateRepository _repository = OfficialUpdateRepository();
+  StreamSubscription<List<OfficialUpdateModel>>? _subscription;
+
+  List<ImportantNotice> _notices = const [];
+  bool _loading = true;
+  Object? _error;
+  String? _districtScope;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final saved = await SelectedAreaStorage.getSavedArea();
+    if (!mounted) return;
+
+    _districtScope = DistrictScope.fromName(saved['districtName']);
+
+    _subscription = _repository
+        .watchPublished(
+          kind: OfficialUpdateKind.notice,
+          districtScopeId: _districtScope,
+        )
+        .listen(
+          (updates) {
+            if (!mounted) return;
+            setState(() {
+              _loading = false;
+              _error = null;
+              _notices = updates.map(ImportantNotice.fromOfficial).toList();
+            });
+          },
+          onError: (Object error) {
+            if (!mounted) return;
+            setState(() {
+              _loading = false;
+              _error = error;
+            });
+          },
+        );
+  }
+
+  String get _statusMessage {
+    if (_loading) return 'Loading official notices...';
+    if (_error != null) {
+      return 'Notices could not be loaded. Check your connection and try '
+          'again.';
+    }
+    final area = _districtScope == null
+        ? 'state-wide notices only. Save your area in My Area to also see '
+              'notices for your district'
+        : 'notices for $_districtScope and state-wide';
+    return 'Showing official $area.';
+  }
 
   List<ImportantNotice> get _filteredNotices {
     if (selectedCategory == NoticeCategory.all) return _notices;
@@ -215,15 +258,13 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                 icon: Icons.calendar_today_outlined,
                 text: notice.publishedLabel,
               ),
-              const SizedBox(height: 18),
-              const Text(
-                'Development sample — not an official government notice.',
-                style: TextStyle(
-                  color: Colors.black54,
-                  fontSize: 12,
-                  fontStyle: FontStyle.italic,
+              if (notice.source != null) ...[
+                const SizedBox(height: 8),
+                _NoticeMeta(
+                  icon: Icons.account_balance_outlined,
+                  text: 'Issued by ${notice.source}',
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -291,16 +332,15 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                   color: Colors.amber.withValues(alpha: 0.5),
                 ),
               ),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline_rounded, color: Colors.orange),
-                  SizedBox(width: 9),
+                  const Icon(Icons.info_outline_rounded, color: Colors.orange),
+                  const SizedBox(width: 9),
                   Expanded(
                     child: Text(
-                      'These are sample notices for app development. '
-                      'They are not live alerts or official government notices.',
-                      style: TextStyle(fontSize: 12),
+                      _statusMessage,
+                      style: const TextStyle(fontSize: 12),
                     ),
                   ),
                 ],
@@ -353,6 +393,24 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
               ],
             ),
             const SizedBox(height: 10),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 36),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (notices.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 36),
+                child: Center(
+                  child: Text(
+                    _notices.isEmpty
+                        ? 'No official notices have been published for your '
+                              'area yet.'
+                        : 'No notices in this category.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
             ...notices.map(
               (notice) => _NoticeCard(
                 notice: notice,

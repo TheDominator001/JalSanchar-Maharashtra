@@ -6,6 +6,7 @@ import 'screens/dam_management_screen.dart';
 import 'screens/measurement_entry_screen.dart';
 import 'screens/measurement_verification_screen.dart';
 import 'screens/official_application_review_screen.dart';
+import 'screens/official_updates_management_screen.dart';
 import 'screens/water_schedule_management_screen.dart';
 
 class AdminDashboardScreen extends StatelessWidget {
@@ -55,6 +56,19 @@ class AdminDashboardScreen extends StatelessWidget {
             _navigate(
               context,
               WaterScheduleManagementScreen(account: account),
+            );
+          },
+        ),
+
+      if (account.canAccess(AdminSection.announcements))
+        _DashboardActionData(
+          icon: Icons.campaign_rounded,
+          title: 'Announcements and Notices',
+          subtitle: 'Publish official updates and important notices',
+          onTap: () {
+            _navigate(
+              context,
+              OfficialUpdatesManagementScreen(account: account),
             );
           },
         ),
