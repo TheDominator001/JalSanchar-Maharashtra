@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/services/selected_area_storage.dart';
 import '../../../shared/widgets/jal_sanchar_drawer.dart';
+import '../../info_directory/data/info_entry.dart';
+import '../../info_directory/presentation/info_directory_screen.dart';
 import '../../submissions/presentation/citizen_submissions_screen.dart';
 import '../../tankers/presentation/citizen/tanker_support_screen.dart';
 
@@ -353,9 +355,16 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
-                      const _ServiceCard(
+                      _ServiceCard(
                         icon: Icons.account_balance_rounded,
                         title: 'Government Schemes',
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const InfoDirectoryScreen(
+                              kind: InfoKind.scheme,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),

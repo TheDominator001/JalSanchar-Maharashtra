@@ -39,3 +39,4 @@ flutter:
     - assets/data/dam_measurements/maharashtra_dam_measurements.json
     - assets/data/lgd/
     - assets/data/lgd/villages/
+    - assets/legal/privacy_policy.md

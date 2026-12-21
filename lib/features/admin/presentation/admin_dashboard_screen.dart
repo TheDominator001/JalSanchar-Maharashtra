@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../data/models/official_account_model.dart';
 import '../../complaints/presentation/complaints_management_screen.dart';
+import '../../info_directory/presentation/info_directory_management_screen.dart';
+import '../../privacy/data_requests_screen.dart';
 import '../../notifications/presentation/notifications_screen.dart';
 import '../../reports/presentation/reports_screen.dart';
 import '../../submissions/presentation/submissions_review_screen.dart';
@@ -151,6 +153,31 @@ class AdminDashboardScreen extends StatelessWidget {
               '${isStateAdministrator ? ' and app feedback' : ''}',
           onTap: () {
             _navigate(context, SubmissionsReviewScreen(account: account));
+          },
+        ),
+
+      if (account.isStateAdministrator ||
+          (account.isActive &&
+              account.roles.contains(AdminRole.districtAdministrator)))
+        _DashboardActionData(
+          icon: Icons.menu_book_rounded,
+          title: 'Schemes and Help Contacts',
+          subtitle: 'Publish scheme information and help contacts',
+          onTap: () {
+            _navigate(
+              context,
+              InfoDirectoryManagementScreen(account: account),
+            );
+          },
+        ),
+
+      if (account.isStateAdministrator)
+        _DashboardActionData(
+          icon: Icons.privacy_tip_rounded,
+          title: 'Personal Data Requests',
+          subtitle: 'Citizens\' requests to access, correct or delete data',
+          onTap: () {
+            _navigate(context, const DataRequestsScreen());
           },
         ),
 

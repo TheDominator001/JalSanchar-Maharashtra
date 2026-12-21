@@ -729,3 +729,112 @@ test("An applicant records their verification documents", async () => {
     getDoc(doc(db(OTHER_CITIZEN), "operator_verifications", APPLICANT))
   );
 });
+
+// ------------------------------------------------------------------
+// Citizen profile, data requests and information directory
+// ------------------------------------------------------------------
+
+function profile(overrides = {}) {
+  return {
+    displayName: "Test Citizen",
+    phoneNumber: null,
+    areaType: "rural",
+    district: "Pune",
+    taluka: "Haveli",
+    village: "Wagholi",
+    colony: "Lane 3",
+    updatedAt: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+test("A citizen manages only their own profile", async () => {
+  await assertSucceeds(setDoc(doc(db(CITIZEN), "users", CITIZEN), profile()));
+  await assertSucceeds(getDoc(doc(db(CITIZEN), "users", CITIZEN)));
+  await assertFails(getDoc(doc(db(OTHER_CITIZEN), "users", CITIZEN)));
+  await assertFails(
+    setDoc(doc(db(CITIZEN), "users", CITIZEN), profile({ district: "Atlantis" }))
+  );
+  await assertFails(
+    setDoc(doc(db(CITIZEN), "users", CITIZEN), profile({ phoneNumber: "+919999999999" }))
+  );
+});
+
+test("A citizen requests deletion, and the State Administrator records the outcome", async () => {
+  await assertSucceeds(
+    setDoc(doc(db(CITIZEN), "data_requests", CITIZEN), {
+      requestType: "deletion",
+      details: "Please delete my complaints and profile.",
+      status: "pending",
+      createdAt: serverTimestamp(),
+      updatedBy: CITIZEN,
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(getDoc(doc(db(PUNE_DISTRICT), "data_requests", CITIZEN)));
+  await assertFails(
+    audited(PUNE_DISTRICT, "data_requests", CITIZEN, "data_requests", "data_request_completed", {
+      status: "completed",
+      outcomeNote: "Deleted from the console.",
+    })
+  );
+  await assertSucceeds(
+    audited(STATE_ADMIN, "data_requests", CITIZEN, "data_requests", "data_request_completed", {
+      status: "completed",
+      outcomeNote: "Deleted from the console.",
+    })
+  );
+});
+
+function infoEntry(uid, overrides = {}) {
+  return {
+    kind: "scheme",
+    scopeId: "Maharashtra",
+    title: "Jal Jeevan Mission",
+    description: "Functional household tap connections for rural homes.",
+    eligibility: null,
+    phone: null,
+    email: null,
+    website: "https://jaljeevanmission.gov.in",
+    officialSource: "Ministry of Jal Shakti",
+    publicationStatus: "published",
+    createdBy: uid,
+    createdAt: serverTimestamp(),
+    ...overrides,
+  };
+}
+
+test("The State Administrator publishes a state-wide scheme; citizens read it", async () => {
+  await assertSucceeds(
+    audited(STATE_ADMIN, "info_directory", "i-1", "info_directory", "info_published", infoEntry(STATE_ADMIN), { create: true })
+  );
+  await assertSucceeds(
+    getDocs(query(collection(db(CITIZEN), "info_directory"), where("publicationStatus", "==", "published")))
+  );
+});
+
+test("A district administrator adds contacts only for their district", async () => {
+  await assertSucceeds(
+    audited(PUNE_DISTRICT, "info_directory", "i-2", "info_directory", "info_published",
+      infoEntry(PUNE_DISTRICT, { kind: "contact", scopeId: "Pune", phone: "020-1234567" }), { create: true })
+  );
+  await assertFails(
+    audited(PUNE_DISTRICT, "info_directory", "i-3", "info_directory", "info_published",
+      infoEntry(PUNE_DISTRICT, { scopeId: "Maharashtra" }), { create: true })
+  );
+  await assertFails(
+    audited(PUNE_DISTRICT, "info_directory", "i-4", "info_directory", "info_published",
+      infoEntry(PUNE_DISTRICT, { scopeId: "Nashik" }), { create: true })
+  );
+});
+
+test("Information entries need an official source and an https website", async () => {
+  await assertFails(
+    audited(STATE_ADMIN, "info_directory", "i-5", "info_directory", "info_published",
+      infoEntry(STATE_ADMIN, { officialSource: "" }), { create: true })
+  );
+  await assertFails(
+    audited(STATE_ADMIN, "info_directory", "i-6", "info_directory", "info_published",
+      infoEntry(STATE_ADMIN, { website: "http://example.org" }), { create: true })
+  );
+});

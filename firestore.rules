@@ -764,7 +764,7 @@ service cloud.firestore {
         ])
         // entityType is the audited document's collection name.
         && data.entityType is string
-        && data.entityType.matches('^(official_accounts|official_applications|dams|water_supply_schedules|announcements|tanker_operators|tankers|complaints|video_submissions|feedback)$')
+        && data.entityType.matches('^(official_accounts|official_applications|dams|water_supply_schedules|announcements|tanker_operators|tankers|complaints|video_submissions|feedback|data_requests|info_directory)$')
         && data.entityId is string
         && data.entityId.size() > 0
         && data.action is string
@@ -1250,18 +1250,186 @@ service cloud.firestore {
 
 
     // ========================================================
+    // CITIZEN PROFILE, DATA REQUESTS AND INFORMATION DIRECTORY
+    // ========================================================
+
+    function validCitizenProfile() {
+      let data = request.resource.data;
+
+      return data.keys().hasOnly([
+          'displayName',
+          'phoneNumber',
+          'areaType',
+          'district',
+          'taluka',
+          'village',
+          'urbanBody',
+          'ward',
+          'colony',
+          'updatedAt'
+        ])
+        && boundedText(data.displayName, 2, 120)
+        && (
+          data.get('phoneNumber', null) == null
+          || data.phoneNumber == request.auth.token.get('phone_number', '')
+        )
+        && (data.get('areaType', null) == null || data.areaType in ['rural', 'urban'])
+        && (data.get('district', null) == null || isDistrict(data.district))
+        && optionalText(data, 'taluka', 120)
+        && optionalText(data, 'village', 120)
+        && optionalText(data, 'urbanBody', 160)
+        && optionalText(data, 'ward', 160)
+        && optionalText(data, 'colony', 160)
+        && data.updatedAt == request.time;
+    }
+
+    function validDataRequestCreate(userId) {
+      let data = request.resource.data;
+
+      return data.keys().hasOnly([
+          'requestType',
+          'details',
+          'status',
+          'createdAt',
+          'updatedBy',
+          'updatedAt'
+        ])
+        && data.requestType in ['access', 'correction', 'deletion']
+        && optionalText(data, 'details', 1000)
+        && data.status == 'pending'
+        && data.createdAt == request.time
+        && stampedNow();
+    }
+
+    function validDataRequestOutcome() {
+      let after = request.resource.data;
+
+      return resource.data.status == 'pending'
+        && after.diff(resource.data).affectedKeys().hasOnly([
+          'status',
+          'outcomeNote',
+          'updatedBy',
+          'updatedAt',
+          'lastAuditId'
+        ])
+        && after.status in ['completed', 'rejected']
+        && boundedText(after.get('outcomeNote', ''), 5, 1000)
+        && stampedNow();
+    }
+
+    // The State Administrator manages state-wide and district entries;
+    // district administrators manage entries for their own district.
+    function canManageInfoEntry(scopeId) {
+      return isStateAdministrator()
+        || (
+          scopeId != 'Maharashtra'
+          && hasOfficialAccount()
+          && submissionReviewerAccount(officialAccount(), scopeId)
+        );
+    }
+
+    function validInfoEntry() {
+      let data = request.resource.data;
+
+      return data.keys().hasOnly([
+          'kind',
+          'scopeId',
+          'title',
+          'description',
+          'eligibility',
+          'phone',
+          'email',
+          'website',
+          'officialSource',
+          'publicationStatus',
+          'createdBy',
+          'createdAt',
+          'updatedBy',
+          'updatedAt',
+          'lastAuditId'
+        ])
+        && data.kind in ['scheme', 'contact']
+        && (data.scopeId == 'Maharashtra' || isDistrict(data.scopeId))
+        && boundedText(data.title, 3, 160)
+        && boundedText(data.description, 10, 4000)
+        && optionalText(data, 'eligibility', 2000)
+        && (data.get('phone', null) == null || boundedText(data.phone, 3, 20))
+        && optionalText(data, 'email', 160)
+        && (
+          data.get('website', null) == null
+          || (boundedText(data.website, 12, 300) && data.website.matches('^https://.+'))
+        )
+        && boundedText(data.officialSource, 3, 300)
+        && data.publicationStatus in ['draft', 'published', 'withdrawn']
+        && stampedNow();
+    }
+
+    // ========================================================
     // CITIZEN USER ACCOUNTS
     // ========================================================
 
+    // Citizen profile (module 29). Only the citizen can read or change it,
+    // and may delete it at any time (module 32).
     match /users/{userId} {
 
-      allow create: if signedIn()
+      allow read, delete: if signedIn()
         && request.auth.uid == userId;
 
-      allow read, update: if signedIn()
-        && request.auth.uid == userId;
+      allow create, update: if signedIn()
+        && request.auth.uid == userId
+        && validCitizenProfile();
+    }
+
+    // Requests to access, correct or delete personal data (module 32).
+    // The document ID is the citizen's user ID. The State Administrator
+    // records the outcome, with an audit entry.
+    match /data_requests/{userId} {
+
+      allow read: if isStateAdministrator()
+        || (signedIn() && request.auth.uid == userId);
+
+      allow create: if signedIn()
+        && request.auth.uid == userId
+        && validDataRequestCreate(userId);
+
+      allow update: if (
+          signedIn()
+          && request.auth.uid == userId
+          && resource.data.status in ['completed', 'rejected', 'withdrawn']
+          && validDataRequestCreate(userId)
+        )
+        || (
+          isStateAdministrator()
+          && validDataRequestOutcome()
+          && auditedBy('data_requests', userId)
+        );
 
       allow delete: if false;
+    }
+
+    // Government schemes and help contacts (modules 35 and 36). Entries are
+    // written by officials from official sources; nothing is pre-filled.
+    match /info_directory/{entryId} {
+
+      allow read: if isStateAdministrator()
+        || resource.data.publicationStatus == 'published'
+        || canManageInfoEntry(resource.data.scopeId);
+
+      allow create: if canManageInfoEntry(request.resource.data.scopeId)
+        && validInfoEntry()
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && auditedBy('info_directory', entryId);
+
+      allow update: if canManageInfoEntry(resource.data.scopeId)
+        && canManageInfoEntry(request.resource.data.scopeId)
+        && validInfoEntry()
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['createdBy', 'createdAt'])
+        && auditedBy('info_directory', entryId);
+
+      allow delete: if canManageInfoEntry(resource.data.scopeId)
+        && resource.data.publicationStatus == 'draft';
     }
 
     // ========================================================
