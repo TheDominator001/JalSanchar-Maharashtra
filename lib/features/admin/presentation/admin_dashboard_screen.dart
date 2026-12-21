@@ -60,10 +60,7 @@ class AdminDashboardScreen extends StatelessWidget {
           title: 'Water Schedules',
           subtitle: 'Publish water supply and dam release schedules',
           onTap: () {
-            _navigate(
-              context,
-              WaterScheduleManagementScreen(account: account),
-            );
+            _navigate(context, WaterScheduleManagementScreen(account: account));
           },
         ),
 
@@ -104,7 +101,8 @@ class AdminDashboardScreen extends StatelessWidget {
         _DashboardActionData(
           icon: Icons.manage_accounts_rounded,
           title: 'Official Accounts',
-          subtitle: 'Suspend, reactivate or change an official\'s role and district',
+          subtitle:
+              'Suspend, reactivate or change an official\'s role and district',
           onTap: () {
             _navigate(context, OfficialAccountsScreen(account: account));
           },
@@ -113,8 +111,10 @@ class AdminDashboardScreen extends StatelessWidget {
       if (account.canAccess(AdminSection.tankers))
         _DashboardActionData(
           icon: Icons.local_shipping_rounded,
-          title: 'Tanker Management',
-          subtitle: 'Operators, verification, tankers and water requests',
+          title: 'Tanker Sellers',
+          subtitle: isStateAdministrator
+              ? 'View approved tanker operators across districts'
+              : 'Approve tanker sellers and register their tankers',
           onTap: () {
             _navigate(context, TankerManagementScreen(account: account));
           },
@@ -143,8 +143,11 @@ class AdminDashboardScreen extends StatelessWidget {
       if (account.canAccess(AdminSection.submissions))
         _DashboardActionData(
           icon: Icons.video_library_rounded,
-          title: isStateAdministrator ? 'Videos and Feedback' : 'Project Videos',
-          subtitle: 'Review citizen project videos'
+          title: isStateAdministrator
+              ? 'Videos and Feedback'
+              : 'Project Videos',
+          subtitle:
+              'Review citizen project videos'
               '${isStateAdministrator ? ' and app feedback' : ''}',
           onTap: () {
             _navigate(context, SubmissionsReviewScreen(account: account));

@@ -157,8 +157,8 @@ class _ApplicationBodyState extends State<_ApplicationBody> {
                 const SizedBox(height: 8),
                 Text(
                   o.isVerified
-                      ? 'You are listed as a verified operator in ${o.scopeId}.'
-                      : 'Officials in ${o.scopeId} will check your documents.',
+                      ? 'You are approved and listed for citizens in ${o.scopeId}, with your contact number.'
+                      : 'Your local administration in ${o.scopeId} will check your documents before you are listed.',
                 ),
               ],
             ),
@@ -170,8 +170,9 @@ class _ApplicationBodyState extends State<_ApplicationBody> {
             padding: const EdgeInsets.all(16),
             children: [
               const Text(
-                'Private operators must be verified before they are listed '
-                'or assigned water requests.',
+                'Once your local administration approves you, citizens in '
+                'your district will see your name and contact number and can '
+                'call you directly.',
               ),
               const SizedBox(height: 16),
               _field(_name, 'Your name or operator name', min: 3),

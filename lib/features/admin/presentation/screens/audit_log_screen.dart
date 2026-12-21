@@ -22,7 +22,6 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
     'announcements': 'Announcements',
     'tanker_operators': 'Tanker operators',
     'tankers': 'Tankers',
-    'water_requests': 'Water requests',
     'complaints': 'Complaints',
     'video_submissions': 'Project videos',
     'feedback': 'Feedback',

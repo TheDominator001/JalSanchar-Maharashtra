@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>tel</string>
+		<string>sms</string>
+		<string>https</string>
+	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Jal Sanchar uses your location to find your district and show nearby dams and water information for your area.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

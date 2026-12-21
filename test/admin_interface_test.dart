@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jal_sanchar/features/admin/data/models/official_account_model.dart';
 import 'package:jal_sanchar/features/complaints/data/complaint_repository.dart';
@@ -39,7 +38,7 @@ void main() {
   });
 
   group('Admin section access', () {
-    test('State Administrator manages tankers, complaints and accounts', () {
+    test('State Administrator views sellers and manages complaints and accounts', () {
       final a = _account(['state_administrator'], ['*']);
       for (final s in [
         AdminSection.tankers,
@@ -69,47 +68,41 @@ void main() {
     });
   });
 
-  test('report summary counts requests, deliveries and complaints', () {
-    final start = Timestamp.fromDate(DateTime(2026, 12, 1, 8));
-    final end = Timestamp.fromDate(DateTime(2026, 12, 1, 12));
+  test('report summary counts sellers, tankers and complaints', () {
     final r = ReportSummary.compute(
-      requests: [
-        {'status': 'submitted', 'scopeId': 'Pune'},
-        {'status': 'assigned', 'scopeId': 'Pune'},
-        {
-          'status': 'delivered',
-          'scopeId': 'Pune',
-          'quantityLitres': 5000,
-          'createdAt': start,
-          'deliveredAt': end,
-        },
-        {'status': 'cancelled', 'scopeId': 'Nashik'},
-      ],
       complaints: [
         {'status': 'submitted', 'scopeId': 'Nashik', 'category': 'leakage'},
         {'status': 'resolved', 'scopeId': 'Pune', 'category': 'leakage'},
       ],
       operators: [
-        {'operatorType': 'government', 'verificationStatus': 'verified'},
+        {
+          'operatorType': 'government',
+          'verificationStatus': 'verified',
+          'scopeId': 'Pune',
+        },
+        {
+          'operatorType': 'private',
+          'verificationStatus': 'verified',
+          'scopeId': 'Pune',
+        },
         {'operatorType': 'private', 'verificationStatus': 'pending'},
+        {'operatorType': 'private', 'verificationStatus': 'suspended'},
       ],
       tankers: [
-        {'status': 'active'},
-        {'status': 'inactive'},
+        {'status': 'active', 'capacityLitres': 10000},
+        {'status': 'inactive', 'capacityLitres': 5000},
       ],
     );
-    expect(r.requestsTotal, 4);
-    expect(r.requestsOpen, 2);
-    expect(r.requestsDelivered, 1);
-    expect(r.requestsClosedOther, 1);
-    expect(r.litresDelivered, 5000);
-    expect(r.averageDeliveryHours, 4);
     expect(r.complaintsOpen, 1);
     expect(r.complaintsResolved, 1);
     expect(r.complaintsByCategory['Leakage or pipe burst'], 2);
     expect(r.operatorsGovernment, 1);
+    expect(r.operatorsPrivateVerified, 1);
     expect(r.operatorsPending, 1);
+    expect(r.operatorsSuspended, 1);
     expect(r.tankersActive, 1);
-    expect(r.byDistrict.first.district, 'Pune');
+    expect(r.tankerCapacityLitres, 10000);
+    final pune = r.byDistrict.firstWhere((row) => row.district == 'Pune');
+    expect(pune.approvedSellers, 2);
   });
 }

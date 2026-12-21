@@ -233,22 +233,6 @@ beforeEach(async () => {
       )
     );
 
-    await setDoc(
-      doc(admin, "water_requests", "r-1"),
-      seeded(waterRequest(CITIZEN))
-    );
-    await setDoc(
-      doc(admin, "water_requests", "r-assigned"),
-      seeded(
-        waterRequest(CITIZEN, {
-          status: "assigned",
-          assignedOperatorId: "op-verified",
-          assignedOperatorName: "Verified Tankers",
-          assignedTankerId: "MH12AB1234",
-        })
-      )
-    );
-
     await setDoc(doc(admin, "complaints", "c-1"), seeded(complaint(CITIZEN)));
 
     await setDoc(doc(admin, "video_submissions", "v-1"), {
@@ -395,24 +379,56 @@ test("Only the two administrators can read audit logs", async () => {
 // Tanker operators
 // ------------------------------------------------------------------
 
-test("State Administrator can add an authorised government operator", async () => {
+function governmentOperator(uid) {
+  return operator({
+    name: "Zilla Parishad Pune",
+    operatorType: "government",
+    verificationStatus: "verified",
+    verifiedBy: uid,
+    verifiedAt: serverTimestamp(),
+    createdBy: uid,
+  });
+}
+
+test("A local administrator can add an authorised government operator", async () => {
   await assertSucceeds(
-    audited(
-      STATE_ADMIN,
-      "tanker_operators",
-      "op-gov",
-      "tanker_operators",
-      "operator_added",
-      operator({
-        name: "Zilla Parishad Pune",
-        operatorType: "government",
-        verificationStatus: "verified",
-        verifiedBy: STATE_ADMIN,
-        verifiedAt: serverTimestamp(),
-        createdBy: STATE_ADMIN,
-      }),
-      { create: true }
-    )
+    audited(PUNE_DISTRICT, "tanker_operators", "op-gov", "tanker_operators", "operator_added", governmentOperator(PUNE_DISTRICT), { create: true })
+  );
+});
+
+test("The State Administrator can view sellers but not add or approve them", async () => {
+  await assertSucceeds(getDocs(collection(db(STATE_ADMIN), "tanker_operators")));
+  await assertSucceeds(getDoc(doc(db(STATE_ADMIN), "tanker_operators", "op-pending")));
+  await assertFails(
+    audited(STATE_ADMIN, "tanker_operators", "op-gov", "tanker_operators", "operator_added", governmentOperator(STATE_ADMIN), { create: true })
+  );
+  await assertFails(
+    audited(STATE_ADMIN, "tanker_operators", "op-pending", "tanker_operators", "operator_verified", {
+      verificationStatus: "verified",
+      verifiedBy: STATE_ADMIN,
+      verifiedAt: serverTimestamp(),
+    })
+  );
+  await assertFails(
+    audited(STATE_ADMIN, "tankers", "MH12XY9999", "tankers", "tanker_registered", tanker({ registrationNumber: "MH12XY9999", createdBy: STATE_ADMIN }), { create: true })
+  );
+});
+
+test("Citizens see an approved seller's contact number", async () => {
+  const snapshot = await assertSucceeds(
+    getDoc(doc(db(CITIZEN), "tanker_operators", "op-verified"))
+  );
+  if (snapshot.data().contactPhone !== "+919876543210") {
+    throw new Error("contact number missing");
+  }
+});
+
+test("Water requests are no longer stored", async () => {
+  await assertFails(
+    setDoc(doc(db(CITIZEN), "water_requests", "r-new"), {
+      requesterUid: CITIZEN,
+      status: "submitted",
+    })
   );
 });
 
@@ -572,92 +588,6 @@ test("Citizens cannot read tanker vehicle records", async () => {
 });
 
 // ------------------------------------------------------------------
-// Water requests
-// ------------------------------------------------------------------
-
-test("A citizen can request tanker water and read only their own requests", async () => {
-  await assertSucceeds(
-    setDoc(doc(db(CITIZEN), "water_requests", "r-new"), waterRequest(CITIZEN))
-  );
-  await assertFails(getDoc(doc(db(OTHER_CITIZEN), "water_requests", "r-1")));
-  await assertSucceeds(
-    getDocs(
-      query(
-        collection(db(CITIZEN), "water_requests"),
-        where("requesterUid", "==", CITIZEN)
-      )
-    )
-  );
-});
-
-test("A citizen cannot submit a request that is already assigned", async () => {
-  await assertFails(
-    setDoc(
-      doc(db(CITIZEN), "water_requests", "r-new"),
-      waterRequest(CITIZEN, { status: "assigned" })
-    )
-  );
-});
-
-test("An official assigns a request to an eligible tanker", async () => {
-  await assertSucceeds(
-    audited(PUNE_DISTRICT, "water_requests", "r-1", "water_requests", "request_assigned", {
-      status: "assigned",
-      assignedOperatorId: "op-verified",
-      assignedOperatorName: "Verified Tankers",
-      assignedTankerId: "MH12AB1234",
-      assignedBy: PUNE_DISTRICT,
-      assignedAt: serverTimestamp(),
-    })
-  );
-});
-
-test("A request cannot be assigned to another district's tanker", async () => {
-  await assertFails(
-    audited(PUNE_DISTRICT, "water_requests", "r-1", "water_requests", "request_assigned", {
-      status: "assigned",
-      assignedOperatorId: "op-nashik",
-      assignedOperatorName: "Nashik Tankers",
-      assignedTankerId: "MH15CD5678",
-      assignedBy: PUNE_DISTRICT,
-      assignedAt: serverTimestamp(),
-    })
-  );
-});
-
-test("Delivery is recorded after dispatch, and not from submitted", async () => {
-  await assertFails(
-    audited(PUNE_DISTRICT, "water_requests", "r-1", "water_requests", "request_delivered", {
-      status: "in_transit",
-    })
-  );
-  await assertSucceeds(
-    audited(PUNE_DISTRICT, "water_requests", "r-assigned", "water_requests", "request_delivered", {
-      status: "delivered",
-      deliveredAt: serverTimestamp(),
-      deliveryNote: "5000 litres delivered",
-    })
-  );
-});
-
-test("A citizen can cancel their own pending request", async () => {
-  await assertSucceeds(
-    updateDoc(doc(db(CITIZEN), "water_requests", "r-1"), {
-      status: "cancelled",
-      updatedBy: CITIZEN,
-      updatedAt: serverTimestamp(),
-    })
-  );
-  await assertFails(
-    updateDoc(doc(db(OTHER_CITIZEN), "water_requests", "r-assigned"), {
-      status: "cancelled",
-      updatedBy: OTHER_CITIZEN,
-      updatedAt: serverTimestamp(),
-    })
-  );
-});
-
-// ------------------------------------------------------------------
 // Complaints
 // ------------------------------------------------------------------
 
@@ -729,10 +659,10 @@ test("Officials notify a citizen, who alone can read and mark it read", async ()
   await assertSucceeds(
     setDoc(doc(db(PUNE_DISTRICT), "notifications", "n-1"), {
       recipientUid: CITIZEN,
-      title: "Tanker assigned",
-      body: "Your request has been assigned to tanker MH12AB1234.",
-      category: "water_request",
-      refId: "r-1",
+      title: "Complaint resolved",
+      body: "Your complaint JSC-ABC12345 has been resolved.",
+      category: "complaint",
+      refId: "c-1",
       createdBy: PUNE_DISTRICT,
       createdAt: serverTimestamp(),
     })
@@ -779,12 +709,12 @@ test("Officials can check whether a tanker registration number is free", async (
 
 test("A district administrator lists operators, requests and complaints in their district", async () => {
   const s = db(PUNE_DISTRICT);
-  for (const name of ["tanker_operators", "tankers", "water_requests", "complaints", "video_submissions"]) {
+  for (const name of ["tanker_operators", "tankers", "complaints", "video_submissions"]) {
     await assertSucceeds(
       getDocs(query(collection(s, name), where("scopeId", "==", "Pune")))
     );
   }
-  await assertFails(getDocs(collection(s, "water_requests")));
+  await assertFails(getDocs(collection(s, "complaints")));
 });
 
 test("An applicant records their verification documents", async () => {

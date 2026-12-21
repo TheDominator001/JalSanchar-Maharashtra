@@ -5,7 +5,7 @@ import '../../admin/data/models/official_account_model.dart';
 import '../../admin/presentation/widgets/admin_feedback_state.dart';
 import '../data/report_summary.dart';
 
-/// Area-based statistics for tanker requests, complaints and operators,
+/// Area-based statistics for complaints and approved tanker sellers,
 /// computed from live records the official is allowed to read.
 class ReportsScreen extends StatefulWidget {
   final OfficialAccountModel account;
@@ -35,16 +35,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
   Future<ReportSummary> _load() async {
     final results = await Future.wait([
-      _fetch('water_requests'),
       _fetch('complaints'),
       _fetch('tanker_operators'),
       _fetch('tankers'),
     ]);
     return ReportSummary.compute(
-      requests: results[0],
-      complaints: results[1],
-      operators: results[2],
-      tankers: results[3],
+      complaints: results[0],
+      operators: results[1],
+      tankers: results[2],
       truncated: results.any((r) => r.length >= _limit),
     );
   }
@@ -91,25 +89,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 16),
-              _section('Tanker water requests', [
-                _stat('Total', r.requestsTotal),
-                _stat('Open', r.requestsOpen),
-                _stat('Delivered', r.requestsDelivered),
-                _stat('Rejected or cancelled', r.requestsClosedOther),
-              ]),
-              if (r.requestsTotal > 0)
-                _progress('Delivered', r.requestsDelivered, r.requestsTotal),
-              if (r.averageDeliveryHours != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    'Average time from request to delivery: '
-                    '${r.averageDeliveryHours!.toStringAsFixed(1)} hours',
-                  ),
-                ),
-              if (r.litresDelivered > 0)
-                Text('Water delivered: ${r.litresDelivered} litres'),
-              const SizedBox(height: 20),
               _section('Complaints', [
                 _stat('Total', r.complaintsTotal),
                 _stat('Open', r.complaintsOpen),
@@ -123,12 +102,21 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   Text('${entry.key}: ${entry.value}'),
               ],
               const SizedBox(height: 20),
-              _section('Tanker operators and vehicles', [
+              _section('Tanker sellers and vehicles', [
                 _stat('Government', r.operatorsGovernment),
-                _stat('Verified private', r.operatorsPrivateVerified),
-                _stat('Awaiting verification', r.operatorsPending),
+                _stat('Approved private', r.operatorsPrivateVerified),
+                _stat('Awaiting approval', r.operatorsPending),
+                _stat('Suspended', r.operatorsSuspended),
                 _stat('Active tankers', r.tankersActive),
               ]),
+              if (r.tankerCapacityLitres > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    'Total active tanker capacity: '
+                    '${r.tankerCapacityLitres} litres',
+                  ),
+                ),
               if (_district == null && r.byDistrict.isNotEmpty) ...[
                 const SizedBox(height: 20),
                 Text(
@@ -146,7 +134,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          'Open requests',
+                          'Approved sellers',
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                         Text(
@@ -162,7 +150,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Text(row.district),
                           ),
-                          Text('${row.openRequests}'),
+                          Text('${row.approvedSellers}'),
                           Text('${row.openComplaints}'),
                         ],
                       ),

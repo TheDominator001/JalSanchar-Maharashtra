@@ -133,7 +133,7 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
             ? 'Operator updated.'
             : _type == OperatorType.government
             ? 'Government operator added.'
-            : 'Private operator added. Verify it before assigning requests.',
+            : 'Private operator added. Approve it to list it for citizens.',
         success: true,
       );
       Navigator.of(context).pop();
@@ -181,7 +181,7 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
                     ? 'Government operators you add are authorised '
                           'immediately.'
                     : 'Private operators start as pending and must be '
-                          'verified before they are listed or assigned.',
+                          'approved before citizens can see their contact number.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 16),

@@ -3,10 +3,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../../admin/data/services/audited_write_service.dart';
 import '../models/tanker_models.dart';
 
-/// Reads and writes tanker operators, tankers and water requests.
+/// Reads and writes tanker operators and their tanker vehicles.
 ///
 /// Official changes go through [AuditedWriteService]; the Firestore rules
-/// check roles, jurisdiction, operator verification and status transitions.
+/// check roles, jurisdiction and operator verification.
 class TankerRepository {
   final FirebaseFirestore _firestore;
   final AuditedWriteService _writer;
@@ -19,8 +19,6 @@ class TankerRepository {
       _firestore.collection('tanker_operators');
   CollectionReference<Map<String, dynamic>> get _tankers =>
       _firestore.collection('tankers');
-  CollectionReference<Map<String, dynamic>> get _requests =>
-      _firestore.collection('water_requests');
 
   /// [district] is null for the State Administrator (all districts).
   Query<Map<String, dynamic>> _scoped(
@@ -140,7 +138,7 @@ class TankerRepository {
               recipientUid: applicant,
               title: 'Operator registration ${status.label.toLowerCase()}',
               body: status == OperatorStatus.verified
-                  ? '${operator.name} is now a verified tanker operator.'
+                  ? '${operator.name} is approved. Citizens can now see your contact number.'
                   : '${operator.name}: ${status.label}. ${reason ?? ''}'.trim(),
               category: 'tanker_operator',
               refId: operator.id,
@@ -234,150 +232,6 @@ class TankerRepository {
       action: active ? 'tanker_activated' : 'tanker_deactivated',
       scopeId: tanker.scopeId,
       changes: {'status': active ? 'active' : 'inactive'},
-    );
-  }
-
-  // ------------------------------------------------------------------
-  // Water requests
-  // ------------------------------------------------------------------
-
-  Stream<List<WaterRequest>> watchRequests(String? district) {
-    return _scoped(_requests, district).snapshots().map(_sortedRequests);
-  }
-
-  Stream<List<WaterRequest>> watchMyRequests(String uid) {
-    return _requests
-        .where('requesterUid', isEqualTo: uid)
-        .snapshots()
-        .map(_sortedRequests);
-  }
-
-  List<WaterRequest> _sortedRequests(QuerySnapshot<Map<String, dynamic>> s) {
-    final list = s.docs
-        .map((d) => WaterRequest.fromJson(d.id, d.data()))
-        .toList();
-    list.sort(
-      (a, b) => (b.createdAt ?? DateTime(2100)).compareTo(
-        a.createdAt ?? DateTime(2100),
-      ),
-    );
-    return list;
-  }
-
-  Future<String> submitRequest({
-    required String uid,
-    required String requesterName,
-    required String contactPhone,
-    required String scopeId,
-    required String areaType,
-    required String locationText,
-    required int quantityLitres,
-    required RequestPurpose purpose,
-    String? notes,
-  }) async {
-    final ref = _requests.doc();
-    await ref.set({
-      'requesterUid': uid,
-      'requesterName': requesterName,
-      'contactPhone': contactPhone,
-      'scopeId': scopeId,
-      'areaType': areaType,
-      'locationText': locationText,
-      'quantityLitres': quantityLitres,
-      'purpose': purpose.code,
-      'notes': (notes == null || notes.isEmpty) ? null : notes,
-      'status': 'submitted',
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedBy': uid,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    return ref.id;
-  }
-
-  Future<void> cancelRequest(String requestId, String uid) {
-    return _requests.doc(requestId).update({
-      'status': 'cancelled',
-      'updatedBy': uid,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-  }
-
-  Future<void> assignRequest(WaterRequest request, Tanker tanker) {
-    return _writer.write(
-      target: _requests.doc(request.id),
-      action: 'request_assigned',
-      scopeId: request.scopeId,
-      changes: {
-        'status': 'assigned',
-        'assignedOperatorId': tanker.operatorId,
-        'assignedOperatorName': tanker.operatorName,
-        'assignedTankerId': tanker.registrationNumber,
-        'assignedBy': _writer.currentUid,
-        'assignedAt': FieldValue.serverTimestamp(),
-      },
-      notify: NotificationDraft(
-        recipientUid: request.requesterUid,
-        title: 'Tanker assigned',
-        body:
-            'Request ${request.reference}: tanker ${tanker.registrationNumber} '
-            'from ${tanker.operatorName} has been assigned.',
-        category: 'water_request',
-        refId: request.id,
-      ),
-    );
-  }
-
-  Future<void> markInTransit(WaterRequest request) {
-    return _writer.write(
-      target: _requests.doc(request.id),
-      action: 'request_dispatched',
-      scopeId: request.scopeId,
-      changes: {'status': 'in_transit'},
-      notify: NotificationDraft(
-        recipientUid: request.requesterUid,
-        title: 'Tanker on the way',
-        body: 'Request ${request.reference}: the tanker has been dispatched.',
-        category: 'water_request',
-        refId: request.id,
-      ),
-    );
-  }
-
-  Future<void> markDelivered(WaterRequest request, String? note) {
-    return _writer.write(
-      target: _requests.doc(request.id),
-      action: 'request_delivered',
-      scopeId: request.scopeId,
-      reason: note,
-      changes: {
-        'status': 'delivered',
-        'deliveredAt': FieldValue.serverTimestamp(),
-        'deliveryNote': (note == null || note.isEmpty) ? null : note,
-      },
-      notify: NotificationDraft(
-        recipientUid: request.requesterUid,
-        title: 'Water delivered',
-        body: 'Request ${request.reference} has been marked as delivered.',
-        category: 'water_request',
-        refId: request.id,
-      ),
-    );
-  }
-
-  Future<void> rejectRequest(WaterRequest request, String reason) {
-    return _writer.write(
-      target: _requests.doc(request.id),
-      action: 'request_rejected',
-      scopeId: request.scopeId,
-      reason: reason,
-      changes: {'status': 'rejected', 'statusReason': reason},
-      notify: NotificationDraft(
-        recipientUid: request.requesterUid,
-        title: 'Request not approved',
-        body: 'Request ${request.reference}: $reason',
-        category: 'water_request',
-        refId: request.id,
-      ),
     );
   }
 }

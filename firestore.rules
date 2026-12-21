@@ -764,7 +764,7 @@ service cloud.firestore {
         ])
         // entityType is the audited document's collection name.
         && data.entityType is string
-        && data.entityType.matches('^(official_accounts|official_applications|dams|water_supply_schedules|announcements|tanker_operators|tankers|water_requests|complaints|video_submissions|feedback)$')
+        && data.entityType.matches('^(official_accounts|official_applications|dams|water_supply_schedules|announcements|tanker_operators|tankers|complaints|video_submissions|feedback)$')
         && data.entityId is string
         && data.entityId.size() > 0
         && data.action is string
@@ -859,11 +859,16 @@ service cloud.firestore {
     // TANKER, REQUEST, COMPLAINT AND SUBMISSION HELPERS
     // ========================================================
 
-    // Tanker services are run by the State Administrator state-wide, and by
-    // district, municipal and taluka administrators in their jurisdiction.
+    // Local (district, municipal and taluka) administrators approve which
+    // tanker operators may sell water in their jurisdiction. The State
+    // Administrator can view them but does not approve or edit them.
     function canManageTankerData(scopeId) {
       return hasOfficialAccount()
         && tankerManagerAccount(officialAccount(), scopeId);
+    }
+
+    function canViewTankerData(scopeId) {
+      return isStateAdministrator() || canManageTankerData(scopeId);
     }
 
     // Reads the caller's account once, keeping each request well inside
@@ -872,24 +877,21 @@ service cloud.firestore {
       return acct.get('status', '') == 'active'
         && acct.get('roles', []) is list
         && acct.get('scopeIds', []) is list
-        && (
-          acct.roles.hasAny(['state_administrator'])
-          || (
-            acct.roles.hasAny([
-              'district_administrator',
-              'municipal_administrator',
-              'taluka_administrator'
-            ])
-            && !acct.roles.hasAny(['personal_administrator'])
-            && !acct.scopeIds.hasAny(['*'])
-            && scopeId is string
-            && acct.scopeIds.hasAny([scopeId])
-          )
-        );
+        && acct.roles.hasAny([
+          'district_administrator',
+          'municipal_administrator',
+          'taluka_administrator'
+        ])
+        && !acct.roles.hasAny(['state_administrator', 'personal_administrator'])
+        && !acct.scopeIds.hasAny(['*'])
+        && scopeId is string
+        && acct.scopeIds.hasAny([scopeId]);
     }
 
+    // Complaints: the State Administrator state-wide, and local
+    // administrators in their jurisdiction.
     function canManageComplaintData(scopeId) {
-      return canManageTankerData(scopeId);
+      return isStateAdministrator() || canManageTankerData(scopeId);
     }
 
     // Citizen submissions (project videos) are reviewed by the State
@@ -916,10 +918,6 @@ service cloud.firestore {
 
     function operatorPath(operatorId) {
       return /databases/$(database)/documents/tanker_operators/$(operatorId);
-    }
-
-    function tankerPath(tankerId) {
-      return /databases/$(database)/documents/tankers/$(tankerId);
     }
 
     function validOperatorFields() {
@@ -1073,114 +1071,6 @@ service cloud.firestore {
       return operator.verificationStatus == 'verified'
         && operator.scopeId == data.scopeId
         && operator.operatorType == data.operatorType;
-    }
-
-    function validRequestCreate() {
-      let data = request.resource.data;
-
-      return signedIn()
-        && data.keys().hasOnly([
-          'requesterUid',
-          'requesterName',
-          'contactPhone',
-          'scopeId',
-          'areaType',
-          'locationText',
-          'quantityLitres',
-          'purpose',
-          'notes',
-          'status',
-          'createdAt',
-          'updatedBy',
-          'updatedAt'
-        ])
-        && data.requesterUid == request.auth.uid
-        && boundedText(data.requesterName, 2, 120)
-        && isIndianMobile(data.contactPhone)
-        && isDistrict(data.scopeId)
-        && data.areaType in ['rural', 'urban']
-        && boundedText(data.locationText, 3, 300)
-        && data.quantityLitres is int
-        && data.quantityLitres >= 500
-        && data.quantityLitres <= 50000
-        && data.purpose in ['drinking', 'domestic', 'livestock', 'other']
-        && optionalText(data, 'notes', 500)
-        && data.status == 'submitted'
-        && data.createdAt == request.time
-        && stampedNow();
-    }
-
-    // Officials move a request through assignment and delivery. The target
-    // status picks one transition to evaluate.
-    function validRequestOfficialUpdate(requestId) {
-      let before = resource.data;
-      let after = request.resource.data;
-
-      return canManageTankerData(before.scopeId)
-        && after.diff(before).affectedKeys().hasOnly([
-          'status',
-          'assignedOperatorId',
-          'assignedOperatorName',
-          'assignedTankerId',
-          'assignedBy',
-          'assignedAt',
-          'deliveredAt',
-          'deliveryNote',
-          'statusReason',
-          'updatedBy',
-          'updatedAt',
-          'lastAuditId'
-        ])
-        && stampedNow()
-        && (
-          after.status == 'assigned'
-            ? validRequestAssignment(before, after)
-            : after.status == 'in_transit'
-              ? before.status == 'assigned'
-              : after.status == 'delivered'
-                ? (
-                  before.status in ['assigned', 'in_transit']
-                  && after.deliveredAt == request.time
-                  && optionalText(after, 'deliveryNote', 500)
-                )
-                : (
-                  after.status == 'rejected'
-                  && before.status in ['submitted', 'assigned']
-                  && boundedText(after.get('statusReason', ''), 5, 500)
-                )
-        )
-        && auditedBy('water_requests', requestId);
-    }
-
-    function validRequestAssignment(before, after) {
-      return before.status in ['submitted', 'assigned']
-        && after.assignedBy == request.auth.uid
-        && after.assignedAt == request.time
-        && boundedText(after.assignedOperatorName, 1, 120)
-        && assignedTankerEligible(
-          get(tankerPath(after.assignedTankerId)).data,
-          after
-        );
-    }
-
-    function assignedTankerEligible(tanker, after) {
-      return tanker.status == 'active'
-        && tanker.scopeId == after.scopeId
-        && tanker.operatorId == after.assignedOperatorId
-        && get(operatorPath(tanker.operatorId)).data.verificationStatus == 'verified';
-    }
-
-    // A citizen may cancel their own request before delivery starts.
-    function validRequestCancel() {
-      return resource.data.requesterUid == request.auth.uid
-        && resource.data.status in ['submitted', 'assigned']
-        && request.resource.data.status == 'cancelled'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'status',
-          'updatedBy',
-          'updatedAt'
-        ])
-        && stampedNow();
     }
 
     function validComplaintCreate() {
@@ -1347,7 +1237,6 @@ service cloud.firestore {
         && boundedText(data.title, 3, 120)
         && boundedText(data.body, 3, 1000)
         && data.category in [
-          'water_request',
           'complaint',
           'tanker_operator',
           'video_submission',
@@ -1628,7 +1517,7 @@ service cloud.firestore {
         || (resource == null && signedIn() && request.auth.uid == operatorId)
         || resource.data.verificationStatus == 'verified'
         || (signedIn() && resource.data.get('applicantUid', '') == request.auth.uid)
-        || canManageTankerData(resource.data.scopeId);
+        || canViewTankerData(resource.data.scopeId);
 
       allow create: if request.resource.data.get('lastAuditId', null) == null
         ? validOperatorApplication(operatorId)
@@ -1680,7 +1569,7 @@ service cloud.firestore {
       // Officials may check whether a registration number is free.
       allow read: if isStateAdministrator()
         || (resource == null && isActiveOfficial())
-        || canManageTankerData(resource.data.scopeId);
+        || canViewTankerData(resource.data.scopeId);
 
       allow create: if canManageTankerData(request.resource.data.scopeId)
         && validTankerFields(tankerId)
@@ -1701,25 +1590,6 @@ service cloud.firestore {
         && stampedNow()
         && tankerOperatorEligible()
         && auditedBy('tankers', tankerId);
-
-      allow delete: if false;
-    }
-
-    // ========================================================
-    // TANKER WATER REQUESTS
-    // ========================================================
-
-    match /water_requests/{requestId} {
-
-      allow create: if validRequestCreate();
-
-      allow read: if isStateAdministrator()
-        || (signedIn() && resource.data.requesterUid == request.auth.uid)
-        || canManageTankerData(resource.data.scopeId);
-
-      allow update: if request.resource.data.get('status', '') == 'cancelled'
-        ? validRequestCancel()
-        : validRequestOfficialUpdate(requestId);
 
       allow delete: if false;
     }

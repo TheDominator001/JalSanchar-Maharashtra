@@ -7,7 +7,7 @@ class NotificationDraft {
   final String title;
   final String body;
 
-  /// One of: water_request, complaint, tanker_operator, video_submission,
+  /// One of: complaint, tanker_operator, video_submission,
   /// account (matches the Firestore rules).
   final String category;
   final String? refId;

@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../core/scope/district_scope.dart';
 import '../../../admin/data/models/official_account_model.dart';
@@ -9,9 +8,11 @@ import '../../data/models/tanker_models.dart';
 import '../../data/repositories/tanker_repository.dart';
 import 'operator_form_screen.dart';
 
-/// Tanker services for the State Administrator (all districts) and for
-/// district, municipal and taluka administrators (their district):
-/// water requests, government and private operators, and tanker vehicles.
+/// Approved tanker sellers. District, municipal and taluka administrators
+/// add government operators and approve private operators in their area,
+/// and register their tanker vehicles. Citizens then contact approved
+/// sellers directly. The State Administrator can view everything here but
+/// cannot approve or edit.
 class TankerManagementScreen extends StatefulWidget {
   final OfficialAccountModel account;
 
@@ -23,16 +24,15 @@ class TankerManagementScreen extends StatefulWidget {
 
 class _TankerManagementScreenState extends State<TankerManagementScreen> {
   final _repository = TankerRepository();
-  final _dateFormat = DateFormat('d MMM, h:mm a');
 
   late final String? _ownDistrict = widget.account.workingDistrict;
   String? _districtFilter;
 
-  late Stream<List<WaterRequest>> _requests;
   late Stream<List<TankerOperator>> _operators;
   late Stream<List<Tanker>> _tankers;
 
-  bool _openRequestsOnly = true;
+  /// Only local administrators approve and edit; others view.
+  late final bool _canEdit = _ownDistrict != null;
 
   String? get _district => _ownDistrict ?? _districtFilter;
 
@@ -43,7 +43,6 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
   }
 
   void _subscribe() {
-    _requests = _repository.watchRequests(_district);
     _operators = _repository.watchOperators(_district);
     _tankers = _repository.watchTankers(_district);
   }
@@ -58,221 +57,6 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
       }
     }
   }
-
-  // ------------------------------------------------------------------
-  // Requests
-  // ------------------------------------------------------------------
-
-  Future<void> _assign(WaterRequest request, List<Tanker> tankers) async {
-    final eligible = tankers
-        .where((t) => t.isActive && t.scopeId == request.scopeId)
-        .toList();
-    if (eligible.isEmpty) {
-      AdminDialogs.showMessage(
-        context,
-        'No active tankers are registered in ${request.scopeId}. Register a '
-        'tanker for a verified operator first.',
-      );
-      return;
-    }
-
-    final selected = await showDialog<Tanker>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text('Assign ${request.reference}'),
-        children: [
-          for (final tanker in eligible)
-            SimpleDialogOption(
-              onPressed: () => Navigator.of(context).pop(tanker),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.local_shipping_outlined),
-                title: Text(tanker.registrationNumber),
-                subtitle: Text(
-                  '${tanker.operatorName} (${tanker.operatorType.label}) · '
-                  '${tanker.capacityLitres} L',
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-    if (selected == null || !mounted) return;
-    await _run(
-      () => _repository.assignRequest(request, selected),
-      'Tanker ${selected.registrationNumber} assigned.',
-    );
-  }
-
-  Future<void> _deliver(WaterRequest request) async {
-    final note = await AdminDialogs.askText(
-      context,
-      title: 'Confirm delivery',
-      label: 'Delivery note (optional), e.g. litres delivered',
-      action: 'Mark delivered',
-      optional: true,
-    );
-    if (note == null || !mounted) return;
-    await _run(
-      () => _repository.markDelivered(request, note),
-      'Delivery recorded.',
-    );
-  }
-
-  Future<void> _reject(WaterRequest request) async {
-    final reason = await AdminDialogs.askText(
-      context,
-      title: 'Reject request',
-      label: 'Reason shown to the citizen',
-      action: 'Reject',
-    );
-    if (reason == null || !mounted) return;
-    await _run(
-      () => _repository.rejectRequest(request, reason),
-      'Request rejected.',
-    );
-  }
-
-  Widget _requestsTab() {
-    return StreamBuilder<List<Tanker>>(
-      stream: _tankers,
-      builder: (context, tankerSnapshot) {
-        final tankers = tankerSnapshot.data ?? const <Tanker>[];
-        return StreamBuilder<List<WaterRequest>>(
-          stream: _requests,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) return _error('water requests');
-            if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            final requests = snapshot.data!
-                .where((r) => !_openRequestsOnly || r.status.isOpen)
-                .toList();
-
-            return Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('Show open requests only'),
-                  value: _openRequestsOnly,
-                  onChanged: (v) => setState(() => _openRequestsOnly = v),
-                ),
-                Expanded(
-                  child: requests.isEmpty
-                      ? const AdminFeedbackState(
-                          icon: Icons.water_drop_outlined,
-                          title: 'No water requests',
-                          message:
-                              'Tanker requests submitted by citizens in this '
-                              'area will appear here.',
-                        )
-                      : ListView.builder(
-                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                          itemCount: requests.length,
-                          itemBuilder: (context, index) =>
-                              _requestCard(requests[index], tankers),
-                        ),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Widget _requestCard(WaterRequest request, List<Tanker> tankers) {
-    final status = request.status;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${request.reference} · ${request.quantityLitres} L',
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                ),
-                _statusChip(status.label, _requestColor(status)),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text('${request.locationText}, ${request.scopeId}'),
-            Text(
-              '${request.purpose.label} · ${request.requesterName} · '
-              '${request.contactPhone}',
-            ),
-            if (request.createdAt != null)
-              Text(
-                'Requested ${_dateFormat.format(request.createdAt!)}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            if (request.notes != null && request.notes!.isNotEmpty)
-              Text('Note: ${request.notes}'),
-            if (request.assignedTankerId != null)
-              Text(
-                'Tanker ${request.assignedTankerId} · '
-                '${request.assignedOperatorName ?? ''}',
-              ),
-            if (request.statusReason != null)
-              Text('Reason: ${request.statusReason}'),
-            if (request.deliveryNote != null)
-              Text('Delivery: ${request.deliveryNote}'),
-            if (status.isOpen) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
-                children: [
-                  if (status == RequestStatus.submitted ||
-                      status == RequestStatus.assigned)
-                    FilledButton.tonal(
-                      onPressed: () => _assign(request, tankers),
-                      child: Text(
-                        status == RequestStatus.submitted
-                            ? 'Assign tanker'
-                            : 'Reassign',
-                      ),
-                    ),
-                  if (status == RequestStatus.assigned)
-                    OutlinedButton(
-                      onPressed: () => _run(
-                        () => _repository.markInTransit(request),
-                        'Marked as on the way.',
-                      ),
-                      child: const Text('Dispatched'),
-                    ),
-                  if (status == RequestStatus.assigned ||
-                      status == RequestStatus.inTransit)
-                    OutlinedButton(
-                      onPressed: () => _deliver(request),
-                      child: const Text('Delivered'),
-                    ),
-                  if (status == RequestStatus.submitted ||
-                      status == RequestStatus.assigned)
-                    TextButton(
-                      onPressed: () => _reject(request),
-                      child: const Text('Reject'),
-                    ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Color _requestColor(RequestStatus status) => switch (status) {
-    RequestStatus.submitted => Colors.orange,
-    RequestStatus.assigned || RequestStatus.inTransit => Colors.blue,
-    RequestStatus.delivered => Colors.green,
-    RequestStatus.rejected || RequestStatus.cancelled => Colors.grey,
-  };
 
   // ------------------------------------------------------------------
   // Operators
@@ -301,8 +85,8 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
         title: 'Verify ${operator.name}?',
         message:
             'Confirm you have checked the operator\'s licence, vehicle and '
-            'water source documents. Verified operators are listed publicly '
-            'and can be assigned requests.',
+            'water source documents. Approved operators are listed for '
+            'citizens with their contact number.',
         action: 'Verify',
       );
       if (!ok) return;
@@ -336,8 +120,8 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
             icon: Icons.business_outlined,
             title: 'No tanker operators',
             message:
-                'Add authorised government operators, or private operators '
-                'for verification, with the button below.',
+                'Local administrators add government operators and approve '
+                'private sellers here.',
           );
         }
         final pending = operators
@@ -396,30 +180,38 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
           ].join('\n'),
         ),
         isThreeLine: true,
-        trailing: PopupMenuButton<String>(
-          icon: _statusChip(status.label, color),
-          onSelected: (value) {
-            switch (value) {
-              case 'edit':
-                _openOperatorForm(operator);
-              case 'verify':
-                _changeOperatorStatus(operator, OperatorStatus.verified);
-              case 'reject':
-                _changeOperatorStatus(operator, OperatorStatus.rejected);
-              case 'suspend':
-                _changeOperatorStatus(operator, OperatorStatus.suspended);
-            }
-          },
-          itemBuilder: (_) => [
-            const PopupMenuItem(value: 'edit', child: Text('Edit details')),
-            if (status != OperatorStatus.verified)
-              const PopupMenuItem(value: 'verify', child: Text('Verify')),
-            if (status == OperatorStatus.pending)
-              const PopupMenuItem(value: 'reject', child: Text('Reject')),
-            if (status == OperatorStatus.verified)
-              const PopupMenuItem(value: 'suspend', child: Text('Suspend')),
-          ],
-        ),
+        trailing: !_canEdit
+            ? _statusChip(status.label, color)
+            : PopupMenuButton<String>(
+                icon: _statusChip(status.label, color),
+                onSelected: (value) {
+                  switch (value) {
+                    case 'edit':
+                      _openOperatorForm(operator);
+                    case 'verify':
+                      _changeOperatorStatus(operator, OperatorStatus.verified);
+                    case 'reject':
+                      _changeOperatorStatus(operator, OperatorStatus.rejected);
+                    case 'suspend':
+                      _changeOperatorStatus(operator, OperatorStatus.suspended);
+                  }
+                },
+                itemBuilder: (_) => [
+                  const PopupMenuItem(
+                    value: 'edit',
+                    child: Text('Edit details'),
+                  ),
+                  if (status != OperatorStatus.verified)
+                    const PopupMenuItem(value: 'verify', child: Text('Verify')),
+                  if (status == OperatorStatus.pending)
+                    const PopupMenuItem(value: 'reject', child: Text('Reject')),
+                  if (status == OperatorStatus.verified)
+                    const PopupMenuItem(
+                      value: 'suspend',
+                      child: Text('Suspend'),
+                    ),
+                ],
+              ),
       ),
     );
   }
@@ -467,9 +259,7 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
           return const AdminFeedbackState(
             icon: Icons.local_shipping_outlined,
             title: 'No tankers registered',
-            message:
-                'Register tanker vehicles for verified operators with the '
-                'button below.',
+            message: 'Tanker vehicles of approved operators appear here.',
           );
         }
         return ListView.builder(
@@ -487,10 +277,12 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
                   '(${tanker.operatorType.label}) · ${tanker.scopeId}',
                 ),
                 value: tanker.isActive,
-                onChanged: (active) => _run(
-                  () => _repository.setTankerActive(tanker, active),
-                  active ? 'Tanker activated.' : 'Tanker taken off duty.',
-                ),
+                onChanged: !_canEdit
+                    ? null
+                    : (active) => _run(
+                        () => _repository.setTankerActive(tanker, active),
+                        active ? 'Tanker activated.' : 'Tanker taken off duty.',
+                      ),
               ),
             );
           },
@@ -523,16 +315,15 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 2,
       child: Builder(
         builder: (context) {
           final tabs = DefaultTabController.of(context);
           return Scaffold(
             appBar: AppBar(
-              title: const Text('Tanker Management'),
+              title: const Text('Tanker Sellers'),
               bottom: const TabBar(
                 tabs: [
-                  Tab(text: 'Requests'),
                   Tab(text: 'Operators'),
                   Tab(text: 'Tankers'),
                 ],
@@ -541,14 +332,15 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
             floatingActionButton: AnimatedBuilder(
               animation: tabs,
               builder: (context, _) {
-                if (tabs.index == 1) {
+                if (!_canEdit) return const SizedBox.shrink();
+                if (tabs.index == 0) {
                   return FloatingActionButton.extended(
                     onPressed: () => _openOperatorForm(),
                     icon: const Icon(Icons.add),
                     label: const Text('Add operator'),
                   );
                 }
-                if (tabs.index == 2) {
+                if (tabs.index == 1) {
                   return StreamBuilder<List<TankerOperator>>(
                     stream: _operators,
                     builder: (context, snapshot) =>
@@ -599,10 +391,16 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     child: Text('District: $_ownDistrict'),
                   ),
-                Expanded(
-                  child: TabBarView(
-                    children: [_requestsTab(), _operatorsTab(), _tankersTab()],
+                if (!_canEdit)
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Text(
+                      'View only. Local administrators approve sellers in '
+                      'their district.',
+                    ),
                   ),
+                Expanded(
+                  child: TabBarView(children: [_operatorsTab(), _tankersTab()]),
                 ),
               ],
             ),
