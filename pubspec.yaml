@@ -37,3 +37,5 @@ flutter:
   assets:
     - assets/data/dams/maharashtra_dams.json
     - assets/data/dam_measurements/maharashtra_dam_measurements.json
+    - assets/data/lgd/
+    - assets/data/lgd/villages/

@@ -23,6 +23,9 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
   List<MaharashtraLocation> villages = [];
   List<MaharashtraLocation> gramPanchayats = [];
   List<MaharashtraLocation> urbanBodies = [];
+  List<MaharashtraLocation> wards = [];
+  String? selectedWardCode;
+  bool loadingWards = false;
 
   String? selectedDistrictCode;
   String? selectedTalukaCode;
@@ -212,6 +215,10 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
             'The previously saved Urban Local Body is no longer available. Please select it again.';
       }
     });
+
+    if (urbanBodyExists) {
+      await _loadWards(urbanBodyCode, keepWard: saved['wardCode']);
+    }
   }
 
   @override
@@ -319,7 +326,15 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
             ] else ...[
               _buildUrbanBodyDropdown(),
               const SizedBox(height: 14),
-              _buildPendingDropdown('Ward'),
+              _buildDropdown(
+                label: 'Ward (optional)',
+                value: selectedWardCode,
+                locations: wards,
+                loading: loadingWards,
+                error: null,
+                enabled: selectedUrbanBodyCode != null && wards.isNotEmpty,
+                onChanged: (code) => setState(() => selectedWardCode = code),
+              ),
               const SizedBox(height: 14),
               _buildPendingDropdown('Locality'),
               const SizedBox(height: 14),
@@ -752,8 +767,27 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
         setState(() {
           selectedUrbanBodyCode = code;
         });
+        _loadWards(code);
       },
     );
+  }
+
+  Future<void> _loadWards(String? urbanBodyCode, {String? keepWard}) async {
+    setState(() {
+      wards = [];
+      selectedWardCode = null;
+      loadingWards = urbanBodyCode != null;
+    });
+    if (urbanBodyCode == null) return;
+    final result = await MaharashtraLocationService.getWards(urbanBodyCode);
+    if (!mounted || selectedUrbanBodyCode != urbanBodyCode) return;
+    setState(() {
+      wards = result;
+      loadingWards = false;
+      if (keepWard != null && result.any((w) => w.code == keepWard)) {
+        selectedWardCode = keepWard;
+      }
+    });
   }
 
   Widget _buildDropdown({
@@ -1209,6 +1243,11 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
         districtName: district.first.nameEnglish,
         urbanBodyCode: urbanBody.first.code,
         urbanBodyName: urbanBody.first.nameEnglish,
+        wardCode: selectedWardCode,
+        wardName: wards
+            .where((w) => w.code == selectedWardCode)
+            .map((w) => w.nameEnglish)
+            .firstOrNull,
       );
 
       if (!mounted) return;

@@ -21,7 +21,7 @@ class CitizenArea {
     final saved = await SelectedAreaStorage.getSavedArea();
     final isUrban = saved['type'] == 'Urban';
     final parts = isUrban
-        ? [saved['urbanBodyName']]
+        ? [saved['wardName'], saved['urbanBodyName']?.split(' - ').first]
         : [
             saved['villageName'],
             saved['gramPanchayatName'],

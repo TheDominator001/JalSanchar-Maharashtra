@@ -26,6 +26,8 @@ class SelectedAreaStorage {
       'selected_urban_body_code';
   static const String _urbanBodyNameKey =
       'selected_urban_body_name';
+  static const String _wardCodeKey = 'selected_ward_code';
+  static const String _wardNameKey = 'selected_ward_name';
 
   static Future<void> saveRuralArea({
     required String districtCode,
@@ -81,6 +83,8 @@ class SelectedAreaStorage {
     // Remove old Urban selection.
     await prefs.remove(_urbanBodyCodeKey);
     await prefs.remove(_urbanBodyNameKey);
+    await prefs.remove(_wardCodeKey);
+    await prefs.remove(_wardNameKey);
   }
 
   static Future<void> saveUrbanArea({
@@ -88,6 +92,8 @@ class SelectedAreaStorage {
     required String districtName,
     required String urbanBodyCode,
     required String urbanBodyName,
+    String? wardCode,
+    String? wardName,
   }) async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -98,6 +104,13 @@ class SelectedAreaStorage {
 
     await prefs.setString(_urbanBodyCodeKey, urbanBodyCode);
     await prefs.setString(_urbanBodyNameKey, urbanBodyName);
+    if (wardCode != null && wardName != null) {
+      await prefs.setString(_wardCodeKey, wardCode);
+      await prefs.setString(_wardNameKey, wardName);
+    } else {
+      await prefs.remove(_wardCodeKey);
+      await prefs.remove(_wardNameKey);
+    }
 
     // Remove old Rural selection.
     await prefs.remove(_talukaCodeKey);
@@ -135,6 +148,8 @@ class SelectedAreaStorage {
       // Urban
       'urbanBodyCode': prefs.getString(_urbanBodyCodeKey),
       'urbanBodyName': prefs.getString(_urbanBodyNameKey),
+      'wardCode': prefs.getString(_wardCodeKey),
+      'wardName': prefs.getString(_wardNameKey),
     };
   }
 

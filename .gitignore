@@ -72,3 +72,6 @@ functions/*.runtimeconfig.json
 firestore-tests/node_modules/
 firestore-debug.log
 ui-debug.log
+
+# Raw LGD downloads (converted copies live in assets/data/lgd)
+data/lgd/
