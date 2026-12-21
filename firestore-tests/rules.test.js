@@ -22,6 +22,9 @@ const {
   getDocs,
   query,
   where,
+  orderBy,
+  serverTimestamp,
+  Timestamp,
 } = require("firebase/firestore");
 
 let env;
@@ -65,6 +68,29 @@ function draftMeasurement(uid, scopeId = "Pune") {
     verificationStatus: "pending",
     publicationStatus: "draft",
     verifiedAt: null,
+  };
+}
+
+function newSchedule(uid, scopeId = "Pune", overrides = {}) {
+  return {
+    scopeId,
+    scheduleType: "water_supply",
+    title: "Alternate-day supply",
+    areaDescription: null,
+    damId: null,
+    damName: null,
+    effectiveFrom: Timestamp.fromDate(new Date("2026-12-01")),
+    effectiveTo: Timestamp.fromDate(new Date("2026-12-31")),
+    timings: "6:00 AM to 8:00 AM",
+    frequency: "Alternate days",
+    notes: null,
+    dataSource: "Test order 1",
+    publicationStatus: "draft",
+    createdBy: uid,
+    createdAt: serverTimestamp(),
+    updatedBy: uid,
+    updatedAt: serverTimestamp(),
+    ...overrides,
   };
 }
 
@@ -121,8 +147,18 @@ beforeEach(async () => {
     });
 
     await setDoc(doc(admin, "water_supply_schedules", "s-1"), {
-      scopeId: "Pune",
-      publicationStatus: "draft",
+      ...newSchedule(PUNE_DISTRICT),
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    });
+
+    await setDoc(doc(admin, "water_supply_schedules", "s-published"), {
+      ...newSchedule(PUNE_DISTRICT),
+      publicationStatus: "published",
+      publishedBy: PUNE_DISTRICT,
+      publishedAt: Timestamp.now(),
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
   });
 });
@@ -156,10 +192,7 @@ test("State Administrator cannot read or write water schedules", async () => {
   const s = db(STATE_ADMIN);
   await assertFails(getDoc(doc(s, "water_supply_schedules", "s-1")));
   await assertFails(
-    setDoc(doc(s, "water_supply_schedules", "s-new"), {
-      scopeId: "Pune",
-      publicationStatus: "draft",
-    })
+    setDoc(doc(s, "water_supply_schedules", "s-new"), newSchedule(STATE_ADMIN))
   );
 });
 
@@ -219,10 +252,10 @@ test("Personal Administrator can manage water schedules", async () => {
   const s = db(PERSONAL_ADMIN);
   await assertSucceeds(getDocs(collection(s, "water_supply_schedules")));
   await assertSucceeds(
-    setDoc(doc(s, "water_supply_schedules", "s-new"), {
-      scopeId: "Satara",
-      publicationStatus: "draft",
-    })
+    setDoc(
+      doc(s, "water_supply_schedules", "s-new"),
+      newSchedule(PERSONAL_ADMIN, "Satara")
+    )
   );
 });
 
@@ -319,10 +352,10 @@ test("Scoped official cannot query measurements without a scope filter", async (
 
 test("District administrator can manage schedules in their scope", async () => {
   await assertSucceeds(
-    setDoc(doc(db(PUNE_DISTRICT), "water_supply_schedules", "s-new"), {
-      scopeId: "Pune",
-      publicationStatus: "draft",
-    })
+    setDoc(
+      doc(db(PUNE_DISTRICT), "water_supply_schedules", "s-new"),
+      newSchedule(PUNE_DISTRICT)
+    )
   );
 });
 
@@ -338,4 +371,115 @@ test("The public can read only published, verified measurements", async () => {
 
 test("The public cannot read unpublished dams", async () => {
   await assertFails(getDoc(doc(db(null), "dams", "dam-1")));
+});
+
+// ------------------------------------------------------------------
+// Water schedules
+// ------------------------------------------------------------------
+
+test("A new schedule must start as a draft", async () => {
+  await assertFails(
+    setDoc(
+      doc(db(PUNE_DISTRICT), "water_supply_schedules", "s-new"),
+      newSchedule(PUNE_DISTRICT, "Pune", { publicationStatus: "published" })
+    )
+  );
+});
+
+test("A schedule cannot end before it starts", async () => {
+  await assertFails(
+    setDoc(
+      doc(db(PUNE_DISTRICT), "water_supply_schedules", "s-new"),
+      newSchedule(PUNE_DISTRICT, "Pune", {
+        effectiveTo: Timestamp.fromDate(new Date("2026-11-01")),
+      })
+    )
+  );
+});
+
+test("A schedule needs an official source", async () => {
+  await assertFails(
+    setDoc(
+      doc(db(PUNE_DISTRICT), "water_supply_schedules", "s-new"),
+      newSchedule(PUNE_DISTRICT, "Pune", { dataSource: "" })
+    )
+  );
+});
+
+test("A schedule cannot be recorded under another user", async () => {
+  await assertFails(
+    setDoc(
+      doc(db(PUNE_DISTRICT), "water_supply_schedules", "s-new"),
+      newSchedule(PUNE_APPROVER)
+    )
+  );
+});
+
+test("An official can publish a draft in their scope", async () => {
+  await assertSucceeds(
+    updateDoc(doc(db(PUNE_DISTRICT), "water_supply_schedules", "s-1"), {
+      publicationStatus: "published",
+      publishedBy: PUNE_DISTRICT,
+      publishedAt: serverTimestamp(),
+      updatedBy: PUNE_DISTRICT,
+      updatedAt: serverTimestamp(),
+    })
+  );
+});
+
+test("Publishing must name the official who published", async () => {
+  await assertFails(
+    updateDoc(doc(db(PUNE_DISTRICT), "water_supply_schedules", "s-1"), {
+      publicationStatus: "published",
+      publishedBy: PERSONAL_ADMIN,
+      publishedAt: serverTimestamp(),
+      updatedBy: PUNE_DISTRICT,
+      updatedAt: serverTimestamp(),
+    })
+  );
+});
+
+test("A schedule cannot move to another district", async () => {
+  await assertFails(
+    updateDoc(doc(db(PERSONAL_ADMIN), "water_supply_schedules", "s-1"), {
+      scopeId: "Satara",
+      updatedBy: PERSONAL_ADMIN,
+      updatedAt: serverTimestamp(),
+    })
+  );
+});
+
+test("Published schedules cannot be deleted, only drafts", async () => {
+  const s = db(PERSONAL_ADMIN);
+  await assertFails(deleteDoc(doc(s, "water_supply_schedules", "s-published")));
+  await assertSucceeds(deleteDoc(doc(s, "water_supply_schedules", "s-1")));
+});
+
+test("Citizens can list published schedules for their district", async () => {
+  await assertSucceeds(
+    getDocs(
+      query(
+        collection(db(null), "water_supply_schedules"),
+        where("scopeId", "==", "Pune"),
+        where("publicationStatus", "==", "published"),
+        orderBy("effectiveFrom", "desc")
+      )
+    )
+  );
+});
+
+test("Citizens cannot read draft schedules", async () => {
+  await assertFails(getDoc(doc(db(null), "water_supply_schedules", "s-1")));
+});
+
+test("Scoped officials can list schedules in their scope", async () => {
+  await assertSucceeds(
+    getDocs(
+      query(
+        collection(db(PUNE_DISTRICT), "water_supply_schedules"),
+        where("scopeId", "in", ["Pune"]),
+        orderBy("effectiveFrom", "desc")
+      )
+    )
+  );
 });

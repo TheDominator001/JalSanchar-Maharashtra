@@ -134,6 +134,83 @@ service cloud.firestore {
         && hasScope(scopeId);
     }
 
+    // A schedule's own fields must be well formed, and audit fields must
+    // name the caller.
+    function validSchedule() {
+      let data = request.resource.data;
+
+      return data.keys().hasOnly([
+          'scopeId',
+          'scheduleType',
+          'title',
+          'areaDescription',
+          'damId',
+          'damName',
+          'effectiveFrom',
+          'effectiveTo',
+          'timings',
+          'frequency',
+          'notes',
+          'dataSource',
+          'publicationStatus',
+          'createdBy',
+          'createdAt',
+          'updatedBy',
+          'updatedAt',
+          'publishedBy',
+          'publishedAt'
+        ])
+        && data.scopeId is string
+        && data.scopeId.size() > 0
+        && data.scheduleType in ['water_supply', 'dam_release']
+        && data.title is string
+        && data.title.size() >= 3
+        && data.title.size() <= 200
+        && data.dataSource is string
+        && data.dataSource.size() > 0
+        && data.effectiveFrom is timestamp
+        && (
+          !('effectiveTo' in data)
+          || data.effectiveTo == null
+          || (
+            data.effectiveTo is timestamp
+            && data.effectiveTo >= data.effectiveFrom
+          )
+        )
+        && data.publicationStatus in ['draft', 'published', 'withdrawn']
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time
+        && (
+          data.publicationStatus != 'published'
+          || (
+            data.publishedBy is string
+            && data.publishedAt is timestamp
+          )
+        );
+    }
+
+    function validScheduleCreate() {
+      return validSchedule()
+        && request.resource.data.publicationStatus == 'draft'
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+    }
+
+    function validScheduleUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+
+      return validSchedule()
+        && request.resource.data.scopeId == resource.data.scopeId
+        && !changed.hasAny(['createdBy', 'createdAt'])
+        && (
+          !changed.hasAny(['publishedBy', 'publishedAt'])
+          || (
+            request.resource.data.publishedBy == request.auth.uid
+            && request.resource.data.publishedAt == request.time
+          )
+        );
+    }
+
     // ========================================================
     // OFFICIAL APPLICATION VALIDATION
     // ========================================================
@@ -531,23 +608,22 @@ service cloud.firestore {
 
       allow create: if (
           isPersonalAdministrator()
-          && request.resource.data.scopeId is string
-          && request.resource.data.scopeId.size() > 0
+          || canManageScheduleData(request.resource.data.scopeId)
         )
-        || canManageScheduleData(request.resource.data.scopeId);
+        && validScheduleCreate();
 
       allow update: if (
           isPersonalAdministrator()
-          && request.resource.data.scopeId is string
-          && request.resource.data.scopeId.size() > 0
+          || canManageScheduleData(resource.data.scopeId)
         )
-        || (
-          canManageScheduleData(resource.data.scopeId)
-          && canManageScheduleData(request.resource.data.scopeId)
-        );
+        && validScheduleUpdate();
 
-      allow delete: if isPersonalAdministrator()
-        || canManageScheduleData(resource.data.scopeId);
+      // Published or withdrawn schedules are kept for history.
+      allow delete: if (
+          isPersonalAdministrator()
+          || canManageScheduleData(resource.data.scopeId)
+        )
+        && resource.data.publicationStatus == 'draft';
     }
 
     // ========================================================
