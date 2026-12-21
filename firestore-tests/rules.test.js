@@ -25,6 +25,7 @@ const {
   orderBy,
   serverTimestamp,
   Timestamp,
+  writeBatch,
 } = require("firebase/firestore");
 
 let env;
@@ -161,6 +162,24 @@ beforeEach(async () => {
       draftMeasurement(PUNE_ENTRY)
     );
 
+    await setDoc(
+      doc(admin, "dam_measurements", "m-own"),
+      draftMeasurement(PERSONAL_ADMIN)
+    );
+
+    await setDoc(
+      doc(admin, "dam_measurements", "m-nashik"),
+      draftMeasurement(NASHIK_ENTRY, "Nashik")
+    );
+
+    await setDoc(doc(admin, "dam_measurements", "m-verified"), {
+      ...draftMeasurement(PUNE_ENTRY),
+      verificationStatus: "verified",
+      publicationStatus: "pending_publication",
+      verifiedBy: PUNE_APPROVER,
+      verifiedAt: Timestamp.now(),
+    });
+
     await setDoc(doc(admin, "dam_measurements", "m-published"), {
       ...draftMeasurement(PUNE_ENTRY),
       verificationStatus: "verified",
@@ -295,10 +314,13 @@ test("Personal Administrator can manage water schedules", async () => {
   );
 });
 
-test("Personal Administrator cannot read official accounts or audit logs", async () => {
+test("Personal Administrator cannot read other official accounts", async () => {
   const s = db(PERSONAL_ADMIN);
   await assertFails(getDoc(doc(s, "official_accounts", PUNE_ENTRY)));
-  await assertFails(getDocs(collection(s, "audit_logs")));
+});
+
+test("Personal Administrator can read audit logs", async () => {
+  await assertSucceeds(getDocs(collection(db(PERSONAL_ADMIN), "audit_logs")));
 });
 
 test("Personal Administrator cannot publish directly from the app", async () => {
@@ -677,4 +699,159 @@ test("Citizens can list published dams", async () => {
       )
     )
   );
+});
+
+// ------------------------------------------------------------------
+// Measurement review workflow (verify, reject, publish)
+// ------------------------------------------------------------------
+
+function auditEntry(uid, measurementId, action, scopeId = "Pune", reason = null) {
+  return {
+    entityType: "dam_measurement",
+    entityId: measurementId,
+    action,
+    performedBy: uid,
+    scopeId,
+    reason,
+    createdAt: serverTimestamp(),
+  };
+}
+
+function verifyBatch(uid, measurementId, scopeId = "Pune", withAudit = true) {
+  const s = db(uid);
+  const batch = writeBatch(s);
+  batch.update(doc(s, "dam_measurements", measurementId), {
+    verificationStatus: "verified",
+    publicationStatus: "pending_publication",
+    verifiedBy: uid,
+    verifiedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  if (withAudit) {
+    batch.set(
+      doc(s, "audit_logs", `${measurementId}_measurement_verified`),
+      auditEntry(uid, measurementId, "measurement_verified", scopeId)
+    );
+  }
+  return batch.commit();
+}
+
+function rejectBatch(uid, measurementId, reason) {
+  const s = db(uid);
+  const batch = writeBatch(s);
+  batch.update(doc(s, "dam_measurements", measurementId), {
+    verificationStatus: "rejected",
+    publicationStatus: "rejected",
+    rejectionReason: reason,
+    rejectedBy: uid,
+    rejectedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(
+    doc(s, "audit_logs", `${measurementId}_measurement_rejected`),
+    auditEntry(uid, measurementId, "measurement_rejected", "Pune", reason)
+  );
+  return batch.commit();
+}
+
+function publishBatch(uid, measurementId) {
+  const s = db(uid);
+  const batch = writeBatch(s);
+  batch.update(doc(s, "dam_measurements", measurementId), {
+    publicationStatus: "published",
+    publishedBy: uid,
+    publishedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(
+    doc(s, "audit_logs", `${measurementId}_measurement_published`),
+    auditEntry(uid, measurementId, "measurement_published")
+  );
+  return batch.commit();
+}
+
+test("An approving officer can verify a draft with its audit entry", async () => {
+  await assertSucceeds(verifyBatch(PUNE_APPROVER, "m-draft"));
+});
+
+test("The Personal Administrator can verify another official's draft", async () => {
+  await assertSucceeds(verifyBatch(PERSONAL_ADMIN, "m-draft"));
+});
+
+test("Verification without an audit entry is refused", async () => {
+  await assertFails(verifyBatch(PUNE_APPROVER, "m-draft", "Pune", false));
+});
+
+test("Nobody can verify a measurement they recorded", async () => {
+  await assertFails(verifyBatch(PERSONAL_ADMIN, "m-own"));
+});
+
+test("The State Administrator cannot verify measurements", async () => {
+  await assertFails(verifyBatch(STATE_ADMIN, "m-draft"));
+});
+
+test("An approving officer cannot verify outside their jurisdiction", async () => {
+  await assertFails(verifyBatch(PUNE_APPROVER, "m-nashik", "Nashik"));
+});
+
+test("An entry officer cannot verify", async () => {
+  await assertFails(verifyBatch(PUNE_DAM_AUTHORITY, "m-draft"));
+});
+
+test("A draft can be rejected with a reason and audit entry", async () => {
+  await assertSucceeds(
+    rejectBatch(PUNE_APPROVER, "m-draft", "Reading does not match gauge")
+  );
+});
+
+test("A rejection needs a reason of at least 5 characters", async () => {
+  await assertFails(rejectBatch(PUNE_APPROVER, "m-draft", "bad"));
+});
+
+test("The Personal Administrator can publish a verified measurement", async () => {
+  await assertSucceeds(publishBatch(PERSONAL_ADMIN, "m-verified"));
+});
+
+test("An approving officer cannot publish", async () => {
+  await assertFails(publishBatch(PUNE_APPROVER, "m-verified"));
+});
+
+test("A draft cannot be published before verification", async () => {
+  await assertFails(publishBatch(PERSONAL_ADMIN, "m-draft"));
+});
+
+test("An audit entry cannot be written on its own", async () => {
+  await assertFails(
+    setDoc(
+      doc(db(PUNE_APPROVER), "audit_logs", "m-draft_measurement_verified"),
+      auditEntry(PUNE_APPROVER, "m-draft", "measurement_verified")
+    )
+  );
+});
+
+test("An audit entry cannot name another official", async () => {
+  const s = db(PUNE_APPROVER);
+  const batch = writeBatch(s);
+  batch.update(doc(s, "dam_measurements", "m-draft"), {
+    verificationStatus: "verified",
+    publicationStatus: "pending_publication",
+    verifiedBy: PUNE_APPROVER,
+    verifiedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(
+    doc(s, "audit_logs", "m-draft_measurement_verified"),
+    auditEntry(PERSONAL_ADMIN, "m-draft", "measurement_verified")
+  );
+  await assertFails(batch.commit());
+});
+
+test("Audit entries cannot be edited or deleted", async () => {
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "audit_logs", "x"), { action: "a" });
+  });
+  await assertFails(
+    updateDoc(doc(db(PERSONAL_ADMIN), "audit_logs", "x"), { action: "b" })
+  );
+  await assertFails(deleteDoc(doc(db(STATE_ADMIN), "audit_logs", "x")));
 });

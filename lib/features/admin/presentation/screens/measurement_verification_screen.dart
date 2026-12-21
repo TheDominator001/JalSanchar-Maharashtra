@@ -258,7 +258,16 @@ class _MeasurementVerificationScreenState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error.toString()), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(
+            error is StateError || error is ArgumentError
+                ? (error is StateError
+                      ? error.message
+                      : (error as ArgumentError).message.toString())
+                : error.toString(),
+          ),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }

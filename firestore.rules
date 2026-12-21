@@ -259,6 +259,191 @@ service cloud.firestore {
         );
     }
 
+    // --------------------------------------------------------
+    // Measurement review workflow (no Cloud Functions needed)
+    // --------------------------------------------------------
+
+    function auditPath(logId) {
+      return /databases/$(database)/documents/audit_logs/$(logId);
+    }
+
+    function measurementPath(measurementId) {
+      return /databases/$(database)/documents/dam_measurements/$(measurementId);
+    }
+
+    // The matching audit entry must be written in the same request.
+    function auditWritten(measurementId, action) {
+      let path = auditPath(measurementId + '_' + action);
+
+      return existsAfter(path) && auditBy(getAfter(path).data, measurementId, action);
+    }
+
+    function auditBy(log, measurementId, action) {
+      return log.performedBy == request.auth.uid
+        && log.action == action
+        && log.entityId == measurementId;
+    }
+
+    // Verification and rejection: the Personal Administrator anywhere, or an
+    // approving officer in their own jurisdiction. Never the State
+    // Administrator.
+    // These take the caller's account once, so a review request stays far
+    // below the rules evaluation limit.
+    function reviewerAccount() {
+      return hasOfficialAccount() ? officialAccount() : {};
+    }
+
+    function isPersonalAdministratorAccount(acct) {
+      return acct.get('status', '') == 'active'
+        && acct.get('roles', []) is list
+        && acct.get('scopeIds', []) is list
+        && acct.roles.hasAny(['personal_administrator'])
+        && !acct.roles.hasAny(['state_administrator'])
+        && acct.scopeIds.hasAny(['*']);
+    }
+
+    function canReviewMeasurement(scopeId) {
+      return canReviewWithAccount(reviewerAccount(), scopeId);
+    }
+
+    function canReviewWithAccount(acct, scopeId) {
+      return isPersonalAdministratorAccount(acct)
+        || (
+          acct.get('status', '') == 'active'
+          && acct.get('roles', []) is list
+          && acct.get('scopeIds', []) is list
+          && acct.roles.hasAny(['approving_officer'])
+          && !acct.roles.hasAny(['state_administrator', 'personal_administrator'])
+          && !acct.scopeIds.hasAny(['*'])
+          && scopeId is string
+          && acct.scopeIds.hasAny([scopeId])
+        );
+    }
+
+    function validMeasurementVerify(measurementId) {
+      let before = resource.data;
+      let after = request.resource.data;
+
+      return canReviewMeasurement(before.scopeId)
+        && before.publicationStatus == 'draft'
+        && before.verificationStatus == 'pending'
+        && before.recordedBy != request.auth.uid
+        && after.diff(before).affectedKeys().hasOnly([
+          'verificationStatus',
+          'publicationStatus',
+          'verifiedBy',
+          'verifiedAt',
+          'updatedAt'
+        ])
+        && after.verificationStatus == 'verified'
+        && after.publicationStatus == 'pending_publication'
+        && after.verifiedBy == request.auth.uid
+        && after.verifiedAt == request.time
+        && after.updatedAt == request.time
+        && auditWritten(measurementId, 'measurement_verified');
+    }
+
+    function validMeasurementReject(measurementId) {
+      let before = resource.data;
+      let after = request.resource.data;
+
+      return canReviewMeasurement(before.scopeId)
+        && before.publicationStatus == 'draft'
+        && before.verificationStatus == 'pending'
+        && after.diff(before).affectedKeys().hasOnly([
+          'verificationStatus',
+          'publicationStatus',
+          'rejectionReason',
+          'rejectedBy',
+          'rejectedAt',
+          'updatedAt'
+        ])
+        && after.verificationStatus == 'rejected'
+        && after.publicationStatus == 'rejected'
+        && after.rejectionReason is string
+        && after.rejectionReason.size() >= 5
+        && after.rejectedBy == request.auth.uid
+        && after.rejectedAt == request.time
+        && after.updatedAt == request.time
+        && auditWritten(measurementId, 'measurement_rejected');
+    }
+
+    // Publication: the Personal Administrator only.
+    function validMeasurementPublish(measurementId) {
+      let before = resource.data;
+      let after = request.resource.data;
+
+      return isPersonalAdministratorAccount(reviewerAccount())
+        && before.verificationStatus == 'verified'
+        && before.publicationStatus == 'pending_publication'
+        && after.diff(before).affectedKeys().hasOnly([
+          'publicationStatus',
+          'publishedBy',
+          'publishedAt',
+          'updatedAt'
+        ])
+        && after.publicationStatus == 'published'
+        && after.publishedBy == request.auth.uid
+        && after.publishedAt == request.time
+        && after.updatedAt == request.time
+        && auditWritten(measurementId, 'measurement_published');
+    }
+
+    // An audit entry is accepted only together with the measurement change
+    // it records, made by the same official in the same request.
+    function validMeasurementAudit(logId) {
+      let data = request.resource.data;
+
+      return signedIn()
+        && data.keys().hasOnly([
+          'entityType',
+          'entityId',
+          'action',
+          'performedBy',
+          'scopeId',
+          'reason',
+          'createdAt'
+        ])
+        && data.entityType == 'dam_measurement'
+        && data.entityId is string
+        && data.action in [
+          'measurement_verified',
+          'measurement_rejected',
+          'measurement_published'
+        ]
+        && logId == data.entityId + '_' + data.action
+        && data.performedBy == request.auth.uid
+        && data.createdAt == request.time
+        && existsAfter(measurementPath(data.entityId))
+        && auditMatchesMeasurement(
+          data,
+          getAfter(measurementPath(data.entityId)).data
+        );
+    }
+
+    function auditMatchesMeasurement(data, m) {
+      return data.scopeId == m.scopeId
+        && (
+          data.action == 'measurement_verified'
+            ? (
+              data.get('reason', null) == null
+              && m.get('verifiedBy', null) == request.auth.uid
+              && m.get('verifiedAt', null) == request.time
+            )
+            : data.action == 'measurement_rejected'
+              ? (
+                data.get('reason', null) == m.get('rejectionReason', '')
+                && m.get('rejectedBy', null) == request.auth.uid
+                && m.get('rejectedAt', null) == request.time
+              )
+              : (
+                data.get('reason', null) == null
+                && m.get('publishedBy', null) == request.auth.uid
+                && m.get('publishedAt', null) == request.time
+              )
+        );
+    }
+
     function validScheduleCreate() {
       return validSchedule()
         && request.resource.data.publicationStatus == 'draft'
@@ -633,8 +818,7 @@ service cloud.firestore {
         || canReadMeasurementData(resource.data.scopeId);
 
       // Clients may only create unverified drafts, recorded under their own
-      // user ID. Verification and publication are performed by Cloud
-      // Functions (Admin SDK).
+      // user ID.
       allow create: if (
           isPersonalAdministrator()
           || canManageMeasurementData(request.resource.data.scopeId)
@@ -647,6 +831,21 @@ service cloud.firestore {
         && !('verifiedBy' in request.resource.data)
         && !('publishedBy' in request.resource.data)
         && !('publishedAt' in request.resource.data);
+
+      // Reviewers move a measurement through verify, reject and publish.
+      // Each step must write its audit entry in the same request.
+      // The target status picks exactly one transition to evaluate. A
+      // conditional is used instead of || and && because rules may evaluate
+      // both sides of those, which would run all three checks and exceed
+      // the per-request evaluation limit.
+      allow update: if request.resource.data.get('publicationStatus', '') == 'pending_publication'
+        ? validMeasurementVerify(measurementId)
+        : request.resource.data.get('publicationStatus', '') == 'rejected'
+          ? validMeasurementReject(measurementId)
+          : request.resource.data.get('publicationStatus', '') == 'published'
+            && resource.data.get('publicationStatus', '') == 'pending_publication'
+            ? validMeasurementPublish(measurementId)
+            : false;
 
       // Clients may edit only drafts, and may not touch workflow fields.
       allow update: if (
@@ -773,10 +972,12 @@ service cloud.firestore {
 
     match /audit_logs/{logId} {
 
-      allow read: if isStateAdministrator();
+      allow read: if isStateAdministrator() || isPersonalAdministrator();
 
-      // Audit logs must be written by a trusted backend.
-      allow create, update, delete: if false;
+      // Entries are accepted only alongside the change they record, and
+      // can never be edited or removed.
+      allow create: if validMeasurementAudit(logId);
+      allow update, delete: if false;
     }
   }
 }
