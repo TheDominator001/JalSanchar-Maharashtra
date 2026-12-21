@@ -104,7 +104,7 @@ class _DamFormScreenState extends State<DamFormScreen> {
     final account = widget.account;
     final scope = _isEditing
         ? widget.existingDam!.scopeId
-        : (account.isStateAdministrator
+        : (account.isPersonalAdministrator
               ? _scopeController.text.trim()
               : _selectedScope ?? '');
 
@@ -279,7 +279,7 @@ class _DamFormScreenState extends State<DamFormScreen> {
 
             const SizedBox(height: 12),
 
-            if (account.isStateAdministrator)
+            if (account.isPersonalAdministrator)
               _field(
                 'Scope ID',
                 _scopeController,

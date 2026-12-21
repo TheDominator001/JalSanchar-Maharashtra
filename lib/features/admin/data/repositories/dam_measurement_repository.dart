@@ -11,9 +11,25 @@ class DamMeasurementRepository {
   CollectionReference<Map<String, dynamic>> get _measurements =>
       _firestore.collection('dam_measurements');
 
-  Stream<List<DamMeasurementModel>> watchMeasurements({required String damId}) {
-    return _measurements
-        .where('damId', isEqualTo: damId)
+  /// Watches the measurement history of one dam.
+  ///
+  /// Officials with a limited jurisdiction must pass [scopeId], because the
+  /// Firestore rules only allow queries that are filtered to a scope the
+  /// official holds. The Personal Administrator may omit it.
+  Stream<List<DamMeasurementModel>> watchMeasurements({
+    required String damId,
+    String? scopeId,
+  }) {
+    Query<Map<String, dynamic>> query = _measurements.where(
+      'damId',
+      isEqualTo: damId,
+    );
+
+    if (scopeId != null && scopeId.trim().isNotEmpty) {
+      query = query.where('scopeId', isEqualTo: scopeId.trim());
+    }
+
+    return query
         .orderBy('measuredAt', descending: true)
         .snapshots()
         .map((snapshot) {

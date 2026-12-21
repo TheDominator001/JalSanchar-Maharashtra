@@ -13,13 +13,13 @@ class ManagedDamRepository {
 
   /// Streams dams belonging to the official's authorized scopes.
   ///
-  /// State administrators can view all records.
+  /// The Personal Administrator can view all records.
   /// Other officials must have explicitly assigned scope IDs.
   Stream<List<ManagedDamModel>> watchDams({
     required Set<String> scopeIds,
-    bool isStateAdministrator = false,
+    bool hasGlobalAccess = false,
   }) {
-    if (isStateAdministrator) {
+    if (hasGlobalAccess) {
       return _dams.snapshots().map(_mapDocuments);
     }
 

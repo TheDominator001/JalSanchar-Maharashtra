@@ -110,12 +110,15 @@ class DamImportService {
         .trim();
   }
 
+  /// Scope used for imported dams whose district could not be mapped.
+  static const String unassignedScopeId = 'unassigned';
+
   Future<DamImportResult> importDamDatabase({
     required OfficialAccountModel account,
   }) async {
-    if (!account.isActive || !account.isStateAdministrator) {
+    if (!account.isActive || !account.isPersonalAdministrator) {
       throw StateError(
-        'Only an active State Administrator can import the dam database.',
+        'Only an active Personal Administrator can import the dam database.',
       );
     }
 
@@ -185,9 +188,11 @@ class DamImportService {
         'damId': damId,
         'damName': damName,
 
-        // Null means district assignment is pending.
+        // Null means district assignment is pending. Such dams are held in
+        // the 'unassigned' scope so the Firestore rules accept them and the
+        // Personal Administrator can map them to a district later.
         'district': district,
-        'scopeId': district,
+        'scopeId': district ?? unassignedScopeId,
 
         // Preserve the original source value.
         'sourceLocation': originalLocation,

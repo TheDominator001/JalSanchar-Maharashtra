@@ -96,7 +96,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
   }
 
   Future<void> _importDamDatabase() async {
-    if (!widget.account.isActive || !widget.account.isStateAdministrator) {
+    if (!widget.account.isActive || !widget.account.isPersonalAdministrator) {
       return;
     }
 
@@ -377,7 +377,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
       appBar: AppBar(
         title: const Text('Dam Management'),
         actions: [
-          if (account.isStateAdministrator)
+          if (account.isPersonalAdministrator)
             IconButton(
               tooltip: 'Import Dam Database',
               onPressed: _isImporting ? null : _importDamDatabase,
@@ -404,7 +404,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
       body: StreamBuilder<List<ManagedDamModel>>(
         stream: _repository.watchDams(
           scopeIds: account.scopeIds,
-          isStateAdministrator: account.isStateAdministrator,
+          hasGlobalAccess: account.isPersonalAdministrator,
         ),
         builder: (context, snapshot) {
           if (snapshot.hasError) {

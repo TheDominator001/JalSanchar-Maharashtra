@@ -17,6 +17,7 @@ const COLLECTIONS = {
 
 const ROLES = {
   STATE_ADMIN: "state_administrator",
+  PERSONAL_ADMIN: "personal_administrator",
   APPROVING_OFFICER: "approving_officer",
 };
 
@@ -59,6 +60,17 @@ function hasRole(account, role) {
     account.roles.includes(role);
 }
 
+// The Personal Administrator owns dam measurements. An account that also
+// holds the State Administrator role is not treated as one, matching the
+// Firestore rules.
+function isPersonalAdmin(account) {
+  const scopes = Array.isArray(account.scopeIds) ? account.scopeIds : [];
+
+  return hasRole(account, ROLES.PERSONAL_ADMIN) &&
+    !hasRole(account, ROLES.STATE_ADMIN) &&
+    scopes.includes("*");
+}
+
 function checkScope(account, scopeId) {
   if (!scopeId || typeof scopeId !== "string") {
     throw new HttpsError(
@@ -67,14 +79,20 @@ function checkScope(account, scopeId) {
     );
   }
 
+  if (isPersonalAdmin(account)) {
+    return;
+  }
+
   const scopes = Array.isArray(account.scopeIds)
     ? account.scopeIds
     : [];
 
-  const isStateAdmin = hasRole(account, ROLES.STATE_ADMIN);
-
-  if (isStateAdmin || scopes.includes("*")) {
-    return;
+  // Only the Personal Administrator may act state-wide on measurements.
+  if (scopes.includes("*")) {
+    throw new HttpsError(
+      "permission-denied",
+      "Global scope is not permitted for this account."
+    );
   }
 
   if (!scopes.includes(scopeId)) {
@@ -104,7 +122,8 @@ async function writeAuditLog({
 }
 
 // Verify a submitted measurement.
-// Only an active state administrator or approving officer can do this.
+// Only the active Personal Administrator or an approving officer can do this,
+// and never for a measurement they recorded themselves.
 exports.verifyDamMeasurement = onCall(async (request) => {
   const uid = requireAuthentication(request);
   const { measurementId } = request.data || {};
@@ -118,9 +137,11 @@ exports.verifyDamMeasurement = onCall(async (request) => {
 
   const account = await getOfficialAccount(uid);
 
+  // The State Administrator has no access to dam measurements.
   const allowed =
-    hasRole(account, ROLES.STATE_ADMIN) ||
-    hasRole(account, ROLES.APPROVING_OFFICER);
+    !hasRole(account, ROLES.STATE_ADMIN) &&
+    (isPersonalAdmin(account) ||
+      hasRole(account, ROLES.APPROVING_OFFICER));
 
   if (!allowed) {
     throw new HttpsError(
@@ -162,6 +183,14 @@ exports.verifyDamMeasurement = onCall(async (request) => {
       throw new HttpsError(
         "already-exists",
         "This measurement is already verified."
+      );
+    }
+
+    if (measurement.recordedBy === uid) {
+      throw new HttpsError(
+        "permission-denied",
+        "A measurement must be verified by someone other than the " +
+          "official who recorded it."
       );
     }
 
@@ -208,9 +237,11 @@ exports.rejectDamMeasurement = onCall(async (request) => {
 
   const account = await getOfficialAccount(uid);
 
+  // The State Administrator has no access to dam measurements.
   const allowed =
-    hasRole(account, ROLES.STATE_ADMIN) ||
-    hasRole(account, ROLES.APPROVING_OFFICER);
+    !hasRole(account, ROLES.STATE_ADMIN) &&
+    (isPersonalAdmin(account) ||
+      hasRole(account, ROLES.APPROVING_OFFICER));
 
   if (!allowed) {
     throw new HttpsError(
@@ -273,7 +304,7 @@ exports.rejectDamMeasurement = onCall(async (request) => {
 });
 
 // Publish only measurements that have already been verified.
-// Publication is restricted to state administrators.
+// Publication is restricted to the Personal Administrator.
 exports.publishDamMeasurement = onCall(async (request) => {
   const uid = requireAuthentication(request);
   const { measurementId } = request.data || {};
@@ -287,10 +318,10 @@ exports.publishDamMeasurement = onCall(async (request) => {
 
   const account = await getOfficialAccount(uid);
 
-  if (!hasRole(account, ROLES.STATE_ADMIN)) {
+  if (!isPersonalAdmin(account)) {
     throw new HttpsError(
       "permission-denied",
-      "Only state administrators can publish measurements."
+      "Only the Personal Administrator can publish measurements."
     );
   }
 

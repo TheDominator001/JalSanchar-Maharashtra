@@ -1,0 +1,341 @@
+// Firestore security rules tests for Jal Sanchar Maharashtra.
+//
+// Run with `npm test` from this folder. It starts the Firestore emulator for
+// the throwaway project "demo-jalsanchar", so it can never read or write the
+// live jalsanchar project.
+
+const { test, before, after, beforeEach } = require("node:test");
+const fs = require("node:fs");
+const path = require("node:path");
+const {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails,
+} = require("@firebase/rules-unit-testing");
+const {
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  collection,
+  getDocs,
+  query,
+  where,
+} = require("firebase/firestore");
+
+let env;
+
+const STATE_ADMIN = "state-admin";
+const PERSONAL_ADMIN = "personal-admin";
+const BOTH_ADMIN = "both-admin";
+const PUNE_ENTRY = "pune-entry";
+const PUNE_DAM_AUTHORITY = "pune-dam-authority";
+const NASHIK_ENTRY = "nashik-entry";
+const PUNE_APPROVER = "pune-approver";
+const PUNE_DISTRICT = "pune-district";
+
+const officials = {
+  [STATE_ADMIN]: { roles: ["state_administrator"], scopeIds: ["*"] },
+  [PERSONAL_ADMIN]: { roles: ["personal_administrator"], scopeIds: ["*"] },
+  [BOTH_ADMIN]: {
+    roles: ["state_administrator", "personal_administrator"],
+    scopeIds: ["*"],
+  },
+  [PUNE_ENTRY]: { roles: ["data_entry_officer"], scopeIds: ["Pune"] },
+  [PUNE_DAM_AUTHORITY]: { roles: ["dam_authority"], scopeIds: ["Pune"] },
+  [NASHIK_ENTRY]: { roles: ["data_entry_officer"], scopeIds: ["Nashik"] },
+  [PUNE_APPROVER]: { roles: ["approving_officer"], scopeIds: ["Pune"] },
+  [PUNE_DISTRICT]: { roles: ["district_administrator"], scopeIds: ["Pune"] },
+};
+
+function db(uid) {
+  return uid
+    ? env.authenticatedContext(uid).firestore()
+    : env.unauthenticatedContext().firestore();
+}
+
+function draftMeasurement(uid, scopeId = "Pune") {
+  return {
+    damId: "dam-1",
+    scopeId,
+    measuredAt: "2026-12-20T06:00:00.000Z",
+    liveStorageMcm: 10,
+    recordedBy: uid,
+    verificationStatus: "pending",
+    publicationStatus: "draft",
+    verifiedAt: null,
+  };
+}
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: "demo-jalsanchar",
+    firestore: {
+      rules: fs.readFileSync(
+        path.join(__dirname, "..", "firestore.rules"),
+        "utf8"
+      ),
+    },
+  });
+});
+
+after(async () => {
+  await env.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (context) => {
+    const admin = context.firestore();
+
+    for (const [uid, data] of Object.entries(officials)) {
+      await setDoc(doc(admin, "official_accounts", uid), {
+        displayName: uid,
+        status: "active",
+        ...data,
+      });
+    }
+
+    await setDoc(doc(admin, "dams", "dam-1"), {
+      damName: "Test dam",
+      scopeId: "Pune",
+      publicationStatus: "draft",
+    });
+
+    await setDoc(doc(admin, "dams", "dam-unassigned"), {
+      damName: "Unmapped dam",
+      scopeId: "unassigned",
+      publicationStatus: "draft",
+    });
+
+    await setDoc(
+      doc(admin, "dam_measurements", "m-draft"),
+      draftMeasurement(PUNE_ENTRY)
+    );
+
+    await setDoc(doc(admin, "dam_measurements", "m-published"), {
+      ...draftMeasurement(PUNE_ENTRY),
+      verificationStatus: "verified",
+      publicationStatus: "published",
+    });
+
+    await setDoc(doc(admin, "water_supply_schedules", "s-1"), {
+      scopeId: "Pune",
+      publicationStatus: "draft",
+    });
+  });
+});
+
+// ------------------------------------------------------------------
+// State Administrator: no dam, measurement or schedule access
+// ------------------------------------------------------------------
+
+test("State Administrator cannot read unpublished dams", async () => {
+  await assertFails(getDoc(doc(db(STATE_ADMIN), "dams", "dam-1")));
+});
+
+test("State Administrator cannot create, edit or delete dams", async () => {
+  const s = db(STATE_ADMIN);
+  await assertFails(
+    setDoc(doc(s, "dams", "dam-new"), { scopeId: "Pune", damName: "X" })
+  );
+  await assertFails(updateDoc(doc(s, "dams", "dam-1"), { damName: "Y" }));
+  await assertFails(deleteDoc(doc(s, "dams", "dam-1")));
+});
+
+test("State Administrator cannot read or create draft measurements", async () => {
+  const s = db(STATE_ADMIN);
+  await assertFails(getDoc(doc(s, "dam_measurements", "m-draft")));
+  await assertFails(
+    setDoc(doc(s, "dam_measurements", "m-new"), draftMeasurement(STATE_ADMIN))
+  );
+});
+
+test("State Administrator cannot read or write water schedules", async () => {
+  const s = db(STATE_ADMIN);
+  await assertFails(getDoc(doc(s, "water_supply_schedules", "s-1")));
+  await assertFails(
+    setDoc(doc(s, "water_supply_schedules", "s-new"), {
+      scopeId: "Pune",
+      publicationStatus: "draft",
+    })
+  );
+});
+
+test("An account with both administrator roles gets no dam access", async () => {
+  await assertFails(getDoc(doc(db(BOTH_ADMIN), "dams", "dam-1")));
+});
+
+// ------------------------------------------------------------------
+// Personal Administrator: full dam, measurement and schedule access
+// ------------------------------------------------------------------
+
+test("Personal Administrator can list all dams without a filter", async () => {
+  await assertSucceeds(getDocs(collection(db(PERSONAL_ADMIN), "dams")));
+});
+
+test("Personal Administrator can create, edit and delete dams", async () => {
+  const s = db(PERSONAL_ADMIN);
+  await assertSucceeds(
+    setDoc(doc(s, "dams", "dam-new"), { scopeId: "Satara", damName: "X" })
+  );
+  await assertSucceeds(updateDoc(doc(s, "dams", "dam-1"), { damName: "Y" }));
+  await assertSucceeds(deleteDoc(doc(s, "dams", "dam-unassigned")));
+});
+
+test("Personal Administrator can import a dam with the unassigned scope", async () => {
+  await assertSucceeds(
+    setDoc(doc(db(PERSONAL_ADMIN), "dams", "dam-import"), {
+      damName: "Imported",
+      scopeId: "unassigned",
+      district: null,
+      publicationStatus: "draft",
+    })
+  );
+});
+
+test("Personal Administrator cannot write a dam with no scope", async () => {
+  await assertFails(
+    setDoc(doc(db(PERSONAL_ADMIN), "dams", "dam-bad"), {
+      damName: "No scope",
+      scopeId: null,
+    })
+  );
+});
+
+test("Personal Administrator can list and create measurements", async () => {
+  const s = db(PERSONAL_ADMIN);
+  await assertSucceeds(getDocs(collection(s, "dam_measurements")));
+  await assertSucceeds(
+    setDoc(
+      doc(s, "dam_measurements", "m-new"),
+      draftMeasurement(PERSONAL_ADMIN, "Satara")
+    )
+  );
+});
+
+test("Personal Administrator can manage water schedules", async () => {
+  const s = db(PERSONAL_ADMIN);
+  await assertSucceeds(getDocs(collection(s, "water_supply_schedules")));
+  await assertSucceeds(
+    setDoc(doc(s, "water_supply_schedules", "s-new"), {
+      scopeId: "Satara",
+      publicationStatus: "draft",
+    })
+  );
+});
+
+test("Personal Administrator cannot read official accounts or audit logs", async () => {
+  const s = db(PERSONAL_ADMIN);
+  await assertFails(getDoc(doc(s, "official_accounts", PUNE_ENTRY)));
+  await assertFails(getDocs(collection(s, "audit_logs")));
+});
+
+test("Personal Administrator cannot publish directly from the app", async () => {
+  await assertFails(
+    updateDoc(doc(db(PERSONAL_ADMIN), "dam_measurements", "m-draft"), {
+      publicationStatus: "published",
+    })
+  );
+});
+
+// ------------------------------------------------------------------
+// Jurisdiction-scoped officials
+// ------------------------------------------------------------------
+
+test("Entry officer can create a draft in their own scope", async () => {
+  await assertSucceeds(
+    setDoc(
+      doc(db(PUNE_ENTRY), "dam_measurements", "m-new"),
+      draftMeasurement(PUNE_ENTRY)
+    )
+  );
+});
+
+test("Entry officer cannot record a measurement under another user", async () => {
+  await assertFails(
+    setDoc(
+      doc(db(PUNE_ENTRY), "dam_measurements", "m-new"),
+      draftMeasurement(PUNE_DAM_AUTHORITY)
+    )
+  );
+});
+
+test("Entry officer cannot change recordedBy on a draft", async () => {
+  await assertFails(
+    updateDoc(doc(db(PUNE_ENTRY), "dam_measurements", "m-draft"), {
+      recordedBy: PUNE_DAM_AUTHORITY,
+    })
+  );
+});
+
+test("Entry officer cannot create in another scope", async () => {
+  await assertFails(
+    setDoc(
+      doc(db(NASHIK_ENTRY), "dam_measurements", "m-new"),
+      draftMeasurement(NASHIK_ENTRY)
+    )
+  );
+});
+
+test("Entry officer cannot create a verified or published record", async () => {
+  await assertFails(
+    setDoc(doc(db(PUNE_ENTRY), "dam_measurements", "m-new"), {
+      ...draftMeasurement(PUNE_ENTRY),
+      verificationStatus: "verified",
+      publicationStatus: "published",
+    })
+  );
+});
+
+test("Entry officer cannot delete dams", async () => {
+  await assertFails(deleteDoc(doc(db(PUNE_ENTRY), "dams", "dam-1")));
+});
+
+test("Scoped official can query measurements filtered to their scope", async () => {
+  const s = db(PUNE_APPROVER);
+  await assertSucceeds(
+    getDocs(
+      query(
+        collection(s, "dam_measurements"),
+        where("scopeId", "==", "Pune"),
+        where("damId", "==", "dam-1")
+      )
+    )
+  );
+});
+
+test("Scoped official cannot query measurements without a scope filter", async () => {
+  await assertFails(
+    getDocs(
+      query(
+        collection(db(PUNE_APPROVER), "dam_measurements"),
+        where("damId", "==", "dam-1")
+      )
+    )
+  );
+});
+
+test("District administrator can manage schedules in their scope", async () => {
+  await assertSucceeds(
+    setDoc(doc(db(PUNE_DISTRICT), "water_supply_schedules", "s-new"), {
+      scopeId: "Pune",
+      publicationStatus: "draft",
+    })
+  );
+});
+
+// ------------------------------------------------------------------
+// Public access
+// ------------------------------------------------------------------
+
+test("The public can read only published, verified measurements", async () => {
+  const s = db(null);
+  await assertSucceeds(getDoc(doc(s, "dam_measurements", "m-published")));
+  await assertFails(getDoc(doc(s, "dam_measurements", "m-draft")));
+});
+
+test("The public cannot read unpublished dams", async () => {
+  await assertFails(getDoc(doc(db(null), "dams", "dam-1")));
+});

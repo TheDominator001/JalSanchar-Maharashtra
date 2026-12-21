@@ -513,7 +513,7 @@ class _OfficialRegistrationScreenState
               ),
             ),
             items: AdminRole.values
-                .where((role) => role != AdminRole.stateAdministrator)
+                .where((role) => !OfficialAccountModel.reservedRoles.contains(role))
                 .map(
                   (role) =>
                       DropdownMenuItem(value: role, child: Text(role.label)),

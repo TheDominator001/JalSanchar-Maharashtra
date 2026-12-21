@@ -153,7 +153,7 @@ class _ApplicationReviewDetailScreenState
   bool _processing = false;
 
   late final List<AdminRole> _assignableRoles = AdminRole.values.where((role) {
-    return role != AdminRole.stateAdministrator;
+    return !OfficialAccountModel.reservedRoles.contains(role);
   }).toList();
 
   String _roleLabel(AdminRole? role) {

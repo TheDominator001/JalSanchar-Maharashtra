@@ -5,6 +5,6 @@ void main() {
   testWidgets('Jal Sanchar application starts', (tester) async {
     await tester.pumpWidget(const JalSancharApp());
 
-    expect(find.text('Jal Sanchar'), findsOneWidget);
+    expect(find.text('Welcome to Jal Sanchar'), findsOneWidget);
   });
 }

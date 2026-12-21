@@ -19,7 +19,7 @@ class AdminDashboardScreen extends StatelessWidget {
     final canManageMeasurements = account.canAccess(AdminSection.measurements);
 
     final canReviewMeasurements =
-        account.isStateAdministrator ||
+        account.isPersonalAdministrator ||
         account.roles.contains(AdminRole.approvingOfficer);
 
     final isStateAdministrator = account.isStateAdministrator;

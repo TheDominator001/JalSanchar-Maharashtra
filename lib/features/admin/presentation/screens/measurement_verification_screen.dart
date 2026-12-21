@@ -20,20 +20,20 @@ class _MeasurementVerificationScreenState
 
   final MeasurementWorkflowService _workflow = MeasurementWorkflowService();
 
-  bool get _isStateAdmin => widget.account.isStateAdministrator;
+  bool get _hasGlobalAccess => widget.account.isPersonalAdministrator;
 
   bool get _canReview =>
-      _isStateAdmin ||
+      _hasGlobalAccess ||
       widget.account.roles.contains(AdminRole.approvingOfficer);
 
-  bool get _canPublish => _isStateAdmin;
+  bool get _canPublish => _hasGlobalAccess;
 
   Stream<QuerySnapshot<Map<String, dynamic>>> _recordsStream() {
     final collection = _firestore.collection('dam_measurements');
 
     const statuses = ['draft', 'pending_publication'];
 
-    if (_isStateAdmin) {
+    if (_hasGlobalAccess) {
       return collection
           .where('publicationStatus', whereIn: statuses)
           .snapshots();

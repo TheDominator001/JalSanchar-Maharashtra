@@ -1,5 +1,6 @@
 enum AdminRole {
   stateAdministrator('state_administrator', 'State Administrator'),
+  personalAdministrator('personal_administrator', 'Personal Administrator'),
   districtAdministrator('district_administrator', 'District Administrator'),
   municipalAdministrator('municipal_administrator', 'Municipal Administrator'),
   talukaAdministrator('taluka_administrator', 'Taluka Administrator'),
@@ -97,6 +98,27 @@ class OfficialAccountModel {
 
   bool get isStateAdministrator => roles.contains(AdminRole.stateAdministrator);
 
+  /// The designated account that owns Dam Management, Water Schedule and
+  /// Dam Measurements. An account holding both administrator roles is not
+  /// treated as a Personal Administrator, matching the Firestore rules.
+  bool get isPersonalAdministrator =>
+      roles.contains(AdminRole.personalAdministrator) && !isStateAdministrator;
+
+  /// Administrator roles that are assigned outside the in-app application
+  /// workflow (Firebase console or Admin SDK only).
+  static const Set<AdminRole> reservedRoles = {
+    AdminRole.stateAdministrator,
+    AdminRole.personalAdministrator,
+  };
+
+  /// Sections reserved for the Personal Administrator. The State
+  /// Administrator must not access them.
+  static const Set<AdminSection> personalAdministratorSections = {
+    AdminSection.dams,
+    AdminSection.measurements,
+    AdminSection.schedules,
+  };
+
   bool get hasGlobalScope => scopeIds.contains('*');
 
   String get primaryRoleLabel =>
@@ -106,7 +128,14 @@ class OfficialAccountModel {
   bool canAccess(AdminSection section) {
     if (!isActive || !hasOfficialRole) return false;
 
-    if (isStateAdministrator) return true;
+    if (isStateAdministrator) {
+      return !personalAdministratorSections.contains(section);
+    }
+
+    if (isPersonalAdministrator) {
+      return section == AdminSection.dashboard ||
+          personalAdministratorSections.contains(section);
+    }
 
     return switch (section) {
       AdminSection.dashboard => true,
@@ -150,7 +179,7 @@ class OfficialAccountModel {
   bool canAccessScope(String scopeId) {
     if (!isActive || !hasOfficialRole) return false;
 
-    if (isStateAdministrator) return true;
+    if (isStateAdministrator || isPersonalAdministrator) return true;
 
     final normalizedScope = scopeId.trim();
 

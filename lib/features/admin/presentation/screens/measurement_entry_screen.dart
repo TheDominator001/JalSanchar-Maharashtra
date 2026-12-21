@@ -239,14 +239,14 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isStateAdmin = widget.account.isStateAdministrator;
+    final hasGlobalAccess = widget.account.isPersonalAdministrator;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Add Dam Measurement')),
       body: StreamBuilder<List<ManagedDamModel>>(
         stream: _damRepository.watchDams(
           scopeIds: widget.account.scopeIds,
-          isStateAdministrator: isStateAdmin,
+          hasGlobalAccess: hasGlobalAccess,
         ),
         builder: (context, snapshot) {
           if (snapshot.hasError) {

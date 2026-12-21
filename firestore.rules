@@ -43,7 +43,23 @@ service cloud.firestore {
       return hasRole(['state_administrator']);
     }
 
-    // Only the State Administrator can have global access.
+    // The designated Personal Administrator owns Dam Management, Water
+    // Schedule and Dam Measurements state-wide. The role is assigned only
+    // through the Firebase console or Admin SDK, never from the app, and an
+    // account holding both administrator roles is not treated as one.
+    function isPersonalAdministrator() {
+      return hasRole(['personal_administrator'])
+        && !isStateAdministrator()
+        && officialAccount().scopeIds is list
+        && officialAccount().scopeIds.hasAny(['*']);
+    }
+
+    function hasGlobalRole() {
+      return hasRole(['state_administrator', 'personal_administrator']);
+    }
+
+    // Only the State Administrator and the Personal Administrator can have
+    // global access.
     function hasScope(scopeId) {
       return isActiveOfficial()
         && scopeId is string
@@ -51,12 +67,12 @@ service cloud.firestore {
         && officialAccount().scopeIds is list
         && (
           (
-            isStateAdministrator()
+            hasGlobalRole()
             && officialAccount().scopeIds.hasAny(['*'])
           )
           ||
           (
-            !isStateAdministrator()
+            !hasGlobalRole()
             && !officialAccount().scopeIds.hasAny(['*'])
             && officialAccount().scopeIds.hasAny([scopeId])
           )
@@ -76,9 +92,10 @@ service cloud.firestore {
         && hasScope(scopeId);
     }
 
+    // Dam, measurement and schedule helpers deliberately exclude the State
+    // Administrator. The Personal Administrator is checked separately.
     function canManageDamData(scopeId) {
       return hasRole([
-          'state_administrator',
           'district_administrator',
           'taluka_administrator',
           'dam_authority',
@@ -90,7 +107,6 @@ service cloud.firestore {
 
     function canManageMeasurementData(scopeId) {
       return hasRole([
-          'state_administrator',
           'dam_authority',
           'data_entry_officer'
         ])
@@ -99,9 +115,19 @@ service cloud.firestore {
 
     function canReadMeasurementData(scopeId) {
       return hasRole([
-          'state_administrator',
           'district_administrator',
           'dam_authority',
+          'data_entry_officer',
+          'approving_officer'
+        ])
+        && hasScope(scopeId);
+    }
+
+    function canManageScheduleData(scopeId) {
+      return hasRole([
+          'district_administrator',
+          'municipal_administrator',
+          'taluka_administrator',
           'data_entry_officer',
           'approving_officer'
         ])
@@ -411,23 +437,31 @@ service cloud.firestore {
 
     match /dams/{damId} {
 
-      allow read: if isPublishedOfficialContent()
+      // isPersonalAdministrator() comes first so its unfiltered list
+      // queries don't depend on document fields.
+      allow read: if isPersonalAdministrator()
+        || isPublishedOfficialContent()
         || canManageDamData(resource.data.scopeId);
 
-      allow create: if canManageDamData(
-        request.resource.data.scopeId
-      );
-
-      allow update: if canManageDamData(
-          resource.data.scopeId
+      allow create: if (
+          isPersonalAdministrator()
+          && request.resource.data.scopeId is string
+          && request.resource.data.scopeId.size() > 0
         )
-        && canManageDamData(
-          request.resource.data.scopeId
+        || canManageDamData(request.resource.data.scopeId);
+
+      allow update: if (
+          isPersonalAdministrator()
+          && request.resource.data.scopeId is string
+          && request.resource.data.scopeId.size() > 0
+        )
+        || (
+          canManageDamData(resource.data.scopeId)
+          && canManageDamData(request.resource.data.scopeId)
         );
 
-      allow delete: if canManageDamData(
-        resource.data.scopeId
-      );
+      // Only the Personal Administrator can delete dam records.
+      allow delete: if isPersonalAdministrator();
     }
 
     // ========================================================
@@ -436,14 +470,20 @@ service cloud.firestore {
 
     match /dam_measurements/{measurementId} {
 
-      allow read: if isPublishedVerifiedMeasurement()
+      allow read: if isPersonalAdministrator()
+        || isPublishedVerifiedMeasurement()
         || canReadMeasurementData(resource.data.scopeId);
 
-      // Clients may only create unverified drafts. Verification and
-      // publication are performed by Cloud Functions (Admin SDK).
-      allow create: if canManageMeasurementData(
-          request.resource.data.scopeId
+      // Clients may only create unverified drafts, recorded under their own
+      // user ID. Verification and publication are performed by Cloud
+      // Functions (Admin SDK).
+      allow create: if (
+          isPersonalAdministrator()
+          || canManageMeasurementData(request.resource.data.scopeId)
         )
+        && request.resource.data.scopeId is string
+        && request.resource.data.scopeId.size() > 0
+        && request.resource.data.recordedBy == request.auth.uid
         && request.resource.data.verificationStatus == 'pending'
         && request.resource.data.publicationStatus == 'draft'
         && !('verifiedBy' in request.resource.data)
@@ -451,17 +491,16 @@ service cloud.firestore {
         && !('publishedAt' in request.resource.data);
 
       // Clients may edit only drafts, and may not touch workflow fields.
-      allow update: if canManageMeasurementData(
-          resource.data.scopeId
-        )
-        && canManageMeasurementData(
-          request.resource.data.scopeId
+      allow update: if (
+          isPersonalAdministrator()
+          || canManageMeasurementData(resource.data.scopeId)
         )
         && resource.data.publicationStatus == 'draft'
         && request.resource.data.scopeId == resource.data.scopeId
         && !request.resource.data.diff(resource.data)
           .affectedKeys()
           .hasAny([
+            'recordedBy',
             'verificationStatus',
             'publicationStatus',
             'verifiedBy',
@@ -471,8 +510,9 @@ service cloud.firestore {
           ]);
 
       // Only unpublished drafts can be deleted from the client.
-      allow delete: if canManageMeasurementData(
-          resource.data.scopeId
+      allow delete: if (
+          isPersonalAdministrator()
+          || canManageMeasurementData(resource.data.scopeId)
         )
         && resource.data.publicationStatus == 'draft';
     }
@@ -481,25 +521,33 @@ service cloud.firestore {
     // WATER SUPPLY SCHEDULES
     // ========================================================
 
+    // The State Administrator has no access here; the Personal
+    // Administrator manages schedules state-wide.
     match /water_supply_schedules/{scheduleId} {
 
-      allow read: if isPublishedOfficialContent()
-        || canManageOfficialData(resource.data.scopeId);
+      allow read: if isPersonalAdministrator()
+        || isPublishedOfficialContent()
+        || canManageScheduleData(resource.data.scopeId);
 
-      allow create: if canManageOfficialData(
-        request.resource.data.scopeId
-      );
-
-      allow update: if canManageOfficialData(
-          resource.data.scopeId
+      allow create: if (
+          isPersonalAdministrator()
+          && request.resource.data.scopeId is string
+          && request.resource.data.scopeId.size() > 0
         )
-        && canManageOfficialData(
-          request.resource.data.scopeId
+        || canManageScheduleData(request.resource.data.scopeId);
+
+      allow update: if (
+          isPersonalAdministrator()
+          && request.resource.data.scopeId is string
+          && request.resource.data.scopeId.size() > 0
+        )
+        || (
+          canManageScheduleData(resource.data.scopeId)
+          && canManageScheduleData(request.resource.data.scopeId)
         );
 
-      allow delete: if canManageOfficialData(
-        resource.data.scopeId
-      );
+      allow delete: if isPersonalAdministrator()
+        || canManageScheduleData(resource.data.scopeId);
     }
 
     // ========================================================
