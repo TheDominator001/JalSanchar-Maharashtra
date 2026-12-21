@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "655010492123",
+    "project_id": "jalsanchar",
+    "storage_bucket": "jalsanchar.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655010492123:android:dcc8355a1c674a9baf66fe",
+        "android_client_info": {
+          "package_name": "com.jalsanchar.jalsanchar"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB9fYHIeKNC1MGSY921lyAMPx4bIgmShrg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:655010492123:android:f2f0ce113c2391f0af66fe",
+        "android_client_info": {
+          "package_name": "in.jalsanchar.jal_sanchar"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB9fYHIeKNC1MGSY921lyAMPx4bIgmShrg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

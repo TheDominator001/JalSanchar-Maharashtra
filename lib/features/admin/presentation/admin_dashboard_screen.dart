@@ -1,0 +1,383 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+
+import '../data/models/official_account_model.dart';
+import 'screens/dam_management_screen.dart';
+import 'screens/measurement_entry_screen.dart';
+import 'screens/measurement_verification_screen.dart';
+import 'screens/official_application_review_screen.dart';
+
+class AdminDashboardScreen extends StatelessWidget {
+  final OfficialAccountModel account;
+
+  const AdminDashboardScreen({super.key, required this.account});
+
+  @override
+  Widget build(BuildContext context) {
+    final canManageDams = account.canAccess(AdminSection.dams);
+
+    final canManageMeasurements = account.canAccess(AdminSection.measurements);
+
+    final canReviewMeasurements =
+        account.isStateAdministrator ||
+        account.roles.contains(AdminRole.approvingOfficer);
+
+    final isStateAdministrator = account.isStateAdministrator;
+
+    final actions = <_DashboardActionData>[
+      if (canManageDams)
+        _DashboardActionData(
+          icon: Icons.water_rounded,
+          title: 'Dam Management',
+          subtitle: 'Manage Maharashtra dam directory',
+          onTap: () {
+            _navigate(context, DamManagementScreen(account: account));
+          },
+        ),
+
+      if (canManageMeasurements)
+        _DashboardActionData(
+          icon: Icons.analytics_outlined,
+          title: 'Dam Measurements',
+          subtitle: 'Enter official water level and storage readings',
+          onTap: () {
+            _navigate(context, MeasurementEntryScreen(account: account));
+          },
+        ),
+
+      if (canReviewMeasurements)
+        _DashboardActionData(
+          icon: Icons.verified_user_rounded,
+          title: 'Measurement Verification',
+          subtitle: 'Review submitted reservoir measurements',
+          onTap: () {
+            _navigate(context, MeasurementVerificationScreen(account: account));
+          },
+        ),
+
+      if (isStateAdministrator)
+        _DashboardActionData(
+          icon: Icons.assignment_ind_rounded,
+          title: 'Official Applications',
+          subtitle: 'Review, approve and reject official registrations',
+          onTap: () {
+            _navigate(context, const OfficialApplicationReviewScreen());
+          },
+        ),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Jal Sanchar Admin'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: Center(
+              child: CircleAvatar(
+                child: Text(
+                  account.displayName.isNotEmpty
+                      ? account.displayName[0].toUpperCase()
+                      : 'A',
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              'Administration Dashboard',
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+
+            const SizedBox(height: 8),
+
+            Text('Welcome, ${account.displayName}.'),
+
+            const SizedBox(height: 4),
+
+            Text(
+              'Role: ${account.primaryRoleLabel}',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+
+            const SizedBox(height: 28),
+
+            if (isStateAdministrator) ...[
+              _buildPendingApplicationsCard(context),
+              const SizedBox(height: 24),
+            ],
+
+            Text(
+              'Administration Modules',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
+            ),
+
+            const SizedBox(height: 14),
+
+            if (actions.isEmpty)
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Text(
+                    'No administration modules are assigned to this account.',
+                  ),
+                ),
+              )
+            else
+              ...actions.map(
+                (action) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _DashboardActionCard(action: action),
+                ),
+              ),
+
+            const SizedBox(height: 20),
+
+            _buildInformationCard(context),
+
+            const SizedBox(height: 20),
+
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Row(
+                      children: [
+                        Icon(Icons.security_rounded),
+                        SizedBox(width: 10),
+                        Text(
+                          'Account security',
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 17,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Access to administration modules depends on your '
+                      'official role and assigned jurisdiction. '
+                      'Database security rules independently enforce '
+                      'these permissions.',
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------
+  // PENDING APPLICATIONS CARD
+  // ------------------------------------------------------------
+
+  Widget _buildPendingApplicationsCard(BuildContext context) {
+    final pendingApplications = FirebaseFirestore.instance
+        .collection('official_applications')
+        .where('status', isEqualTo: 'pending')
+        .snapshots();
+
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: pendingApplications,
+      builder: (context, snapshot) {
+        final count = snapshot.data?.docs.length;
+
+        return Card(
+          clipBehavior: Clip.antiAlias,
+          color: Colors.blue.shade50,
+          child: InkWell(
+            onTap: () {
+              _navigate(context, const OfficialApplicationReviewScreen());
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 27,
+                    backgroundColor: Colors.blue.shade100,
+                    child: const Icon(
+                      Icons.assignment_ind_rounded,
+                      color: Colors.blue,
+                      size: 28,
+                    ),
+                  ),
+
+                  const SizedBox(width: 16),
+
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Official Applications',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+
+                        const SizedBox(height: 5),
+
+                        Text(
+                          snapshot.hasError
+                              ? 'Unable to load application count'
+                              : count == null
+                              ? 'Loading applications...'
+                              : count == 0
+                              ? 'No pending applications'
+                              : '$count application(s) awaiting review',
+                          style: TextStyle(
+                            color: Colors.blue.shade900,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  if (count != null && count > 0)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade100,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: const TextStyle(
+                          color: Colors.deepOrange,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+
+                  const SizedBox(width: 8),
+
+                  const Icon(Icons.arrow_forward_ios_rounded, size: 17),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // ------------------------------------------------------------
+  // NAVIGATION
+  // ------------------------------------------------------------
+
+  void _navigate(BuildContext context, Widget screen) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+  }
+
+  // ------------------------------------------------------------
+  // INFORMATION CARD
+  // ------------------------------------------------------------
+
+  Widget _buildInformationCard(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.verified_user_outlined),
+                SizedBox(width: 10),
+                Text(
+                  'Publication safeguards',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            Text(
+              'Dam measurements must pass verification before '
+              'publication. Only verified and published readings '
+              'should become visible to citizens.',
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================================================
+// DASHBOARD ACTION MODEL
+// ============================================================
+
+class _DashboardActionData {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _DashboardActionData({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+}
+
+// ============================================================
+// DASHBOARD ACTION CARD
+// ============================================================
+
+class _DashboardActionCard extends StatelessWidget {
+  final _DashboardActionData action;
+
+  const _DashboardActionCard({required this.action});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 12,
+        ),
+        leading: CircleAvatar(
+          radius: 25,
+          backgroundColor: colors.primaryContainer,
+          child: Icon(action.icon, color: colors.primary),
+        ),
+        title: Text(
+          action.title,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Padding(
+          padding: const EdgeInsets.only(top: 5),
+          child: Text(action.subtitle),
+        ),
+        trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 17),
+        onTap: action.onTap,
+      ),
+    );
+  }
+}

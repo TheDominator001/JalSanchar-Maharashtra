@@ -1,0 +1,166 @@
+enum AdminRole {
+  stateAdministrator('state_administrator', 'State Administrator'),
+  districtAdministrator('district_administrator', 'District Administrator'),
+  municipalAdministrator('municipal_administrator', 'Municipal Administrator'),
+  talukaAdministrator('taluka_administrator', 'Taluka Administrator'),
+  damAuthority('dam_authority', 'Dam Authority'),
+  dataEntryOfficer('data_entry_officer', 'Data Entry Officer'),
+  approvingOfficer('approving_officer', 'Approving Officer');
+
+  final String code;
+  final String label;
+
+  const AdminRole(this.code, this.label);
+
+  static AdminRole? fromCode(String value) {
+    final normalized = value.trim().toLowerCase();
+
+    for (final role in AdminRole.values) {
+      if (role.code == normalized) return role;
+    }
+
+    return switch (normalized) {
+      'super_admin' || 'state_admin' => AdminRole.stateAdministrator,
+      'publisher' => AdminRole.approvingOfficer,
+      'measurement_editor' => AdminRole.dataEntryOfficer,
+      _ => null,
+    };
+  }
+}
+
+enum AdminSection {
+  dashboard('Dashboard'),
+  dams('Dam Management'),
+  measurements('Dam Measurements'),
+  schedules('Water Supply Schedules'),
+  announcements('Announcements'),
+  complaints('Complaints'),
+  officialAccounts('Official Accounts'),
+  auditHistory('Audit History');
+
+  final String label;
+
+  const AdminSection(this.label);
+}
+
+class OfficialAccountModel {
+  final String uid;
+  final String displayName;
+  final String? designation;
+  final String status;
+  final Set<AdminRole> roles;
+  final Set<String> scopeIds;
+
+  const OfficialAccountModel({
+    required this.uid,
+    required this.displayName,
+    required this.designation,
+    required this.status,
+    required this.roles,
+    required this.scopeIds,
+  });
+
+  factory OfficialAccountModel.fromJson(String uid, Map<String, dynamic> json) {
+    final roleValues = json['roles'];
+
+    final roles = roleValues is Iterable
+        ? roleValues
+              .map((value) => AdminRole.fromCode(value.toString()))
+              .whereType<AdminRole>()
+              .toSet()
+        : <AdminRole>{};
+
+    final scopeValues = json['scopeIds'];
+
+    final scopeIds = scopeValues is Iterable
+        ? scopeValues
+              .map((value) => value.toString().trim())
+              .where((value) => value.isNotEmpty)
+              .toSet()
+        : <String>{};
+
+    return OfficialAccountModel(
+      uid: uid,
+      displayName: json['displayName']?.toString().trim().isNotEmpty == true
+          ? json['displayName'].toString().trim()
+          : 'Authorized official',
+      designation: json['designation']?.toString(),
+      status: json['status']?.toString() ?? '',
+      roles: roles,
+      scopeIds: scopeIds,
+    );
+  }
+
+  bool get isActive => status.trim().toLowerCase() == 'active';
+
+  bool get hasOfficialRole => roles.isNotEmpty;
+
+  bool get isStateAdministrator => roles.contains(AdminRole.stateAdministrator);
+
+  bool get hasGlobalScope => scopeIds.contains('*');
+
+  String get primaryRoleLabel =>
+      roles.isEmpty ? 'No assigned role' : roles.first.label;
+
+  // Checks whether the official can open a particular module.
+  bool canAccess(AdminSection section) {
+    if (!isActive || !hasOfficialRole) return false;
+
+    if (isStateAdministrator) return true;
+
+    return switch (section) {
+      AdminSection.dashboard => true,
+
+      AdminSection.dams =>
+        roles.contains(AdminRole.districtAdministrator) ||
+            roles.contains(AdminRole.talukaAdministrator) ||
+            roles.contains(AdminRole.damAuthority) ||
+            roles.contains(AdminRole.dataEntryOfficer) ||
+            roles.contains(AdminRole.approvingOfficer),
+
+      AdminSection.measurements =>
+        roles.contains(AdminRole.damAuthority) ||
+            roles.contains(AdminRole.dataEntryOfficer) ||
+            roles.contains(AdminRole.approvingOfficer),
+
+      AdminSection.schedules =>
+        roles.contains(AdminRole.districtAdministrator) ||
+            roles.contains(AdminRole.municipalAdministrator) ||
+            roles.contains(AdminRole.talukaAdministrator) ||
+            roles.contains(AdminRole.dataEntryOfficer) ||
+            roles.contains(AdminRole.approvingOfficer),
+
+      AdminSection.announcements =>
+        roles.contains(AdminRole.districtAdministrator) ||
+            roles.contains(AdminRole.municipalAdministrator) ||
+            roles.contains(AdminRole.talukaAdministrator) ||
+            roles.contains(AdminRole.dataEntryOfficer) ||
+            roles.contains(AdminRole.approvingOfficer),
+
+      AdminSection.complaints =>
+        roles.contains(AdminRole.districtAdministrator) ||
+            roles.contains(AdminRole.municipalAdministrator) ||
+            roles.contains(AdminRole.talukaAdministrator),
+
+      AdminSection.officialAccounts || AdminSection.auditHistory => false,
+    };
+  }
+
+  // Checks whether the official can access data belonging to a scope.
+  bool canAccessScope(String scopeId) {
+    if (!isActive || !hasOfficialRole) return false;
+
+    if (isStateAdministrator) return true;
+
+    final normalizedScope = scopeId.trim();
+
+    if (normalizedScope.isEmpty) return false;
+
+    return hasGlobalScope || scopeIds.contains(normalizedScope);
+  }
+
+  // Both module permission and scope permission are required.
+  bool canAccessSectionScope(AdminSection section, String scopeId) {
+    return canAccess(section) && canAccessScope(scopeId);
+  }
+}

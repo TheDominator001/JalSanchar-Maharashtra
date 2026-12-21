@@ -1,0 +1,48 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "jalsanchar",
+          "appId": "1:655010492123:android:f2f0ce113c2391f0af66fe",
+          "fileOutput": "android/app/google-services.json"
+        },
+        "buildConfigurations": {
+          ".": {
+            "projectId": "jalsanchar",
+            "appId": "1:655010492123:android:f2f0ce113c2391f0af66fe",
+            "fileOutput": "android/app/google-services.json"
+          }
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "jalsanchar",
+          "configurations": {
+            "android": "1:655010492123:android:f2f0ce113c2391f0af66fe",
+            "ios": "1:655010492123:ios:c8aa9770eb176671af66fe",
+            "web": "1:655010492123:web:d4af8e0333e3af5daf66fe"
+          }
+        }
+      }
+    }
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "disallowLegacyRuntimeConfig": true,
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,555 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================================
+    // AUTHENTICATION AND OFFICIAL ACCOUNT HELPERS
+    // ========================================================
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function officialPath(uid) {
+      return /databases/$(database)/documents/official_accounts/$(uid);
+    }
+
+    function applicationPath(uid) {
+      return /databases/$(database)/documents/official_applications/$(uid);
+    }
+
+    function hasOfficialAccount() {
+      return signedIn()
+        && exists(officialPath(request.auth.uid));
+    }
+
+    function officialAccount() {
+      return get(officialPath(request.auth.uid)).data;
+    }
+
+    function isActiveOfficial() {
+      return hasOfficialAccount()
+        && officialAccount().status == 'active';
+    }
+
+    function hasRole(roles) {
+      return isActiveOfficial()
+        && officialAccount().roles is list
+        && officialAccount().roles.hasAny(roles);
+    }
+
+    function isStateAdministrator() {
+      return hasRole(['state_administrator']);
+    }
+
+    // Only the State Administrator can have global access.
+    function hasScope(scopeId) {
+      return isActiveOfficial()
+        && scopeId is string
+        && scopeId.size() > 0
+        && officialAccount().scopeIds is list
+        && (
+          (
+            isStateAdministrator()
+            && officialAccount().scopeIds.hasAny(['*'])
+          )
+          ||
+          (
+            !isStateAdministrator()
+            && !officialAccount().scopeIds.hasAny(['*'])
+            && officialAccount().scopeIds.hasAny([scopeId])
+          )
+        );
+    }
+
+    function canManageOfficialData(scopeId) {
+      return hasRole([
+          'state_administrator',
+          'district_administrator',
+          'municipal_administrator',
+          'taluka_administrator',
+          'dam_authority',
+          'data_entry_officer',
+          'approving_officer'
+        ])
+        && hasScope(scopeId);
+    }
+
+    function canManageDamData(scopeId) {
+      return hasRole([
+          'state_administrator',
+          'district_administrator',
+          'taluka_administrator',
+          'dam_authority',
+          'data_entry_officer',
+          'approving_officer'
+        ])
+        && hasScope(scopeId);
+    }
+
+    function canManageMeasurementData(scopeId) {
+      return hasRole([
+          'state_administrator',
+          'dam_authority',
+          'data_entry_officer'
+        ])
+        && hasScope(scopeId);
+    }
+
+    function canReadMeasurementData(scopeId) {
+      return hasRole([
+          'state_administrator',
+          'district_administrator',
+          'dam_authority',
+          'data_entry_officer',
+          'approving_officer'
+        ])
+        && hasScope(scopeId);
+    }
+
+    // ========================================================
+    // OFFICIAL APPLICATION VALIDATION
+    // ========================================================
+
+    function validApplicationCreate(userId) {
+      let data = request.resource.data;
+
+      return signedIn()
+        && request.auth.uid == userId
+
+        && data.keys().hasAll([
+          'displayName',
+          'status',
+          'submittedAt'
+        ])
+
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'emailVerified',
+          'phoneNumber',
+          'department',
+          'designation',
+          'employeeId',
+          'requestedRole',
+          'scopeType',
+          'district',
+          'districtCode',
+          'talukaOrMunicipalArea',
+          'scopeId',
+          'additionalInfo',
+          'status',
+          'submittedAt',
+          'reviewedAt',
+          'reviewedBy',
+          'assignedRole',
+          'assignedScopeIds'
+        ])
+
+        && data.displayName is string
+        && data.displayName.size() > 0
+        && data.status == 'pending'
+        && data.submittedAt == request.time
+
+        && (
+          !('uid' in data)
+          || data.uid == userId
+        )
+
+        && (
+          !('emailVerified' in data)
+          || data.emailVerified is bool
+        )
+
+        && (
+          !('requestedRole' in data)
+          || data.requestedRole in [
+            'district_administrator',
+            'municipal_administrator',
+            'taluka_administrator',
+            'dam_authority',
+            'data_entry_officer',
+            'approving_officer'
+          ]
+        )
+
+        && (
+          !('reviewedAt' in data)
+          || data.reviewedAt == null
+        )
+
+        && (
+          !('reviewedBy' in data)
+          || data.reviewedBy == null
+        )
+
+        && (
+          !('assignedRole' in data)
+          || data.assignedRole == null
+        )
+
+        && (
+          !('assignedScopeIds' in data)
+          || (
+            data.assignedScopeIds is list
+            && data.assignedScopeIds.size() == 0
+          )
+        );
+    }
+
+    // ========================================================
+    // OFFICIAL APPLICATION REVIEW
+    // ========================================================
+
+    function validApplicationReview(userId) {
+      let data = request.resource.data;
+
+      return isStateAdministrator()
+
+        && resource.data.status == 'pending'
+
+        && data.status in ['approved', 'rejected']
+
+        && data.reviewedBy == request.auth.uid
+
+        && data.reviewedAt == request.time
+
+        && data.reviewRemarks is string
+
+        && data.diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'status',
+            'assignedRole',
+            'assignedScopeIds',
+            'reviewedAt',
+            'reviewedBy',
+            'reviewRemarks'
+          ])
+
+        && data.uid == resource.data.uid;
+    }
+
+    function validApproval(userId) {
+      let data = request.resource.data;
+
+      return data.status == 'approved'
+
+        && data.assignedRole in [
+          'district_administrator',
+          'municipal_administrator',
+          'taluka_administrator',
+          'dam_authority',
+          'data_entry_officer',
+          'approving_officer'
+        ]
+
+        && data.assignedScopeIds is list
+        && data.assignedScopeIds.size() == 1
+
+        && data.assignedScopeIds[0] is string
+        && data.assignedScopeIds[0].size() > 0
+        && data.assignedScopeIds[0] != '*'
+
+        && existsAfter(officialPath(userId))
+
+        && getAfter(officialPath(userId)).data.status == 'active'
+
+        && getAfter(officialPath(userId)).data.roles == [
+          data.assignedRole
+        ]
+
+        && getAfter(officialPath(userId)).data.scopeIds
+          == data.assignedScopeIds;
+    }
+
+    function validRejection() {
+      return request.resource.data.status == 'rejected'
+
+        && request.resource.data.assignedRole
+          == resource.data.assignedRole
+
+        && request.resource.data.assignedScopeIds
+          == resource.data.assignedScopeIds;
+    }
+
+    // ========================================================
+    // OFFICIAL ACCOUNT CREATION
+    // ========================================================
+
+    function validOfficialAccountCreate(userId) {
+      let data = request.resource.data;
+      let application = getAfter(applicationPath(userId)).data;
+
+      return isStateAdministrator()
+
+        && data.keys().hasOnly([
+          'displayName',
+          'designation',
+          'status',
+          'roles',
+          'scopeIds',
+          'createdAt',
+          'createdBy',
+          'applicationId'
+        ])
+
+        && data.displayName is string
+        && data.displayName.size() > 0
+
+        && data.status == 'active'
+
+        && data.roles is list
+        && data.roles.size() == 1
+
+        && data.roles[0] in [
+          'district_administrator',
+          'municipal_administrator',
+          'taluka_administrator',
+          'dam_authority',
+          'data_entry_officer',
+          'approving_officer'
+        ]
+
+        && data.scopeIds is list
+        && data.scopeIds.size() == 1
+
+        && data.scopeIds[0] is string
+        && data.scopeIds[0].size() > 0
+        && data.scopeIds[0] != '*'
+
+        && data.createdAt == request.time
+        && data.createdBy == request.auth.uid
+        && data.applicationId == userId
+
+        && existsAfter(applicationPath(userId))
+
+        && application.status == 'approved'
+        && application.reviewedBy == request.auth.uid
+
+        && application.assignedRole == data.roles[0]
+
+        && application.assignedScopeIds == data.scopeIds;
+    }
+
+    // ========================================================
+    // PUBLICATION HELPERS
+    // ========================================================
+
+    function isPublishedOfficialContent() {
+      return resource.data.publicationStatus == 'published';
+    }
+
+    function isPublishedVerifiedMeasurement() {
+      return resource.data.publicationStatus == 'published'
+        && resource.data.verificationStatus == 'verified';
+    }
+
+    // ========================================================
+    // CITIZEN USER ACCOUNTS
+    // ========================================================
+
+    match /users/{userId} {
+
+      allow create: if signedIn()
+        && request.auth.uid == userId;
+
+      allow read, update: if signedIn()
+        && request.auth.uid == userId;
+
+      allow delete: if false;
+    }
+
+    // ========================================================
+    // OFFICIAL APPLICATIONS
+    // ========================================================
+
+    match /official_applications/{userId} {
+
+      allow read: if signedIn()
+        && (
+          request.auth.uid == userId
+          || isStateAdministrator()
+        );
+
+      allow create: if validApplicationCreate(userId);
+
+      allow update: if validApplicationReview(userId)
+        && (
+          validApproval(userId)
+          || validRejection()
+        );
+
+      allow delete: if false;
+    }
+
+    // ========================================================
+    // OFFICIAL ACCOUNTS
+    // ========================================================
+
+    match /official_accounts/{userId} {
+
+      allow read: if signedIn()
+        && (
+          request.auth.uid == userId
+          || isStateAdministrator()
+        );
+
+      allow create: if signedIn()
+        && !exists(officialPath(userId))
+        && validOfficialAccountCreate(userId);
+
+      // Prevent client-side role and jurisdiction changes.
+      allow update, delete: if false;
+    }
+
+    // ========================================================
+    // DAM DIRECTORY
+    // ========================================================
+
+    match /dams/{damId} {
+
+      allow read: if isPublishedOfficialContent()
+        || canManageDamData(resource.data.scopeId);
+
+      allow create: if canManageDamData(
+        request.resource.data.scopeId
+      );
+
+      allow update: if canManageDamData(
+          resource.data.scopeId
+        )
+        && canManageDamData(
+          request.resource.data.scopeId
+        );
+
+      allow delete: if canManageDamData(
+        resource.data.scopeId
+      );
+    }
+
+    // ========================================================
+    // DAM MEASUREMENTS
+    // ========================================================
+
+    match /dam_measurements/{measurementId} {
+
+      allow read: if isPublishedVerifiedMeasurement()
+        || canReadMeasurementData(resource.data.scopeId);
+
+      allow create: if canManageMeasurementData(
+        request.resource.data.scopeId
+      );
+
+      allow update: if canManageMeasurementData(
+          resource.data.scopeId
+        )
+        && canManageMeasurementData(
+          request.resource.data.scopeId
+        );
+
+      allow delete: if canManageMeasurementData(
+        resource.data.scopeId
+      );
+    }
+
+    // ========================================================
+    // WATER SUPPLY SCHEDULES
+    // ========================================================
+
+    match /water_supply_schedules/{scheduleId} {
+
+      allow read: if isPublishedOfficialContent()
+        || canManageOfficialData(resource.data.scopeId);
+
+      allow create: if canManageOfficialData(
+        request.resource.data.scopeId
+      );
+
+      allow update: if canManageOfficialData(
+          resource.data.scopeId
+        )
+        && canManageOfficialData(
+          request.resource.data.scopeId
+        );
+
+      allow delete: if canManageOfficialData(
+        resource.data.scopeId
+      );
+    }
+
+    // ========================================================
+    // ANNOUNCEMENTS
+    // ========================================================
+
+    match /announcements/{announcementId} {
+
+      allow read: if isPublishedOfficialContent()
+        || canManageOfficialData(resource.data.scopeId);
+
+      allow create: if canManageOfficialData(
+        request.resource.data.scopeId
+      );
+
+      allow update: if canManageOfficialData(
+          resource.data.scopeId
+        )
+        && canManageOfficialData(
+          request.resource.data.scopeId
+        );
+
+      allow delete: if canManageOfficialData(
+        resource.data.scopeId
+      );
+    }
+
+    // ========================================================
+    // CITIZEN COMPLAINTS
+    // ========================================================
+
+    match /complaints/{complaintId} {
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid;
+
+      allow read: if signedIn()
+        && (
+          resource.data.userId == request.auth.uid
+          || canManageOfficialData(resource.data.scopeId)
+        );
+
+      allow update: if signedIn()
+        && (
+          (
+            resource.data.userId == request.auth.uid
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.scopeId
+              == resource.data.scopeId
+          )
+          ||
+          (
+            canManageOfficialData(resource.data.scopeId)
+            && canManageOfficialData(
+              request.resource.data.scopeId
+            )
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // ========================================================
+    // AUDIT LOGS
+    // ========================================================
+
+    match /audit_logs/{logId} {
+
+      allow read: if isStateAdministrator();
+
+      // Audit logs must be written by a trusted backend.
+      allow create, update, delete: if false;
+    }
+  }
+}

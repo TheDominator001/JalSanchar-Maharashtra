@@ -1,0 +1,572 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
+
+import '../../data/models/official_account_model.dart';
+
+class OfficialApplicationReviewScreen extends StatelessWidget {
+  const OfficialApplicationReviewScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final applications = FirebaseFirestore.instance
+        .collection('official_applications')
+        .where('status', isEqualTo: 'pending')
+        .snapshots();
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Official Applications')),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: applications,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Unable to load applications.\n${snapshot.error}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
+
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          final documents = snapshot.data?.docs ?? [];
+
+          if (documents.isEmpty) {
+            return const Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.inbox_outlined, size: 70, color: Colors.grey),
+                  SizedBox(height: 16),
+                  Text(
+                    'No Pending Applications',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'New official applications will appear here.',
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                ],
+              ),
+            );
+          }
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: documents.length,
+            itemBuilder: (context, index) {
+              final document = documents[index];
+              final data = document.data();
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 14),
+                child: ListTile(
+                  contentPadding: const EdgeInsets.all(16),
+                  leading: CircleAvatar(
+                    backgroundColor: Colors.blue.shade50,
+                    child: const Icon(Icons.person_outline, color: Colors.blue),
+                  ),
+                  title: Text(
+                    data['displayName']?.toString() ?? 'Unknown Applicant',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data['designation']?.toString() ??
+                              'Designation unavailable',
+                        ),
+                        Text(
+                          data['department']?.toString() ??
+                              'Department unavailable',
+                        ),
+                        Text('District: ${data['district'] ?? 'Not provided'}'),
+                        const SizedBox(height: 8),
+                        const Text(
+                          '● Pending Review',
+                          style: TextStyle(
+                            color: Colors.orange,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ApplicationReviewDetailScreen(
+                          applicationId: document.id,
+                          application: data,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ============================================================
+// APPLICATION REVIEW DETAILS
+// ============================================================
+
+class ApplicationReviewDetailScreen extends StatefulWidget {
+  final String applicationId;
+  final Map<String, dynamic> application;
+
+  const ApplicationReviewDetailScreen({
+    super.key,
+    required this.applicationId,
+    required this.application,
+  });
+
+  @override
+  State<ApplicationReviewDetailScreen> createState() =>
+      _ApplicationReviewDetailScreenState();
+}
+
+class _ApplicationReviewDetailScreenState
+    extends State<ApplicationReviewDetailScreen> {
+  final _scopeController = TextEditingController();
+  final _remarksController = TextEditingController();
+
+  AdminRole? _selectedRole;
+
+  bool _processing = false;
+
+  late final List<AdminRole> _assignableRoles = AdminRole.values.where((role) {
+    return role != AdminRole.stateAdministrator;
+  }).toList();
+
+  String _roleLabel(AdminRole? role) {
+    if (role == null) {
+      return 'Unknown Role';
+    }
+
+    return role.label;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    final requestedRole = widget.application['requestedRole']?.toString() ?? '';
+
+    _selectedRole = AdminRole.fromCode(requestedRole);
+
+    _scopeController.text = widget.application['district']?.toString() ?? '';
+  }
+
+  @override
+  void dispose() {
+    _scopeController.dispose();
+    _remarksController.dispose();
+    super.dispose();
+  }
+
+  // ==========================================================
+  // APPROVE APPLICATION
+  // ==========================================================
+
+  Future<void> _approveApplication() async {
+    if (_selectedRole == null) {
+      _showMessage('Please select an administrator role.');
+      return;
+    }
+
+    if (_scopeController.text.trim().isEmpty) {
+      _showMessage('Please enter the assigned jurisdiction ID.');
+      return;
+    }
+
+    final reviewer = FirebaseAuth.instance.currentUser;
+
+    if (reviewer == null) {
+      _showMessage('Please sign in again.');
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Approve Application?'),
+          content: Text(
+            'You are assigning ${_roleLabel(_selectedRole)} '
+            'to ${widget.application['displayName'] ?? 'this applicant'}.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Confirm Approval'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _processing = true);
+
+    try {
+      final firestore = FirebaseFirestore.instance;
+
+      final applicationRef = firestore
+          .collection('official_applications')
+          .doc(widget.applicationId);
+
+      final officialRef = firestore
+          .collection('official_accounts')
+          .doc(widget.applicationId);
+
+      final scopeId = _scopeController.text.trim();
+      final role = _selectedRole!;
+
+      await firestore.runTransaction((transaction) async {
+        final applicationSnapshot = await transaction.get(applicationRef);
+
+        final officialSnapshot = await transaction.get(officialRef);
+
+        if (!applicationSnapshot.exists) {
+          throw Exception('Application does not exist.');
+        }
+
+        final applicationData = applicationSnapshot.data()!;
+
+        if (applicationData['status'] != 'pending') {
+          throw Exception('This application has already been reviewed.');
+        }
+
+        if (officialSnapshot.exists) {
+          throw Exception(
+            'An official account already exists for this applicant.',
+          );
+        }
+
+        transaction.set(officialRef, {
+          'displayName':
+              applicationData['displayName'] ?? 'Authorized official',
+          'designation': applicationData['designation'],
+          'status': 'active',
+          'roles': [role.code],
+          'scopeIds': [scopeId],
+          'createdAt': FieldValue.serverTimestamp(),
+          'createdBy': reviewer.uid,
+          'applicationId': widget.applicationId,
+        });
+
+        transaction.update(applicationRef, {
+          'status': 'approved',
+          'assignedRole': role.code,
+          'assignedScopeIds': [scopeId],
+          'reviewedAt': FieldValue.serverTimestamp(),
+          'reviewedBy': reviewer.uid,
+          'reviewRemarks': _remarksController.text.trim(),
+        });
+      });
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Application approved successfully.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+
+      Navigator.pop(context);
+    } catch (e) {
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) {
+        setState(() => _processing = false);
+      }
+    }
+  }
+
+  // ==========================================================
+  // REJECT APPLICATION
+  // ==========================================================
+
+  Future<void> _rejectApplication() async {
+    if (_remarksController.text.trim().isEmpty) {
+      _showMessage('Please enter a reason for rejection.');
+      return;
+    }
+
+    final reviewer = FirebaseAuth.instance.currentUser;
+    debugPrint('STATE ADMIN UID: ${reviewer?.uid}');
+    debugPrint('STATE ADMIN EMAIL: ${reviewer?.email}');
+
+    if (reviewer == null) {
+      _showMessage('Please sign in again.');
+      return;
+    }
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text('Reject Application?'),
+          content: const Text(
+            'Are you sure you want to reject this application?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Reject'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _processing = true);
+
+    try {
+      final applicationRef = FirebaseFirestore.instance
+          .collection('official_applications')
+          .doc(widget.applicationId);
+
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
+        final snapshot = await transaction.get(applicationRef);
+
+        if (!snapshot.exists) {
+          throw Exception('Application does not exist.');
+        }
+
+        if (snapshot.data()?['status'] != 'pending') {
+          throw Exception('This application has already been reviewed.');
+        }
+
+        transaction.update(applicationRef, {
+          'status': 'rejected',
+          'reviewedAt': FieldValue.serverTimestamp(),
+          'reviewedBy': reviewer.uid,
+          'reviewRemarks': _remarksController.text.trim(),
+        });
+      });
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Application rejected successfully.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+
+      Navigator.pop(context);
+    } catch (e) {
+      _showMessage(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) {
+        setState(() => _processing = false);
+      }
+    }
+  }
+
+  // ==========================================================
+  // HELPER METHODS
+  // ==========================================================
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _detail(String title, dynamic value) {
+    final displayValue = value?.toString().trim() ?? '';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 125,
+            child: Text(title, style: const TextStyle(color: Colors.grey)),
+          ),
+          Expanded(
+            child: Text(
+              displayValue.isEmpty ? 'Not provided' : displayValue,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ==========================================================
+  // BUILD SCREEN
+  // ==========================================================
+
+  @override
+  Widget build(BuildContext context) {
+    final application = widget.application;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Review Application')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          const Text(
+            'Applicant Information',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 16),
+
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  _detail('Full Name', application['displayName']),
+                  _detail('Email', application['email']),
+                  _detail('Phone', application['phoneNumber']),
+                  _detail('Department', application['department']),
+                  _detail('Designation', application['designation']),
+                  _detail('Employee ID', application['employeeId']),
+                  _detail('Requested Role', application['requestedRole']),
+                  _detail('Scope Type', application['scopeType']),
+                  _detail('District', application['district']),
+                  _detail(
+                    'Taluka / Area',
+                    application['talukaOrMunicipalArea'],
+                  ),
+                  _detail(
+                    'Additional Information',
+                    application['additionalInfo'],
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          const Text(
+            'Administrator Approval',
+            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+
+          const SizedBox(height: 16),
+
+          DropdownButtonFormField<AdminRole>(
+            value: _selectedRole,
+            decoration: const InputDecoration(
+              labelText: 'Assign Official Role',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.admin_panel_settings),
+            ),
+            items: _assignableRoles.map((role) {
+              return DropdownMenuItem<AdminRole>(
+                value: role,
+                child: Text(_roleLabel(role)),
+              );
+            }).toList(),
+            onChanged: _processing
+                ? null
+                : (value) {
+                    setState(() {
+                      _selectedRole = value;
+                    });
+                  },
+          ),
+
+          const SizedBox(height: 16),
+
+          TextField(
+            controller: _scopeController,
+            enabled: !_processing,
+            decoration: const InputDecoration(
+              labelText: 'Assigned Jurisdiction ID',
+              hintText: 'Enter the approved scope ID',
+              border: OutlineInputBorder(),
+              prefixIcon: Icon(Icons.location_on_outlined),
+              helperText: 'Use the canonical ID used by Jal Sanchar.',
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          TextField(
+            controller: _remarksController,
+            enabled: !_processing,
+            maxLines: 3,
+            decoration: const InputDecoration(
+              labelText: 'Review Remarks',
+              hintText: 'Enter approval or rejection remarks',
+              border: OutlineInputBorder(),
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          SizedBox(
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: _processing ? null : _approveApplication,
+              icon: const Icon(Icons.check_circle_outline),
+              label: const Text('Approve Application'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                foregroundColor: Colors.white,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          SizedBox(
+            height: 52,
+            child: OutlinedButton.icon(
+              onPressed: _processing ? null : _rejectApplication,
+              icon: const Icon(Icons.cancel_outlined),
+              label: const Text('Reject Application'),
+              style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+            ),
+          ),
+
+          if (_processing) ...[
+            const SizedBox(height: 20),
+            const Center(child: CircularProgressIndicator()),
+          ],
+        ],
+      ),
+    );
+  }
+}
