@@ -46,3 +46,24 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Secrets and signing (added for GitHub setup)
+.env
+.env.*
+*.pem
+*.p12
+*.jks
+*.keystore
+key.properties
+**/key.properties
+local.properties
+*-firebase-adminsdk-*.json
+serviceAccount*.json
+service-account*.json
+
+# Firebase / Node local artifacts
+.firebase/
+firebase-debug.log*
+functions/node_modules/
+functions/.env*
+functions/*.runtimeconfig.json
