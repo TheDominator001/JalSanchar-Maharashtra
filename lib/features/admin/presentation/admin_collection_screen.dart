@@ -24,7 +24,7 @@ class AdminCollectionScreen extends StatelessWidget {
         AdminSection.complaints => FirestoreCollections.complaints,
         AdminSection.officialAccounts => FirestoreCollections.officialAccounts,
         AdminSection.auditHistory => FirestoreCollections.auditLogs,
-        AdminSection.dashboard => '',
+        AdminSection.dashboard || _ => '',
       };
 
   String get _description => switch (section) {
@@ -37,7 +37,7 @@ class AdminCollectionScreen extends StatelessWidget {
         AdminSection.officialAccounts =>
             'Provisioned official accounts. Roles can only be assigned by a trusted server-side process.',
         AdminSection.auditHistory => 'Read-only history of official actions.',
-        AdminSection.dashboard => '',
+        AdminSection.dashboard || _ => '',
       };
 
   @override
@@ -146,7 +146,7 @@ class _RecordCard extends StatelessWidget {
       AdminSection.complaints => ['subject', 'complaintId'],
       AdminSection.officialAccounts => ['displayName', 'email', 'uid'],
       AdminSection.auditHistory => ['action', 'eventType'],
-      AdminSection.dashboard => [],
+      AdminSection.dashboard || _ => [],
     }) ?? document.id;
 
     final status = _firstText(
@@ -182,6 +182,6 @@ class _RecordCard extends StatelessWidget {
         AdminSection.complaints => Icons.report_problem_rounded,
         AdminSection.officialAccounts => Icons.badge_rounded,
         AdminSection.auditHistory => Icons.history_rounded,
-        AdminSection.dashboard => Icons.dashboard_rounded,
+        AdminSection.dashboard || _ => Icons.dashboard_rounded,
       };
 }

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/scope/district_scope.dart';
 import '../../data/models/official_account_model.dart';
 
 class OfficialApplicationReviewScreen extends StatelessWidget {
@@ -145,7 +146,7 @@ class ApplicationReviewDetailScreen extends StatefulWidget {
 
 class _ApplicationReviewDetailScreenState
     extends State<ApplicationReviewDetailScreen> {
-  final _scopeController = TextEditingController();
+  String? _selectedDistrict;
   final _remarksController = TextEditingController();
 
   AdminRole? _selectedRole;
@@ -172,12 +173,13 @@ class _ApplicationReviewDetailScreenState
 
     _selectedRole = AdminRole.fromCode(requestedRole);
 
-    _scopeController.text = widget.application['district']?.toString() ?? '';
+    _selectedDistrict = DistrictScope.fromName(
+      widget.application['district']?.toString() ?? '',
+    );
   }
 
   @override
   void dispose() {
-    _scopeController.dispose();
     _remarksController.dispose();
     super.dispose();
   }
@@ -192,8 +194,8 @@ class _ApplicationReviewDetailScreenState
       return;
     }
 
-    if (_scopeController.text.trim().isEmpty) {
-      _showMessage('Please enter the assigned jurisdiction ID.');
+    if (_selectedDistrict == null) {
+      _showMessage('Please select the assigned district.');
       return;
     }
 
@@ -242,7 +244,7 @@ class _ApplicationReviewDetailScreenState
           .collection('official_accounts')
           .doc(widget.applicationId);
 
-      final scopeId = _scopeController.text.trim();
+      final scopeId = _selectedDistrict!;
       final role = _selectedRole!;
 
       await firestore.runTransaction((transaction) async {
@@ -278,6 +280,8 @@ class _ApplicationReviewDetailScreenState
           'applicationId': widget.applicationId,
         });
 
+        final auditRef = firestore.collection('audit_logs').doc();
+
         transaction.update(applicationRef, {
           'status': 'approved',
           'assignedRole': role.code,
@@ -285,6 +289,20 @@ class _ApplicationReviewDetailScreenState
           'reviewedAt': FieldValue.serverTimestamp(),
           'reviewedBy': reviewer.uid,
           'reviewRemarks': _remarksController.text.trim(),
+          'updatedBy': reviewer.uid,
+          'updatedAt': FieldValue.serverTimestamp(),
+          'lastAuditId': auditRef.id,
+        });
+
+        transaction.set(auditRef, {
+          'entityType': 'official_applications',
+          'entityId': widget.applicationId,
+          'action': 'application_approved',
+          'performedBy': reviewer.uid,
+          'scopeId': scopeId,
+          'reason': null,
+          'details': {'role': role.code},
+          'createdAt': FieldValue.serverTimestamp(),
         });
       });
 
@@ -318,8 +336,6 @@ class _ApplicationReviewDetailScreenState
     }
 
     final reviewer = FirebaseAuth.instance.currentUser;
-    debugPrint('STATE ADMIN UID: ${reviewer?.uid}');
-    debugPrint('STATE ADMIN EMAIL: ${reviewer?.email}');
 
     if (reviewer == null) {
       _showMessage('Please sign in again.');
@@ -369,11 +385,28 @@ class _ApplicationReviewDetailScreenState
           throw Exception('This application has already been reviewed.');
         }
 
+        final auditRef = FirebaseFirestore.instance
+            .collection('audit_logs')
+            .doc();
+
         transaction.update(applicationRef, {
           'status': 'rejected',
           'reviewedAt': FieldValue.serverTimestamp(),
           'reviewedBy': reviewer.uid,
           'reviewRemarks': _remarksController.text.trim(),
+          'updatedBy': reviewer.uid,
+          'updatedAt': FieldValue.serverTimestamp(),
+          'lastAuditId': auditRef.id,
+        });
+
+        transaction.set(auditRef, {
+          'entityType': 'official_applications',
+          'entityId': widget.applicationId,
+          'action': 'application_rejected',
+          'performedBy': reviewer.uid,
+          'scopeId': null,
+          'reason': _remarksController.text.trim(),
+          'createdAt': FieldValue.serverTimestamp(),
         });
       });
 
@@ -509,16 +542,25 @@ class _ApplicationReviewDetailScreenState
 
           const SizedBox(height: 16),
 
-          TextField(
-            controller: _scopeController,
-            enabled: !_processing,
+          DropdownButtonFormField<String>(
+            initialValue: _selectedDistrict,
+            isExpanded: true,
             decoration: const InputDecoration(
-              labelText: 'Assigned Jurisdiction ID',
-              hintText: 'Enter the approved scope ID',
+              labelText: 'Assigned District',
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.location_on_outlined),
-              helperText: 'Use the canonical ID used by Jal Sanchar.',
             ),
+            items: DistrictScope.districts
+                .map(
+                  (district) => DropdownMenuItem<String>(
+                    value: district,
+                    child: Text(district),
+                  ),
+                )
+                .toList(),
+            onChanged: _processing
+                ? null
+                : (value) => setState(() => _selectedDistrict = value),
           ),
 
           const SizedBox(height: 16),

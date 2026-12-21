@@ -37,7 +37,10 @@ enum AdminSection {
   announcements('Announcements'),
   complaints('Complaints'),
   officialAccounts('Official Accounts'),
-  auditHistory('Audit History');
+  auditHistory('Audit History'),
+  tankers('Tanker Management'),
+  reports('Reports and Statistics'),
+  submissions('Videos and Feedback');
 
   final String label;
 
@@ -121,6 +124,15 @@ class OfficialAccountModel {
 
   bool get hasGlobalScope => scopeIds.contains('*');
 
+  /// The single district a scoped official works in, or null for the
+  /// state-wide administrators.
+  String? get workingDistrict {
+    if (isStateAdministrator || isPersonalAdministrator || hasGlobalScope) {
+      return null;
+    }
+    return scopeIds.isEmpty ? null : scopeIds.first;
+  }
+
   String get primaryRoleLabel =>
       roles.isEmpty ? 'No assigned role' : roles.first.label;
 
@@ -134,6 +146,7 @@ class OfficialAccountModel {
 
     if (isPersonalAdministrator) {
       return section == AdminSection.dashboard ||
+          section == AdminSection.auditHistory ||
           personalAdministratorSections.contains(section);
     }
 
@@ -166,10 +179,16 @@ class OfficialAccountModel {
             roles.contains(AdminRole.dataEntryOfficer) ||
             roles.contains(AdminRole.approvingOfficer),
 
-      AdminSection.complaints =>
+      AdminSection.complaints ||
+      AdminSection.tankers ||
+      AdminSection.reports =>
         roles.contains(AdminRole.districtAdministrator) ||
             roles.contains(AdminRole.municipalAdministrator) ||
             roles.contains(AdminRole.talukaAdministrator),
+
+      AdminSection.submissions => roles.contains(
+        AdminRole.districtAdministrator,
+      ),
 
       AdminSection.officialAccounts || AdminSection.auditHistory => false,
     };

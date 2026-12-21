@@ -616,9 +616,7 @@ service cloud.firestore {
         && data.assignedScopeIds is list
         && data.assignedScopeIds.size() == 1
 
-        && data.assignedScopeIds[0] is string
-        && data.assignedScopeIds[0].size() > 0
-        && data.assignedScopeIds[0] != '*'
+        && isDistrict(data.assignedScopeIds[0])
 
         && existsAfter(officialPath(userId))
 
@@ -683,9 +681,7 @@ service cloud.firestore {
         && data.scopeIds is list
         && data.scopeIds.size() == 1
 
-        && data.scopeIds[0] is string
-        && data.scopeIds[0].size() > 0
-        && data.scopeIds[0] != '*'
+        && isDistrict(data.scopeIds[0])
 
         && data.createdAt == request.time
         && data.createdBy == request.auth.uid
@@ -1680,7 +1676,9 @@ service cloud.firestore {
     // duplicate registrations.
     match /tankers/{tankerId} {
 
+      // Officials may check whether a registration number is free.
       allow read: if isStateAdministrator()
+        || (resource == null && isActiveOfficial())
         || canManageTankerData(resource.data.scopeId);
 
       allow create: if canManageTankerData(request.resource.data.scopeId)

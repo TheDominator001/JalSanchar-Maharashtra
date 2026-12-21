@@ -47,9 +47,15 @@ void main() {
       }
     });
 
+    test('can view audit history', () {
+      expect(account.canAccess(AdminSection.auditHistory), isTrue);
+    });
+
     test('cannot open State Administrator sections', () {
       expect(account.canAccess(AdminSection.officialAccounts), isFalse);
-      expect(account.canAccess(AdminSection.auditHistory), isFalse);
+      expect(account.canAccess(AdminSection.tankers), isFalse);
+      expect(account.canAccess(AdminSection.reports), isFalse);
+      expect(account.canAccess(AdminSection.submissions), isFalse);
       expect(account.canAccess(AdminSection.announcements), isFalse);
       expect(account.canAccess(AdminSection.complaints), isFalse);
     });

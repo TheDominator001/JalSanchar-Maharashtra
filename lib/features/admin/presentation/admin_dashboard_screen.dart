@@ -2,7 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../data/models/official_account_model.dart';
+import '../../complaints/presentation/complaints_management_screen.dart';
+import '../../notifications/presentation/notifications_screen.dart';
+import '../../reports/presentation/reports_screen.dart';
+import '../../submissions/presentation/submissions_review_screen.dart';
+import '../../tankers/presentation/admin/tanker_management_screen.dart';
+import 'screens/audit_log_screen.dart';
 import 'screens/dam_management_screen.dart';
+import 'screens/official_accounts_screen.dart';
 import 'screens/measurement_entry_screen.dart';
 import 'screens/measurement_verification_screen.dart';
 import 'screens/official_application_review_screen.dart';
@@ -92,12 +99,89 @@ class AdminDashboardScreen extends StatelessWidget {
             _navigate(context, const OfficialApplicationReviewScreen());
           },
         ),
+
+      if (account.canAccess(AdminSection.officialAccounts))
+        _DashboardActionData(
+          icon: Icons.manage_accounts_rounded,
+          title: 'Official Accounts',
+          subtitle: 'Suspend, reactivate or change an official\'s role and district',
+          onTap: () {
+            _navigate(context, OfficialAccountsScreen(account: account));
+          },
+        ),
+
+      if (account.canAccess(AdminSection.tankers))
+        _DashboardActionData(
+          icon: Icons.local_shipping_rounded,
+          title: 'Tanker Management',
+          subtitle: 'Operators, verification, tankers and water requests',
+          onTap: () {
+            _navigate(context, TankerManagementScreen(account: account));
+          },
+        ),
+
+      if (account.canAccess(AdminSection.complaints))
+        _DashboardActionData(
+          icon: Icons.report_problem_rounded,
+          title: 'Complaints',
+          subtitle: 'Respond to citizen complaints and update their status',
+          onTap: () {
+            _navigate(context, ComplaintsManagementScreen(account: account));
+          },
+        ),
+
+      if (account.canAccess(AdminSection.reports))
+        _DashboardActionData(
+          icon: Icons.bar_chart_rounded,
+          title: 'Reports and Statistics',
+          subtitle: 'Requests, deliveries, complaints and operators by area',
+          onTap: () {
+            _navigate(context, ReportsScreen(account: account));
+          },
+        ),
+
+      if (account.canAccess(AdminSection.submissions))
+        _DashboardActionData(
+          icon: Icons.video_library_rounded,
+          title: isStateAdministrator ? 'Videos and Feedback' : 'Project Videos',
+          subtitle: 'Review citizen project videos'
+              '${isStateAdministrator ? ' and app feedback' : ''}',
+          onTap: () {
+            _navigate(context, SubmissionsReviewScreen(account: account));
+          },
+        ),
+
+      if (account.canAccess(AdminSection.auditHistory))
+        _DashboardActionData(
+          icon: Icons.history_rounded,
+          title: 'Audit History',
+          subtitle: 'Every approval, verification, edit and assignment',
+          onTap: () {
+            _navigate(context, const AuditLogScreen());
+          },
+        ),
     ];
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Jal Sanchar Admin'),
         actions: [
+          StreamBuilder<int>(
+            stream: NotificationsScreen.watchUnreadCount(),
+            builder: (context, snapshot) {
+              final unread = snapshot.data ?? 0;
+              return IconButton(
+                tooltip: 'Notifications',
+                onPressed: () =>
+                    _navigate(context, const NotificationsScreen()),
+                icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text('$unread'),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
+              );
+            },
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: Center(

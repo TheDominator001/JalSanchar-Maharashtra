@@ -1,0 +1,307 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/scope/district_scope.dart';
+import '../../admin/data/models/official_account_model.dart';
+import '../../admin/presentation/widgets/admin_dialogs.dart';
+import '../../admin/presentation/widgets/admin_feedback_state.dart';
+import '../data/complaint_repository.dart';
+
+/// Officials review citizen complaints in their area, update the status
+/// and reply. The citizen is notified of each change.
+class ComplaintsManagementScreen extends StatefulWidget {
+  final OfficialAccountModel account;
+
+  const ComplaintsManagementScreen({super.key, required this.account});
+
+  @override
+  State<ComplaintsManagementScreen> createState() =>
+      _ComplaintsManagementScreenState();
+}
+
+class _ComplaintsManagementScreenState
+    extends State<ComplaintsManagementScreen> {
+  final _repository = ComplaintRepository();
+  final _format = DateFormat('d MMM yyyy, h:mm a');
+
+  late final String? _ownDistrict = widget.account.workingDistrict;
+  String? _districtFilter;
+  ComplaintStatus? _statusFilter;
+  late Stream<List<Complaint>> _stream;
+
+  @override
+  void initState() {
+    super.initState();
+    _stream = _repository.watchForOfficial(_ownDistrict);
+  }
+
+  Future<void> _update(Complaint complaint) async {
+    final result = await showDialog<(ComplaintStatus, String)>(
+      context: context,
+      builder: (_) => _UpdateDialog(complaint: complaint),
+    );
+    if (result == null || !mounted) return;
+    final (status, response) = result;
+    try {
+      await _repository.updateStatus(complaint, status, response: response);
+      if (mounted) {
+        AdminDialogs.showMessage(
+          context,
+          'Complaint updated. The citizen has been notified.',
+          success: true,
+        );
+      }
+    } catch (error) {
+      if (mounted) {
+        AdminDialogs.showMessage(context, AdminDialogs.describe(error));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Complaints')),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(
+              children: [
+                if (_ownDistrict == null)
+                  Expanded(
+                    child: DropdownButtonFormField<String?>(
+                      initialValue: _districtFilter,
+                      isExpanded: true,
+                      decoration: const InputDecoration(
+                        labelText: 'District',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                      items: [
+                        const DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text('All districts'),
+                        ),
+                        ...DistrictScope.districts.map(
+                          (d) => DropdownMenuItem<String?>(
+                            value: d,
+                            child: Text(d),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setState(() => _districtFilter = v),
+                    ),
+                  )
+                else
+                  Expanded(child: Text('District: $_ownDistrict')),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<ComplaintStatus?>(
+                    initialValue: _statusFilter,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Status',
+                      isDense: true,
+                      border: OutlineInputBorder(),
+                    ),
+                    items: [
+                      const DropdownMenuItem<ComplaintStatus?>(
+                        value: null,
+                        child: Text('All'),
+                      ),
+                      ...ComplaintStatus.values.map(
+                        (s) => DropdownMenuItem<ComplaintStatus?>(
+                          value: s,
+                          child: Text(s.label),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() => _statusFilter = v),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: StreamBuilder<List<Complaint>>(
+              stream: _stream,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const AdminFeedbackState(
+                    icon: Icons.lock_outline,
+                    title: 'Unable to load complaints',
+                    message: 'Check your connection and permissions.',
+                  );
+                }
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final complaints = snapshot.data!
+                    .where(
+                      (c) =>
+                          _districtFilter == null ||
+                          c.scopeId == _districtFilter,
+                    )
+                    .where(
+                      (c) => _statusFilter == null || c.status == _statusFilter,
+                    )
+                    .toList();
+
+                if (complaints.isEmpty) {
+                  return const AdminFeedbackState(
+                    icon: Icons.inbox_outlined,
+                    title: 'No complaints',
+                    message:
+                        'Complaints submitted by citizens in this area will '
+                        'appear here.',
+                  );
+                }
+
+                return ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: complaints.length,
+                  itemBuilder: (context, index) => _card(complaints[index]),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _card(Complaint complaint) {
+    final color = switch (complaint.status) {
+      ComplaintStatus.submitted => Colors.orange,
+      ComplaintStatus.inProgress => Colors.blue,
+      ComplaintStatus.resolved => Colors.green,
+      ComplaintStatus.rejected || ComplaintStatus.closed => Colors.grey,
+    };
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        onTap: () => _update(complaint),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${complaint.referenceNumber} · ${complaint.category.label}',
+                      style: const TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                  Chip(
+                    label: Text(complaint.status.label),
+                    labelStyle: TextStyle(color: color),
+                    side: BorderSide(color: color),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+              ),
+              Text('${complaint.locationText}, ${complaint.scopeId}'),
+              const SizedBox(height: 4),
+              Text(complaint.description),
+              const SizedBox(height: 4),
+              Text(
+                '${complaint.complainantName}'
+                '${complaint.contactPhone == null ? '' : ' · ${complaint.contactPhone}'}'
+                '${complaint.createdAt == null ? '' : ' · ${_format.format(complaint.createdAt!)}'}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              if (complaint.officialResponse != null) ...[
+                const Divider(),
+                Text('Response: ${complaint.officialResponse}'),
+              ],
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => _update(complaint),
+                  child: const Text('Update or reply'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _UpdateDialog extends StatefulWidget {
+  final Complaint complaint;
+
+  const _UpdateDialog({required this.complaint});
+
+  @override
+  State<_UpdateDialog> createState() => _UpdateDialogState();
+}
+
+class _UpdateDialogState extends State<_UpdateDialog> {
+  late ComplaintStatus _status =
+      widget.complaint.status == ComplaintStatus.submitted
+      ? ComplaintStatus.inProgress
+      : widget.complaint.status;
+  final _response = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _response.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    if (_status.needsResponse && _response.text.trim().length < 5) {
+      setState(() => _error = 'A response is needed to resolve or reject.');
+      return;
+    }
+    Navigator.of(context).pop((_status, _response.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Update ${widget.complaint.referenceNumber}'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<ComplaintStatus>(
+              initialValue: _status,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Status'),
+              items: ComplaintStatus.values
+                  .map((s) => DropdownMenuItem(value: s, child: Text(s.label)))
+                  .toList(),
+              onChanged: (v) => setState(() => _status = v ?? _status),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _response,
+              minLines: 3,
+              maxLines: 6,
+              maxLength: 2000,
+              decoration: InputDecoration(
+                labelText: 'Response to the citizen',
+                errorText: _error,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Save')),
+      ],
+    );
+  }
+}
