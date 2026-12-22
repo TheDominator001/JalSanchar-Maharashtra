@@ -138,8 +138,6 @@ function complaint(uid, overrides = {}) {
   return {
     referenceNumber: "JSC-ABC12345",
     userId: uid,
-    complainantName: "Test Citizen",
-    contactPhone: null,
     scopeId: "Pune",
     locationText: "Ward 5, Kothrud",
     category: "no_supply",
@@ -598,6 +596,51 @@ test("A citizen can file a complaint; others cannot read it", async () => {
   await assertFails(getDoc(doc(db(OTHER_CITIZEN), "complaints", "c-1")));
   await assertFails(
     setDoc(doc(db(CITIZEN), "complaints", "c-x"), complaint(OTHER_CITIZEN))
+  );
+});
+
+test("Complaints can't carry a name or phone number, and attachments must be the citizen's own files", async () => {
+  const c = db(CITIZEN);
+  await assertFails(
+    setDoc(doc(c, "complaints", "c-n"), complaint(CITIZEN, { complainantName: "A Person" }))
+  );
+  await assertFails(
+    setDoc(doc(c, "complaints", "c-p"), complaint(CITIZEN, { contactPhone: "+919812345678" }))
+  );
+  await assertSucceeds(
+    setDoc(
+      doc(c, "complaints", "c-media"),
+      complaint(CITIZEN, {
+        submissionMode: "recording",
+        category: "damaged_road",
+        attachments: [
+          { kind: "audio", path: `complaint_media/${CITIZEN}/c-media/0_audio.m4a`, sizeBytes: 2048 },
+          { kind: "photo", path: `complaint_media/${CITIZEN}/c-media/1_photo.jpg`, sizeBytes: 4096 },
+        ],
+      })
+    )
+  );
+  await assertFails(
+    setDoc(
+      doc(c, "complaints", "c-steal"),
+      complaint(CITIZEN, {
+        attachments: [
+          { kind: "photo", path: `complaint_media/${OTHER_CITIZEN}/c-1/0_photo.jpg`, sizeBytes: 10 },
+        ],
+      })
+    )
+  );
+  await assertFails(
+    setDoc(
+      doc(c, "complaints", "c-many"),
+      complaint(CITIZEN, {
+        attachments: Array.from({ length: 6 }, (_, i) => ({
+          kind: "photo",
+          path: `complaint_media/${CITIZEN}/c-many/${i}_photo.jpg`,
+          sizeBytes: 10,
+        })),
+      })
+    )
   );
 });
 

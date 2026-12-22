@@ -130,20 +130,16 @@ class _HomeScreenState extends State<HomeScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             _header(),
-            Transform.translate(
-              offset: const Offset(0, -26),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _nextSupplyCard(),
-                    _servicesGrid(),
-                    _complaintBanner(),
-                    _noticesSection(),
-                    _contactsSection(),
-                  ],
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _servicesGrid(),
+                  _complaintBanner(),
+                  _noticesSection(),
+                  _contactsSection(),
+                ],
               ),
             ),
           ],
@@ -154,7 +150,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _header() {
     return CurvedHeader(
-      bottomPadding: 44,
+      bottomPadding: 18,
+      overlap: 70,
+      footer: _nextSupplyCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

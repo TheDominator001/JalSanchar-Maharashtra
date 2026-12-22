@@ -3,32 +3,65 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_theme.dart';
 
 /// Blue header with a curved bottom edge, used at the top of the main
-/// citizen screens.
+/// citizen screens. A [footer], such as a card or buttons, sits below the
+/// header content and hangs [overlap] pixels below the blue background.
+/// Everything stays inside the header's own bounds, so taps on the
+/// overlapping part work.
 class CurvedHeader extends StatelessWidget {
   final Widget child;
   final double bottomPadding;
+  final Widget? footer;
+  final double overlap;
 
   const CurvedHeader({
     super.key,
     required this.child,
     this.bottomPadding = 28,
+    this.footer,
+    this.overlap = 0,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        gradient: AppTheme.headerGradient,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
-      ),
-      padding: EdgeInsets.fromLTRB(
-        16,
-        MediaQuery.paddingOf(context).top + 8,
-        16,
-        bottomPadding,
-      ),
-      child: child,
+    final horizontal = footer == null ? 16.0 : 0.0;
+    return Stack(
+      children: [
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: footer == null ? 0 : overlap,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: AppTheme.headerGradient,
+              borderRadius: BorderRadius.vertical(
+                bottom: Radius.circular(30),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            MediaQuery.paddingOf(context).top + 8,
+            16,
+            footer == null ? bottomPadding : 0,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              child,
+              if (footer != null) ...[
+                SizedBox(height: bottomPadding),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: horizontal),
+                  child: footer,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

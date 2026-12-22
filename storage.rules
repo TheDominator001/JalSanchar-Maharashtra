@@ -1,0 +1,75 @@
+rules_version = '2';
+
+// Cloud Storage holds only the photos, videos and voice recordings that
+// citizens attach to complaints. Everything else is denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function complaintPath(complaintId) {
+      return /databases/(default)/documents/complaints/$(complaintId);
+    }
+
+    function official() {
+      return firestore.get(/databases/(default)/documents/official_accounts/$(request.auth.uid)).data;
+    }
+
+    // Same people who can manage the complaint in firestore.rules: the
+    // State Administrator, or a district, municipal or taluka
+    // administrator whose scope includes the complaint's district.
+    function handlesComplaint(complaintId) {
+      let acct = official();
+      let scopeId = firestore.get(complaintPath(complaintId)).data.scopeId;
+      return acct.get('status', '') == 'active'
+        && acct.get('roles', []) is list
+        && acct.get('scopeIds', []) is list
+        && (
+          acct.roles.hasAny(['state_administrator'])
+          || (
+            acct.roles.hasAny([
+              'district_administrator',
+              'municipal_administrator',
+              'taluka_administrator'
+            ])
+            && !acct.roles.hasAny(['personal_administrator'])
+            && !acct.scopeIds.hasAny(['*'])
+            && acct.scopeIds.hasAny([scopeId])
+          )
+        );
+    }
+
+    function allowedUpload(fileName) {
+      let size = request.resource.size;
+      let type = request.resource.contentType;
+      return (fileName.matches('^[0-4]_photo[.]jpg$') && type == 'image/jpeg' && size <= 8 * 1024 * 1024)
+        || (fileName.matches('^[0-4]_video[.]mp4$') && type.matches('video/.*') && size <= 50 * 1024 * 1024)
+        || (fileName.matches('^[0-4]_audio[.]m4a$') && type.matches('audio/.*') && size <= 10 * 1024 * 1024);
+    }
+
+    match /complaint_media/{uid}/{complaintId}/{fileName} {
+      // Files are uploaded just before the complaint is filed, and can't be
+      // added or replaced afterwards.
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.get('phone_number', null) != null
+        && !firestore.exists(complaintPath(complaintId))
+        && allowedUpload(fileName);
+
+      allow read: if request.auth != null
+        && (request.auth.uid == uid
+          || (firestore.exists(complaintPath(complaintId))
+            && firestore.get(complaintPath(complaintId)).data.userId == uid
+            && handlesComplaint(complaintId)));
+
+      // Clean-up when filing the complaint failed after an upload.
+      allow delete: if request.auth != null
+        && request.auth.uid == uid
+        && !firestore.exists(complaintPath(complaintId));
+
+      allow update: if false;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

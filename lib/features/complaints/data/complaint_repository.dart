@@ -1,14 +1,19 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 
 import '../../admin/data/services/audited_write_service.dart';
 
 enum ComplaintCategory {
   noSupply('no_supply', 'No water supply'),
+  irregularSupply('irregular_supply', 'Irregular supply timing'),
   lowPressure('low_pressure', 'Low pressure'),
   waterQuality('water_quality', 'Water quality'),
   leakage('leakage', 'Leakage or pipe burst'),
+  damagedRoad('damaged_road', 'Road dug up for pipeline'),
+  tapConnection('tap_connection', 'Tap connection problem'),
   tankerDelay('tanker_delay', 'Tanker delay'),
   billing('billing', 'Billing'),
   other('other', 'Other');
@@ -44,12 +49,65 @@ enum ComplaintStatus {
   bool get needsResponse => this == resolved || this == rejected;
 }
 
+enum MediaKind {
+  photo('photo', 'Photo', 'image/jpeg', 8 * 1024 * 1024),
+  video('video', 'Video', 'video/mp4', 50 * 1024 * 1024),
+  audio('audio', 'Voice recording', 'audio/mp4', 10 * 1024 * 1024);
+
+  final String code;
+  final String label;
+  final String contentType;
+
+  /// Largest file accepted, matching storage.rules.
+  final int maxBytes;
+  const MediaKind(this.code, this.label, this.contentType, this.maxBytes);
+
+  static MediaKind fromCode(Object? code) =>
+      MediaKind.values.firstWhere((k) => k.code == code, orElse: () => photo);
+}
+
+/// A photo, video or voice recording attached to a complaint. The file is
+/// in Cloud Storage under `complaint_media/{uid}/{complaintId}/` and only the
+/// citizen who filed the complaint and the officials handling it can read
+/// it (storage.rules).
+class ComplaintMedia {
+  final MediaKind kind;
+  final String path;
+  final int sizeBytes;
+
+  const ComplaintMedia({
+    required this.kind,
+    required this.path,
+    required this.sizeBytes,
+  });
+
+  factory ComplaintMedia.fromJson(Map<dynamic, dynamic> json) =>
+      ComplaintMedia(
+        kind: MediaKind.fromCode(json['kind']),
+        path: json['path']?.toString() ?? '',
+        sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
+      );
+
+  Map<String, dynamic> toJson() => {
+    'kind': kind.code,
+    'path': path,
+    'sizeBytes': sizeBytes,
+  };
+}
+
+/// A file picked or recorded on the phone, not yet uploaded.
+class PendingMedia {
+  final MediaKind kind;
+  final File file;
+  final int sizeBytes;
+
+  const PendingMedia(this.kind, this.file, this.sizeBytes);
+}
+
 class Complaint {
   final String id;
   final String referenceNumber;
   final String userId;
-  final String complainantName;
-  final String? contactPhone;
   final String scopeId;
   final String locationText;
   final ComplaintCategory category;
@@ -58,13 +116,13 @@ class Complaint {
   final String? officialResponse;
   final DateTime? createdAt;
   final DateTime? respondedAt;
+  final String submissionMode;
+  final List<ComplaintMedia> attachments;
 
   const Complaint({
     required this.id,
     required this.referenceNumber,
     required this.userId,
-    required this.complainantName,
-    required this.contactPhone,
     required this.scopeId,
     required this.locationText,
     required this.category,
@@ -73,7 +131,11 @@ class Complaint {
     required this.officialResponse,
     required this.createdAt,
     required this.respondedAt,
+    this.submissionMode = 'form',
+    this.attachments = const [],
   });
+
+  bool get isVoiceComplaint => submissionMode == 'recording';
 
   factory Complaint.fromJson(String id, Map<String, dynamic> json) {
     DateTime? date(Object? v) => v is Timestamp ? v.toDate() : null;
@@ -81,8 +143,6 @@ class Complaint {
       id: id,
       referenceNumber: json['referenceNumber']?.toString() ?? id,
       userId: json['userId']?.toString() ?? '',
-      complainantName: json['complainantName']?.toString() ?? '',
-      contactPhone: json['contactPhone']?.toString(),
       scopeId: json['scopeId']?.toString() ?? '',
       locationText: json['locationText']?.toString() ?? '',
       category: ComplaintCategory.fromCode(json['category']),
@@ -91,6 +151,11 @@ class Complaint {
       officialResponse: json['officialResponse']?.toString(),
       createdAt: date(json['createdAt']),
       respondedAt: date(json['respondedAt']),
+      submissionMode: json['submissionMode']?.toString() ?? 'form',
+      attachments: [
+        for (final item in (json['attachments'] as List? ?? const []))
+          if (item is Map) ComplaintMedia.fromJson(item),
+      ],
     );
   }
 }
@@ -98,12 +163,19 @@ class Complaint {
 class ComplaintRepository {
   final FirebaseFirestore _firestore;
   final AuditedWriteService _writer;
+  final FirebaseStorage? _storageOverride;
 
   ComplaintRepository({
     FirebaseFirestore? firestore,
     AuditedWriteService? writer,
+    FirebaseStorage? storage,
   }) : _firestore = firestore ?? FirebaseFirestore.instance,
-       _writer = writer ?? AuditedWriteService(firestore: firestore);
+       _writer = writer ?? AuditedWriteService(firestore: firestore),
+       _storageOverride = storage;
+
+  FirebaseStorage get _files => _storageOverride ?? FirebaseStorage.instance;
+
+  static const int maxAttachments = 5;
 
   CollectionReference<Map<String, dynamic>> get _complaints =>
       _firestore.collection('complaints');
@@ -136,31 +208,96 @@ class ComplaintRepository {
     return 'JSC-${List.generate(8, (_) => alphabet[r.nextInt(alphabet.length)]).join()}';
   }
 
+  /// Uploads the attachments, then files the complaint. The citizen's
+  /// name and mobile number are not stored; the sign-in identifies them.
   Future<String> submit({
     required String uid,
-    required String complainantName,
-    required String? contactPhone,
     required String scopeId,
     required String locationText,
     required ComplaintCategory category,
     required String description,
+    String submissionMode = 'form',
+    List<PendingMedia> media = const [],
+    void Function(int done, int total)? onProgress,
   }) async {
-    final reference = newReference();
-    await _complaints.doc().set({
-      'referenceNumber': reference,
-      'userId': uid,
-      'complainantName': complainantName,
-      'contactPhone': contactPhone,
-      'scopeId': scopeId,
-      'locationText': locationText,
-      'category': category.code,
-      'description': description,
-      'status': 'submitted',
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedBy': uid,
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    return reference;
+    if (media.length > maxAttachments) {
+      throw ArgumentError('Attach at most $maxAttachments files.');
+    }
+    final doc = _complaints.doc();
+    final uploaded = <ComplaintMedia>[];
+    try {
+      for (var i = 0; i < media.length; i++) {
+        onProgress?.call(i, media.length);
+        uploaded.add(await _upload(uid, doc.id, i, media[i]));
+      }
+      onProgress?.call(media.length, media.length);
+
+      final reference = newReference();
+      await doc.set({
+        'referenceNumber': reference,
+        'userId': uid,
+        'scopeId': scopeId,
+        'locationText': locationText,
+        'category': category.code,
+        'description': description,
+        'submissionMode': submissionMode,
+        'attachments': [for (final m in uploaded) m.toJson()],
+        'status': 'submitted',
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedBy': uid,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+      return reference;
+    } catch (_) {
+      // Remove files that were uploaded for a complaint that was not filed.
+      for (final m in uploaded) {
+        try {
+          await _files.ref(m.path).delete();
+        } catch (_) {}
+      }
+      rethrow;
+    }
+  }
+
+  Future<ComplaintMedia> _upload(
+    String uid,
+    String complaintId,
+    int index,
+    PendingMedia media,
+  ) async {
+    if (media.sizeBytes > media.kind.maxBytes) {
+      throw ArgumentError('${media.kind.label} is too large.');
+    }
+    final extension = switch (media.kind) {
+      MediaKind.photo => 'jpg',
+      MediaKind.video => 'mp4',
+      MediaKind.audio => 'm4a',
+    };
+    final path =
+        'complaint_media/$uid/$complaintId/${index}_${media.kind.code}.$extension';
+    await _files
+        .ref(path)
+        .putFile(
+          media.file,
+          SettableMetadata(contentType: media.kind.contentType),
+        );
+    return ComplaintMedia(
+      kind: media.kind,
+      path: path,
+      sizeBytes: media.sizeBytes,
+    );
+  }
+
+  /// Downloads an attachment for viewing. Storage rules only allow the
+  /// citizen who filed the complaint and officials handling it.
+  Future<File> downloadAttachment(ComplaintMedia media, Directory dir) async {
+    final name = media.path.split('/').skip(2).join('_');
+    final file = File('${dir.path}/$name');
+    if (await file.exists() && await file.length() == media.sizeBytes) {
+      return file;
+    }
+    await _files.ref(media.path).writeToFile(file);
+    return file;
   }
 
   Future<void> updateStatus(

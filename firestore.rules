@@ -1073,19 +1073,22 @@ service cloud.firestore {
         && operator.operatorType == data.operatorType;
     }
 
-    function validComplaintCreate() {
+    // Citizens are not asked for their name or mobile number: the phone
+    // sign-in identifies them. Photos, videos and voice recordings are
+    // uploaded to Cloud Storage first and listed in `attachments`.
+    function validComplaintCreate(complaintId) {
       let data = request.resource.data;
 
       return signedIn()
         && data.keys().hasOnly([
           'referenceNumber',
           'userId',
-          'complainantName',
-          'contactPhone',
           'scopeId',
           'locationText',
           'category',
           'description',
+          'submissionMode',
+          'attachments',
           'status',
           'createdAt',
           'updatedBy',
@@ -1093,23 +1096,35 @@ service cloud.firestore {
         ])
         && data.userId == request.auth.uid
         && boundedText(data.referenceNumber, 6, 32)
-        && boundedText(data.complainantName, 2, 120)
-        && (data.get('contactPhone', null) == null || isIndianMobile(data.contactPhone))
         && isDistrict(data.scopeId)
         && boundedText(data.locationText, 3, 300)
-        && data.category in [
-          'no_supply',
-          'low_pressure',
-          'water_quality',
-          'leakage',
-          'tanker_delay',
-          'billing',
-          'other'
-        ]
+        && data.category.matches('^(no_supply|irregular_supply|low_pressure|water_quality|leakage|damaged_road|tap_connection|tanker_delay|billing|other)$')
         && boundedText(data.description, 10, 2000)
+        && data.get('submissionMode', 'form') in ['form', 'recording']
+        && validComplaintAttachments(data.get('attachments', []), complaintId)
         && data.status == 'submitted'
         && data.createdAt == request.time
         && stampedNow();
+    }
+
+    function validComplaintAttachments(items, complaintId) {
+      return items is list
+        && items.size() <= 5
+        && (items.size() < 1 || validComplaintAttachment(items[0], complaintId))
+        && (items.size() < 2 || validComplaintAttachment(items[1], complaintId))
+        && (items.size() < 3 || validComplaintAttachment(items[2], complaintId))
+        && (items.size() < 4 || validComplaintAttachment(items[3], complaintId))
+        && (items.size() < 5 || validComplaintAttachment(items[4], complaintId));
+    }
+
+    function validComplaintAttachment(item, complaintId) {
+      return item is map
+        && item.keys().hasOnly(['kind', 'path', 'sizeBytes'])
+        && item.kind in ['photo', 'video', 'audio']
+        && item.sizeBytes is int
+        && item.sizeBytes > 0
+        && item.path is string
+        && item.path.matches('^complaint_media/' + request.auth.uid + '/' + complaintId + '/[0-9]_(photo|video|audio)[.](jpg|mp4|m4a)$');
     }
 
     function validComplaintOfficialUpdate(complaintId) {
@@ -1661,7 +1676,7 @@ service cloud.firestore {
 
     match /complaints/{complaintId} {
 
-      allow create: if validComplaintCreate();
+      allow create: if validComplaintCreate(complaintId);
 
       // Role checks come first so unfiltered official queries are allowed.
       allow read: if isStateAdministrator()

@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Take photos or videos of a water problem to attach to your complaint.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Record a voice complaint or the sound of a video.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose photos or videos of a water problem to attach to your complaint.</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>tel</string>

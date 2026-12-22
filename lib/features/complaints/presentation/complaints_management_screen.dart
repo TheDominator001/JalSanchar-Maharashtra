@@ -6,6 +6,7 @@ import '../../admin/data/models/official_account_model.dart';
 import '../../admin/presentation/widgets/admin_dialogs.dart';
 import '../../admin/presentation/widgets/admin_feedback_state.dart';
 import '../data/complaint_repository.dart';
+import 'complaint_media_widgets.dart';
 
 /// Officials review citizen complaints in their area, update the status
 /// and reply. The citizen is notified of each change.
@@ -208,11 +209,20 @@ class _ComplaintsManagementScreenState
               Text(complaint.description),
               const SizedBox(height: 4),
               Text(
-                '${complaint.complainantName}'
-                '${complaint.contactPhone == null ? '' : ' · ${complaint.contactPhone}'}'
-                '${complaint.createdAt == null ? '' : ' · ${_format.format(complaint.createdAt!)}'}',
+                [
+                  if (complaint.isVoiceComplaint) 'Voice complaint',
+                  if (complaint.createdAt != null)
+                    _format.format(complaint.createdAt!),
+                ].join(' · '),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+              if (complaint.attachments.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                ComplaintAttachments(
+                  attachments: complaint.attachments,
+                  repository: ComplaintRepository(),
+                ),
+              ],
               if (complaint.officialResponse != null) ...[
                 const Divider(),
                 Text('Response: ${complaint.officialResponse}'),
