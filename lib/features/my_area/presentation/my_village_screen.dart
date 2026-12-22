@@ -62,7 +62,10 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
       _area = area;
       _log = log;
       _schedules = scopeId == null ? null : widget.feeds.schedules(scopeId);
-      _notices = scopeId == null ? null : widget.feeds.notices(scopeId);
+      // Used by two sections, so it must allow more than one listener.
+      _notices = scopeId == null
+          ? null
+          : widget.feeds.notices(scopeId).asBroadcastStream();
       _contacts = scopeId == null ? null : widget.feeds.contacts(scopeId);
       _complaints = widget.feeds.myComplaints();
     });
