@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
+import '../../admin/data/models/official_account_model.dart';
 import '../../admin/data/services/audited_write_service.dart';
 
 enum ComplaintCategory {
@@ -81,12 +82,11 @@ class ComplaintMedia {
     required this.sizeBytes,
   });
 
-  factory ComplaintMedia.fromJson(Map<dynamic, dynamic> json) =>
-      ComplaintMedia(
-        kind: MediaKind.fromCode(json['kind']),
-        path: json['path']?.toString() ?? '',
-        sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
-      );
+  factory ComplaintMedia.fromJson(Map<dynamic, dynamic> json) => ComplaintMedia(
+    kind: MediaKind.fromCode(json['kind']),
+    path: json['path']?.toString() ?? '',
+    sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
+  );
 
   Map<String, dynamic> toJson() => {
     'kind': kind.code,
@@ -118,6 +118,11 @@ class Complaint {
   final DateTime? respondedAt;
   final String submissionMode;
   final List<ComplaintMedia> attachments;
+  final String areaType;
+  final String? talukaCode;
+  final String? villageCode;
+  final String? urbanBodyCode;
+  final String? wardCode;
 
   const Complaint({
     required this.id,
@@ -133,9 +138,31 @@ class Complaint {
     required this.respondedAt,
     this.submissionMode = 'form',
     this.attachments = const [],
+    this.areaType = 'rural',
+    this.talukaCode,
+    this.villageCode,
+    this.urbanBodyCode,
+    this.wardCode,
   });
 
   bool get isVoiceComplaint => submissionMode == 'recording';
+
+  /// Days a complaint may stay open before it needs attention.
+  static const int overdueDays = 7;
+
+  /// Days a complaint may wait before someone starts work on it.
+  static const int unopenedDays = 2;
+
+  int ageInDays(DateTime now) =>
+      createdAt == null ? 0 : now.difference(createdAt!).inDays;
+
+  bool isOverdue(DateTime now) =>
+      status.isOpen && ageInDays(now) >= overdueDays;
+
+  bool isUnopened(DateTime now) =>
+      status == ComplaintStatus.submitted && ageInDays(now) >= unopenedDays;
+
+  bool needsAttention(DateTime now) => isOverdue(now) || isUnopened(now);
 
   factory Complaint.fromJson(String id, Map<String, dynamic> json) {
     DateTime? date(Object? v) => v is Timestamp ? v.toDate() : null;
@@ -156,8 +183,34 @@ class Complaint {
         for (final item in (json['attachments'] as List? ?? const []))
           if (item is Map) ComplaintMedia.fromJson(item),
       ],
+      areaType: json['areaType']?.toString() ?? 'rural',
+      talukaCode: json['talukaCode']?.toString(),
+      villageCode: json['villageCode']?.toString(),
+      urbanBodyCode: json['urbanBodyCode']?.toString(),
+      wardCode: json['wardCode']?.toString(),
     );
   }
+}
+
+/// True when an active district, taluka or municipal administrator
+/// would see this complaint.
+bool complaintHasHandler(
+  Complaint complaint,
+  List<OfficialAccountModel> officials,
+) {
+  for (final o in officials) {
+    if (!o.isActive || o.workingDistrict != complaint.scopeId) continue;
+    if (o.roles.contains(AdminRole.districtAdministrator)) return true;
+    final local =
+        o.roles.contains(AdminRole.talukaAdministrator) ||
+        o.roles.contains(AdminRole.municipalAdministrator);
+    if (!local) continue;
+    final area = o.complaintArea;
+    if (area == null) return true;
+    if (area.isTaluka && complaint.talukaCode == area.code) return true;
+    if (!area.isTaluka && complaint.urbanBodyCode == area.code) return true;
+  }
+  return false;
 }
 
 class ComplaintRepository {
@@ -190,11 +243,20 @@ class ComplaintRepository {
     return list;
   }
 
-  /// [district] is null for the State Administrator.
-  Stream<List<Complaint>> watchForOfficial(String? district) {
-    final Query<Map<String, dynamic>> query = district == null
-        ? _complaints
-        : _complaints.where('scopeId', isEqualTo: district);
+  /// Complaints an official handles: everything for the State
+  /// Administrator, the district for district administrators, and the
+  /// assigned taluka or city for taluka and municipal administrators.
+  Stream<List<Complaint>> watchForOfficial(OfficialAccountModel account) {
+    final district = account.workingDistrict;
+    if (district == null) return _complaints.snapshots().map(_sorted);
+    var query = _complaints.where('scopeId', isEqualTo: district);
+    final area = account.complaintArea;
+    if (area != null) {
+      query = query.where(
+        area.isTaluka ? 'talukaCode' : 'urbanBodyCode',
+        isEqualTo: area.code,
+      );
+    }
     return query.snapshots().map(_sorted);
   }
 
@@ -217,6 +279,11 @@ class ComplaintRepository {
     required ComplaintCategory category,
     required String description,
     String submissionMode = 'form',
+    String areaType = 'rural',
+    String? talukaCode,
+    String? villageCode,
+    String? urbanBodyCode,
+    String? wardCode,
     List<PendingMedia> media = const [],
     void Function(int done, int total)? onProgress,
   }) async {
@@ -242,6 +309,11 @@ class ComplaintRepository {
         'description': description,
         'submissionMode': submissionMode,
         'attachments': [for (final m in uploaded) m.toJson()],
+        'areaType': areaType,
+        'talukaCode': ?talukaCode,
+        'villageCode': ?villageCode,
+        'urbanBodyCode': ?urbanBodyCode,
+        'wardCode': ?wardCode,
         'status': 'submitted',
         'createdAt': FieldValue.serverTimestamp(),
         'updatedBy': uid,

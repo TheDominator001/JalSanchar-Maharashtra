@@ -832,6 +832,7 @@ service cloud.firestore {
           'status',
           'roles',
           'scopeIds',
+          'area',
           'statusReason',
           'updatedBy',
           'updatedAt',
@@ -851,8 +852,27 @@ service cloud.firestore {
         && data.scopeIds is list
         && data.scopeIds.size() == 1
         && isDistrict(data.scopeIds[0])
+        && validOfficialArea(data.get('area', null), data.roles[0])
         && optionalText(data, 'statusReason', 500)
         && stampedNow();
+    }
+
+    // A taluka or municipal administrator can be limited to one taluka or
+    // one city (urban local body) inside their district, by LGD code.
+    // Without an area they keep the whole district.
+    function validOfficialArea(area, role) {
+      return area == null
+        || (
+          area is map
+          && area.keys().hasOnly(['type', 'code', 'name'])
+          && area.code is string
+          && area.code.matches('^[0-9]{1,8}$')
+          && boundedText(area.name, 2, 120)
+          && (
+            (area.type == 'taluka' && role == 'taluka_administrator')
+            || (area.type == 'urban_body' && role == 'municipal_administrator')
+          )
+        );
     }
 
     // ========================================================
@@ -890,8 +910,27 @@ service cloud.firestore {
 
     // Complaints: the State Administrator state-wide, and local
     // administrators in their jurisdiction.
-    function canManageComplaintData(scopeId) {
-      return isStateAdministrator() || canManageTankerData(scopeId);
+    // Who handles a complaint: the State Administrator anywhere; a
+    // district administrator in their district; a taluka or municipal
+    // administrator in their district, limited to their taluka or city
+    // when the State Administrator has given them one.
+    function canHandleComplaint(complaint) {
+      return isStateAdministrator()
+        || (hasOfficialAccount()
+          && complaintHandlerAccount(officialAccount(), complaint));
+    }
+
+    function complaintHandlerAccount(acct, complaint) {
+      let area = acct.get('area', null);
+      return tankerManagerAccount(acct, complaint.scopeId)
+        && (
+          area == null
+          || acct.roles.hasAny(['district_administrator'])
+          || (area.type == 'taluka'
+            && complaint.get('talukaCode', null) == area.code)
+          || (area.type == 'urban_body'
+            && complaint.get('urbanBodyCode', null) == area.code)
+        );
     }
 
     // Citizen submissions (project videos) are reviewed by the State
@@ -1089,12 +1128,22 @@ service cloud.firestore {
           'description',
           'submissionMode',
           'attachments',
+          'areaType',
+          'talukaCode',
+          'villageCode',
+          'urbanBodyCode',
+          'wardCode',
           'status',
           'createdAt',
           'updatedBy',
           'updatedAt'
         ])
         && data.userId == request.auth.uid
+        && data.get('areaType', 'rural') in ['rural', 'urban']
+        && optionalLgdCode(data, 'talukaCode')
+        && optionalLgdCode(data, 'villageCode')
+        && optionalLgdCode(data, 'urbanBodyCode')
+        && optionalLgdCode(data, 'wardCode')
         && boundedText(data.referenceNumber, 6, 32)
         && isDistrict(data.scopeId)
         && boundedText(data.locationText, 3, 300)
@@ -1105,6 +1154,11 @@ service cloud.firestore {
         && data.status == 'submitted'
         && data.createdAt == request.time
         && stampedNow();
+    }
+
+    function optionalLgdCode(data, key) {
+      return data.get(key, null) == null
+        || (data[key] is string && data[key].matches('^[0-9]{1,8}$'));
     }
 
     function validComplaintAttachments(items, complaintId) {
@@ -1132,7 +1186,7 @@ service cloud.firestore {
       let after = request.resource.data;
       let changed = after.diff(before).affectedKeys();
 
-      return canManageComplaintData(before.scopeId)
+      return canHandleComplaint(before)
         && changed.hasOnly([
           'status',
           'officialResponse',
@@ -1681,7 +1735,7 @@ service cloud.firestore {
       // Role checks come first so unfiltered official queries are allowed.
       allow read: if isStateAdministrator()
         || (signedIn() && resource.data.userId == request.auth.uid)
-        || canManageComplaintData(resource.data.scopeId);
+        || canHandleComplaint(resource.data);
 
       allow update: if validComplaintOfficialUpdate(complaintId);
 

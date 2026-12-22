@@ -180,11 +180,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
   String get _locationText {
     final parts = _urban
         ? [_ward?.nameEnglish, _urbanBody?.nameEnglish, _district?.nameEnglish]
-        : [
-            _village?.nameEnglish,
-            _taluka?.nameEnglish,
-            _district?.nameEnglish,
-          ];
+        : [_village?.nameEnglish, _taluka?.nameEnglish, _district?.nameEnglish];
     final address = _address.text.trim();
     return [
       if (address.isNotEmpty) address,
@@ -203,13 +199,14 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
     setState(() => _step = 1);
   }
 
-  void _snack(String text) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(text)));
+  void _snack(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _addMedia(MediaKind kind, ImageSource source) async {
     if (_media.length >= ComplaintRepository.maxAttachments) {
-      _snack('You can attach up to ${ComplaintRepository.maxAttachments} files.');
+      _snack(
+        'You can attach up to ${ComplaintRepository.maxAttachments} files.',
+      );
       return;
     }
     try {
@@ -270,6 +267,11 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
         category: _category!,
         description: description,
         submissionMode: _mode == _Mode.recording ? 'recording' : 'form',
+        areaType: _urban ? 'urban' : 'rural',
+        talukaCode: _urban ? null : _taluka?.code,
+        villageCode: _urban ? null : _village?.code,
+        urbanBodyCode: _urban ? _urbanBody?.code : null,
+        wardCode: _urban ? _ward?.code : null,
         media: List.of(_media),
         onProgress: (done, total) {
           if (mounted && total > 0) {
@@ -467,10 +469,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    icon,
-                    color: selected ? Colors.white : AppTheme.orange,
-                  ),
+                  Icon(icon, color: selected ? Colors.white : AppTheme.orange),
                   const SizedBox(width: 8),
                   Text(
                     label,
@@ -778,10 +777,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               decoration: InputDecoration(
                 prefixIcon: const Padding(
                   padding: EdgeInsets.only(bottom: 48),
-                  child: Icon(
-                    Icons.notes_rounded,
-                    color: AppTheme.primaryBlue,
-                  ),
+                  child: Icon(Icons.notes_rounded, color: AppTheme.primaryBlue),
                 ),
                 hintText: recording
                     ? 'Optional'

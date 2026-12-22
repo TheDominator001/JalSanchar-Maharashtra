@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../data/models/official_account_model.dart';
+import '../../complaints/data/complaint_repository.dart';
 import '../../complaints/presentation/complaints_management_screen.dart';
 import '../../info_directory/presentation/info_directory_management_screen.dart';
 import '../../privacy/data_requests_screen.dart';
@@ -127,6 +128,18 @@ class AdminDashboardScreen extends StatelessWidget {
           icon: Icons.report_problem_rounded,
           title: 'Complaints',
           subtitle: 'Respond to citizen complaints and update their status',
+          badge: ComplaintRepository().watchForOfficial(account).map((list) {
+            final now = DateTime.now();
+            final fresh = list
+                .where((c) => c.status == ComplaintStatus.submitted)
+                .length;
+            final late = list.where((c) => c.needsAttention(now)).length;
+            final parts = [
+              if (fresh > 0) '$fresh new',
+              if (late > 0) '$late need attention',
+            ];
+            return parts.isEmpty ? null : parts.join(' · ');
+          }),
           onTap: () {
             _navigate(context, ComplaintsManagementScreen(account: account));
           },
@@ -164,10 +177,7 @@ class AdminDashboardScreen extends StatelessWidget {
           title: 'Schemes and Help Contacts',
           subtitle: 'Publish scheme information and help contacts',
           onTap: () {
-            _navigate(
-              context,
-              InfoDirectoryManagementScreen(account: account),
-            );
+            _navigate(context, InfoDirectoryManagementScreen(account: account));
           },
         ),
 
@@ -476,11 +486,15 @@ class _DashboardActionData {
   final String subtitle;
   final VoidCallback onTap;
 
+  /// Optional live count shown beside the title, such as new complaints.
+  final Stream<String?>? badge;
+
   const _DashboardActionData({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.badge,
   });
 }
 
@@ -509,9 +523,42 @@ class _DashboardActionCard extends StatelessWidget {
           backgroundColor: colors.primaryContainer,
           child: Icon(action.icon, color: colors.primary),
         ),
-        title: Text(
-          action.title,
-          style: const TextStyle(fontWeight: FontWeight.w700),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                action.title,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ),
+            if (action.badge != null)
+              StreamBuilder<String?>(
+                stream: action.badge,
+                builder: (context, snapshot) {
+                  final text = snapshot.data;
+                  if (text == null) return const SizedBox.shrink();
+                  return Container(
+                    margin: const EdgeInsets.only(left: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.error,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      text,
+                      style: TextStyle(
+                        color: colors.onError,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(top: 5),

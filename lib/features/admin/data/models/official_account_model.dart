@@ -47,6 +47,39 @@ enum AdminSection {
   const AdminSection(this.label);
 }
 
+/// A taluka or city (urban local body) inside an official's district,
+/// identified by its LGD code. Complaints from that area go to them.
+class OfficialArea {
+  final String type;
+  final String code;
+  final String name;
+
+  const OfficialArea({
+    required this.type,
+    required this.code,
+    required this.name,
+  });
+
+  static const String taluka = 'taluka';
+  static const String urbanBody = 'urban_body';
+
+  bool get isTaluka => type == taluka;
+
+  static OfficialArea? fromJson(Object? json) {
+    if (json is! Map) return null;
+    final type = json['type']?.toString();
+    final code = json['code']?.toString();
+    if ((type != taluka && type != urbanBody) || code == null) return null;
+    return OfficialArea(
+      type: type!,
+      code: code,
+      name: json['name']?.toString() ?? code,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {'type': type, 'code': code, 'name': name};
+}
+
 class OfficialAccountModel {
   final String uid;
   final String displayName;
@@ -55,6 +88,10 @@ class OfficialAccountModel {
   final Set<AdminRole> roles;
   final Set<String> scopeIds;
 
+  /// Taluka or city for taluka and municipal administrators. Null means
+  /// the whole district.
+  final OfficialArea? area;
+
   const OfficialAccountModel({
     required this.uid,
     required this.displayName,
@@ -62,6 +99,7 @@ class OfficialAccountModel {
     required this.status,
     required this.roles,
     required this.scopeIds,
+    this.area,
   });
 
   factory OfficialAccountModel.fromJson(String uid, Map<String, dynamic> json) {
@@ -92,10 +130,17 @@ class OfficialAccountModel {
       status: json['status']?.toString() ?? '',
       roles: roles,
       scopeIds: scopeIds,
+      area: OfficialArea.fromJson(json['area']),
     );
   }
 
   bool get isActive => status.trim().toLowerCase() == 'active';
+
+  /// The taluka or city whose complaints this official handles, or null
+  /// for the whole district. District administrators always have the
+  /// whole district, matching the Firestore rules.
+  OfficialArea? get complaintArea =>
+      roles.contains(AdminRole.districtAdministrator) ? null : area;
 
   bool get hasOfficialRole => roles.isNotEmpty;
 
@@ -179,9 +224,7 @@ class OfficialAccountModel {
             roles.contains(AdminRole.dataEntryOfficer) ||
             roles.contains(AdminRole.approvingOfficer),
 
-      AdminSection.complaints ||
-      AdminSection.tankers ||
-      AdminSection.reports =>
+      AdminSection.complaints || AdminSection.tankers || AdminSection.reports =>
         roles.contains(AdminRole.districtAdministrator) ||
             roles.contains(AdminRole.municipalAdministrator) ||
             roles.contains(AdminRole.talukaAdministrator),

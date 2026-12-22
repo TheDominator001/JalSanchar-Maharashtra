@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -26,14 +27,31 @@ class _ComplaintsManagementScreenState
   final _format = DateFormat('d MMM yyyy, h:mm a');
 
   late final String? _ownDistrict = widget.account.workingDistrict;
+  late final OfficialArea? _area = widget.account.complaintArea;
   String? _districtFilter;
   ComplaintStatus? _statusFilter;
+  bool _attentionOnly = false;
   late Stream<List<Complaint>> _stream;
+
+  /// Active local officials, read only by the State Administrator, to find
+  /// complaints from areas that have nobody to handle them.
+  Stream<List<OfficialAccountModel>>? _officials;
 
   @override
   void initState() {
     super.initState();
-    _stream = _repository.watchForOfficial(_ownDistrict);
+    _stream = _repository.watchForOfficial(widget.account);
+    if (widget.account.isStateAdministrator) {
+      _officials = FirebaseFirestore.instance
+          .collection('official_accounts')
+          .where('status', isEqualTo: 'active')
+          .snapshots()
+          .map(
+            (s) => s.docs
+                .map((d) => OfficialAccountModel.fromJson(d.id, d.data()))
+                .toList(),
+          );
+    }
   }
 
   Future<void> _update(Complaint complaint) async {
@@ -95,7 +113,14 @@ class _ComplaintsManagementScreenState
                     ),
                   )
                 else
-                  Expanded(child: Text('District: $_ownDistrict')),
+                  Expanded(
+                    child: Text(
+                      _area == null
+                          ? 'District: $_ownDistrict'
+                          : '${_area.isTaluka ? 'Taluka' : 'City'}: '
+                                '${_area.name}, $_ownDistrict',
+                    ),
+                  ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonFormField<ComplaintStatus?>(
@@ -124,47 +149,89 @@ class _ComplaintsManagementScreenState
               ],
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilterChip(
+                avatar: const Icon(Icons.priority_high_rounded, size: 18),
+                label: Text(
+                  widget.account.isStateAdministrator
+                      ? 'Needs attention: open over '
+                            '${Complaint.overdueDays} days, not opened in '
+                            '${Complaint.unopenedDays} days, or no official'
+                      : 'Needs attention: open over '
+                            '${Complaint.overdueDays} days or not opened in '
+                            '${Complaint.unopenedDays} days',
+                  style: const TextStyle(fontSize: 12),
+                ),
+                selected: _attentionOnly,
+                onSelected: (v) => setState(() => _attentionOnly = v),
+              ),
+            ),
+          ),
           Expanded(
-            child: StreamBuilder<List<Complaint>>(
-              stream: _stream,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const AdminFeedbackState(
-                    icon: Icons.lock_outline,
-                    title: 'Unable to load complaints',
-                    message: 'Check your connection and permissions.',
-                  );
-                }
-                if (!snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                final complaints = snapshot.data!
-                    .where(
-                      (c) =>
-                          _districtFilter == null ||
-                          c.scopeId == _districtFilter,
-                    )
-                    .where(
-                      (c) => _statusFilter == null || c.status == _statusFilter,
-                    )
-                    .toList();
+            child: StreamBuilder<List<OfficialAccountModel>>(
+              stream: _officials,
+              builder: (context, officialsSnapshot) =>
+                  StreamBuilder<List<Complaint>>(
+                    stream: _stream,
+                    builder: (context, snapshot) {
+                      final officials = officialsSnapshot.data;
+                      final now = DateTime.now();
+                      bool orphan(Complaint c) =>
+                          officials != null &&
+                          c.status.isOpen &&
+                          !complaintHasHandler(c, officials);
+                      if (snapshot.hasError) {
+                        return const AdminFeedbackState(
+                          icon: Icons.lock_outline,
+                          title: 'Unable to load complaints',
+                          message: 'Check your connection and permissions.',
+                        );
+                      }
+                      if (!snapshot.hasData) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      final complaints = snapshot.data!
+                          .where(
+                            (c) =>
+                                _districtFilter == null ||
+                                c.scopeId == _districtFilter,
+                          )
+                          .where(
+                            (c) =>
+                                _statusFilter == null ||
+                                c.status == _statusFilter,
+                          )
+                          .where(
+                            (c) =>
+                                !_attentionOnly ||
+                                c.needsAttention(now) ||
+                                orphan(c),
+                          )
+                          .toList();
 
-                if (complaints.isEmpty) {
-                  return const AdminFeedbackState(
-                    icon: Icons.inbox_outlined,
-                    title: 'No complaints',
-                    message:
-                        'Complaints submitted by citizens in this area will '
-                        'appear here.',
-                  );
-                }
+                      if (complaints.isEmpty) {
+                        return const AdminFeedbackState(
+                          icon: Icons.inbox_outlined,
+                          title: 'No complaints',
+                          message:
+                              'Complaints submitted by citizens in this area will '
+                              'appear here.',
+                        );
+                      }
 
-                return ListView.builder(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: complaints.length,
-                  itemBuilder: (context, index) => _card(complaints[index]),
-                );
-              },
+                      return ListView.builder(
+                        padding: const EdgeInsets.all(16),
+                        itemCount: complaints.length,
+                        itemBuilder: (context, index) {
+                          final c = complaints[index];
+                          return _card(c, now, noOfficial: orphan(c));
+                        },
+                      );
+                    },
+                  ),
             ),
           ),
         ],
@@ -172,7 +239,14 @@ class _ComplaintsManagementScreenState
     );
   }
 
-  Widget _card(Complaint complaint) {
+  Widget _card(Complaint complaint, DateTime now, {bool noOfficial = false}) {
+    final flags = [
+      if (noOfficial) 'No official assigned for this area',
+      if (complaint.isOverdue(now))
+        'Open for ${complaint.ageInDays(now)} days'
+      else if (complaint.isUnopened(now))
+        'Not opened for ${complaint.ageInDays(now)} days',
+    ];
     final color = switch (complaint.status) {
       ComplaintStatus.submitted => Colors.orange,
       ComplaintStatus.inProgress => Colors.blue,
@@ -205,6 +279,30 @@ class _ComplaintsManagementScreenState
                 ],
               ),
               Text('${complaint.locationText}, ${complaint.scopeId}'),
+              for (final flag in flags)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.warning_amber_rounded,
+                        size: 16,
+                        color: Colors.red,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          flag,
+                          style: const TextStyle(
+                            color: Colors.red,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 4),
               Text(complaint.description),
               const SizedBox(height: 4),

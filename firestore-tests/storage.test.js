@@ -23,6 +23,8 @@ const officials = {
   "pune-district": { roles: ["district_administrator"], scopeIds: ["Pune"] },
   "nashik-district": { roles: ["district_administrator"], scopeIds: ["Nashik"] },
   "personal-admin": { roles: ["personal_administrator"], scopeIds: ["*"] },
+  "haveli-taluka": { roles: ["taluka_administrator"], scopeIds: ["Pune"], area: { type: "taluka", code: "4193", name: "Haveli" } },
+  "mulshi-taluka": { roles: ["taluka_administrator"], scopeIds: ["Pune"], area: { type: "taluka", code: "4190", name: "Mulshi" } },
 };
 
 const storage = (uid, token = PHONE) =>
@@ -55,6 +57,7 @@ beforeEach(async () => {
     await setDoc(doc(db, "complaints", "c-filed"), {
       userId: CITIZEN,
       scopeId: "Pune",
+      talukaCode: "4193",
       status: "submitted",
     });
     await uploadBytes(ref(ctx.storage(), filed), bytes(10), { contentType: "image/jpeg" });
@@ -100,6 +103,8 @@ test("Only the citizen and officials handling the complaint can open its files",
   await assertSucceeds(getBytes(ref(storage("state-admin", {}), filed)));
   await assertSucceeds(getBytes(ref(storage("pune-district", {}), filed)));
   await assertFails(getBytes(ref(storage("nashik-district", {}), filed)));
+  await assertSucceeds(getBytes(ref(storage("haveli-taluka", {}), filed)));
+  await assertFails(getBytes(ref(storage("mulshi-taluka", {}), filed)));
   await assertFails(getBytes(ref(storage("personal-admin", {}), filed)));
   await assertFails(getBytes(ref(storage(OTHER), filed)));
   await assertFails(getBytes(ref(storage(null), filed)));

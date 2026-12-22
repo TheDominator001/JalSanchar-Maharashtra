@@ -13,12 +13,14 @@ service firebase.storage {
       return firestore.get(/databases/(default)/documents/official_accounts/$(request.auth.uid)).data;
     }
 
-    // Same people who can manage the complaint in firestore.rules: the
-    // State Administrator, or a district, municipal or taluka
-    // administrator whose scope includes the complaint's district.
+    // Same people who handle the complaint in firestore.rules: the State
+    // Administrator, or a district, municipal or taluka administrator of
+    // the complaint's district, limited to their taluka or city if they
+    // have one.
     function handlesComplaint(complaintId) {
       let acct = official();
-      let scopeId = firestore.get(complaintPath(complaintId)).data.scopeId;
+      let complaint = firestore.get(complaintPath(complaintId)).data;
+      let area = acct.get('area', null);
       return acct.get('status', '') == 'active'
         && acct.get('roles', []) is list
         && acct.get('scopeIds', []) is list
@@ -32,7 +34,15 @@ service firebase.storage {
             ])
             && !acct.roles.hasAny(['personal_administrator'])
             && !acct.scopeIds.hasAny(['*'])
-            && acct.scopeIds.hasAny([scopeId])
+            && acct.scopeIds.hasAny([complaint.scopeId])
+            && (
+              area == null
+              || acct.roles.hasAny(['district_administrator'])
+              || (area.type == 'taluka'
+                && complaint.get('talukaCode', null) == area.code)
+              || (area.type == 'urban_body'
+                && complaint.get('urbanBodyCode', null) == area.code)
+            )
           )
         );
     }

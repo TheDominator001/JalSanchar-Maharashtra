@@ -45,6 +45,17 @@ const officials = {
     scopeIds: ["Nashik"],
   },
   [PUNE_ENTRY]: { roles: ["data_entry_officer"], scopeIds: ["Pune"] },
+  "haveli-taluka": {
+    roles: ["taluka_administrator"],
+    scopeIds: ["Pune"],
+    area: { type: "taluka", code: "4193", name: "Haveli" },
+  },
+  "pune-city": {
+    roles: ["municipal_administrator"],
+    scopeIds: ["Pune"],
+    area: { type: "urban_body", code: "802001", name: "Pune Municipal Corporation" },
+  },
+  "pune-taluka-unassigned": { roles: ["taluka_administrator"], scopeIds: ["Pune"] },
 };
 
 function db(uid) {
@@ -232,6 +243,18 @@ beforeEach(async () => {
     );
 
     await setDoc(doc(admin, "complaints", "c-1"), seeded(complaint(CITIZEN)));
+    await setDoc(
+      doc(admin, "complaints", "c-haveli"),
+      seeded(complaint(CITIZEN, { areaType: "rural", talukaCode: "4193", villageCode: "556327" }))
+    );
+    await setDoc(
+      doc(admin, "complaints", "c-mulshi"),
+      seeded(complaint(CITIZEN, { areaType: "rural", talukaCode: "4190", villageCode: "555000" }))
+    );
+    await setDoc(
+      doc(admin, "complaints", "c-city"),
+      seeded(complaint(CITIZEN, { areaType: "urban", urbanBodyCode: "802001", wardCode: "12" }))
+    );
 
     await setDoc(doc(admin, "video_submissions", "v-1"), {
       submittedBy: CITIZEN,
@@ -641,6 +664,78 @@ test("Complaints can't carry a name or phone number, and attachments must be the
         })),
       })
     )
+  );
+});
+
+// ------------------------------------------------------------------
+// Complaint routing to the taluka or city office
+// ------------------------------------------------------------------
+
+test("A taluka administrator with a taluka sees and acts only on complaints from that taluka", async () => {
+  const s = db("haveli-taluka");
+  await assertSucceeds(getDoc(doc(s, "complaints", "c-haveli")));
+  await assertFails(getDoc(doc(s, "complaints", "c-mulshi")));
+  await assertFails(getDoc(doc(s, "complaints", "c-city")));
+  await assertSucceeds(
+    getDocs(query(collection(s, "complaints"), where("scopeId", "==", "Pune"), where("talukaCode", "==", "4193")))
+  );
+  await assertFails(getDocs(query(collection(s, "complaints"), where("scopeId", "==", "Pune"))));
+  await assertSucceeds(
+    audited("haveli-taluka", "complaints", "c-haveli", "complaints", "complaint_in_progress", {
+      status: "in_progress",
+    }, { scopeId: "Pune" })
+  );
+  await assertFails(
+    audited("haveli-taluka", "complaints", "c-mulshi", "complaints", "complaint_in_progress", {
+      status: "in_progress",
+    }, { scopeId: "Pune" })
+  );
+});
+
+test("A municipal administrator with a city sees only that city's complaints", async () => {
+  const s = db("pune-city");
+  await assertSucceeds(getDoc(doc(s, "complaints", "c-city")));
+  await assertFails(getDoc(doc(s, "complaints", "c-haveli")));
+  await assertSucceeds(
+    getDocs(query(collection(s, "complaints"), where("scopeId", "==", "Pune"), where("urbanBodyCode", "==", "802001")))
+  );
+});
+
+test("Without an area, local administrators keep the whole district; district administrators always do", async () => {
+  for (const uid of ["pune-taluka-unassigned", PUNE_DISTRICT]) {
+    const s = db(uid);
+    await assertSucceeds(getDocs(query(collection(s, "complaints"), where("scopeId", "==", "Pune"))));
+    await assertSucceeds(getDoc(doc(s, "complaints", "c-mulshi")));
+  }
+});
+
+test("Complaints carry valid LGD codes only", async () => {
+  await assertSucceeds(
+    setDoc(doc(db(CITIZEN), "complaints", "c-coded"), complaint(CITIZEN, { areaType: "urban", urbanBodyCode: "802001", wardCode: "7" }))
+  );
+  await assertFails(
+    setDoc(doc(db(CITIZEN), "complaints", "c-bad"), complaint(CITIZEN, { talukaCode: "Haveli" }))
+  );
+  await assertFails(
+    setDoc(doc(db(CITIZEN), "complaints", "c-bad2"), complaint(CITIZEN, { areaType: "town" }))
+  );
+});
+
+test("The State Administrator gives a taluka administrator a taluka, matching the role", async () => {
+  const change = (uid, area, role = "taluka_administrator") =>
+    audited(STATE_ADMIN, "official_accounts", uid, "official_accounts", "account_reassigned", {
+      roles: [role],
+      scopeIds: ["Pune"],
+      area,
+    }, { scopeId: "Pune" });
+  await assertSucceeds(change("pune-taluka-unassigned", { type: "taluka", code: "4190", name: "Mulshi" }));
+  await assertSucceeds(change("haveli-taluka", null));
+  await assertFails(change("pune-taluka-unassigned", { type: "urban_body", code: "802001", name: "Pune" }));
+  await assertFails(change("pune-taluka-unassigned", { type: "taluka", code: "abc", name: "Mulshi" }));
+  await assertFails(
+    audited(PUNE_DISTRICT, "official_accounts", "pune-taluka-unassigned", "official_accounts", "account_reassigned", {
+      area: { type: "taluka", code: "4193", name: "Haveli" },
+    }, { scopeId: "Pune" })
   );
 });
 

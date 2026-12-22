@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/services/maharashtra_location_service.dart';
+
 import '../../../../core/scope/district_scope.dart';
 import '../../data/models/official_account_model.dart';
 import '../../data/services/audited_write_service.dart';
@@ -71,13 +73,16 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
   }
 
   Future<void> _reassign(OfficialAccountModel official) async {
-    final result = await showDialog<(AdminRole, String)>(
+    final result = await showDialog<(AdminRole, String, OfficialArea?)>(
       context: context,
       builder: (_) => _ReassignDialog(official: official),
     );
     if (result == null || !mounted) return;
 
-    final (role, district) = result;
+    final (role, district, area) = result;
+    final where = area == null
+        ? '$district district'
+        : '${area.name}, $district';
     await _run(
       () => _writer.write(
         target: FirebaseFirestore.instance
@@ -87,17 +92,18 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
         changes: {
           'roles': [role.code],
           'scopeIds': [district],
+          'area': area?.toJson(),
         },
         scopeId: district,
-        reason: 'Role ${role.label}, district $district',
+        reason: 'Role ${role.label}, $where',
         notify: NotificationDraft(
           recipientUid: official.uid,
           title: 'Access updated',
-          body: 'Your role is now ${role.label} for $district district.',
+          body: 'Your role is now ${role.label} for $where.',
           category: 'account',
         ),
       ),
-      'Role and district updated.',
+      'Role and area updated.',
     );
   }
 
@@ -227,7 +233,11 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
 
   Widget _buildTile(OfficialAccountModel official) {
     final reserved = _isReserved(official);
-    final scope = official.scopeIds.join(', ');
+    final area = official.complaintArea;
+    final scope = [
+      ?area?.name,
+      official.scopeIds.join(', '),
+    ].where((p) => p.isNotEmpty).join(', ');
 
     return Card(
       child: ListTile(
@@ -274,7 +284,7 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
                     ),
                   const PopupMenuItem(
                     value: 'reassign',
-                    child: Text('Change role or district'),
+                    child: Text('Change role, district or area'),
                   ),
                 ],
               ),
@@ -299,38 +309,136 @@ class _ReassignDialogState extends State<_ReassignDialog> {
   late String? _district = DistrictScope.fromName(
     widget.official.scopeIds.isEmpty ? '' : widget.official.scopeIds.first,
   );
+  late OfficialArea? _area = widget.official.area;
+  List<MaharashtraLocation> _areaOptions = [];
+  bool _loadingAreas = false;
 
   final _roles = AdminRole.values
       .where((r) => !OfficialAccountModel.reservedRoles.contains(r))
       .toList();
 
+  String? get _areaType => switch (_role) {
+    AdminRole.talukaAdministrator => OfficialArea.taluka,
+    AdminRole.municipalAdministrator => OfficialArea.urbanBody,
+    _ => null,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAreas(keepSelection: true);
+  }
+
+  /// Talukas or cities of the chosen district, from the bundled LGD data.
+  Future<void> _loadAreas({bool keepSelection = false}) async {
+    final type = _areaType;
+    final district = _district;
+    if (!keepSelection || _area?.type != type) _area = null;
+    if (type == null || district == null) {
+      setState(() => _areaOptions = []);
+      return;
+    }
+    setState(() => _loadingAreas = true);
+    final districts = await MaharashtraLocationService.getDistricts();
+    MaharashtraLocation? lgd;
+    for (final d in districts) {
+      if (DistrictScope.fromName(d.nameEnglish) == district) lgd = d;
+    }
+    final options = lgd == null
+        ? <MaharashtraLocation>[]
+        : type == OfficialArea.taluka
+        ? await MaharashtraLocationService.getTalukas(lgd.code)
+        : await MaharashtraLocationService.getUrbanLocalBodies(
+            districtCode: lgd.code,
+          );
+    if (!mounted) return;
+    setState(() {
+      _areaOptions = options;
+      _loadingAreas = false;
+      if (_area != null && !options.any((o) => o.code == _area!.code)) {
+        _area = null;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final type = _areaType;
     return AlertDialog(
       title: Text('Change access for ${widget.official.displayName}'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          DropdownButtonFormField<AdminRole>(
-            initialValue: _roles.contains(_role) ? _role : null,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'Role'),
-            items: _roles
-                .map((r) => DropdownMenuItem(value: r, child: Text(r.label)))
-                .toList(),
-            onChanged: (value) => setState(() => _role = value),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _district,
-            isExpanded: true,
-            decoration: const InputDecoration(labelText: 'District'),
-            items: DistrictScope.districts
-                .map((d) => DropdownMenuItem(value: d, child: Text(d)))
-                .toList(),
-            onChanged: (value) => setState(() => _district = value),
-          ),
-        ],
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DropdownButtonFormField<AdminRole>(
+              initialValue: _roles.contains(_role) ? _role : null,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Role'),
+              items: _roles
+                  .map((r) => DropdownMenuItem(value: r, child: Text(r.label)))
+                  .toList(),
+              onChanged: (value) {
+                setState(() => _role = value);
+                _loadAreas();
+              },
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _district,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'District'),
+              items: DistrictScope.districts
+                  .map((d) => DropdownMenuItem(value: d, child: Text(d)))
+                  .toList(),
+              onChanged: (value) {
+                setState(() => _district = value);
+                _loadAreas();
+              },
+            ),
+            if (type != null) ...[
+              const SizedBox(height: 12),
+              if (_loadingAreas)
+                const LinearProgressIndicator()
+              else
+                DropdownButtonFormField<String?>(
+                  key: ValueKey('$type-$_district-${_areaOptions.length}'),
+                  initialValue: _area?.code,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: type == OfficialArea.taluka
+                        ? 'Taluka'
+                        : 'City (urban local body)',
+                    helperText:
+                        'Complaints from this area go to this official.',
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('Whole district'),
+                    ),
+                    for (final o in _areaOptions)
+                      DropdownMenuItem<String?>(
+                        value: o.code,
+                        child: Text(
+                          o.nameEnglish,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (code) => setState(() {
+                    final match = _areaOptions.where((o) => o.code == code);
+                    _area = match.isEmpty
+                        ? null
+                        : OfficialArea(
+                            type: type,
+                            code: match.first.code,
+                            name: match.first.nameEnglish,
+                          );
+                  }),
+                ),
+            ],
+          ],
+        ),
       ),
       actions: [
         TextButton(
@@ -338,9 +446,11 @@ class _ReassignDialogState extends State<_ReassignDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: _role == null || _district == null
+          onPressed: _role == null || _district == null || _loadingAreas
               ? null
-              : () => Navigator.of(context).pop((_role!, _district!)),
+              : () =>
+                    Navigator.of(context)
+                        .pop((_role!, _district!, type == null ? null : _area)),
           child: const Text('Save'),
         ),
       ],

@@ -102,9 +102,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     setState(() => _recording = false);
     if (path == null) return;
     final file = File(path);
-    widget.onRecorded(
-      PendingMedia(MediaKind.audio, file, await file.length()),
-    );
+    widget.onRecorded(PendingMedia(MediaKind.audio, file, await file.length()));
   }
 
   @override
@@ -265,13 +263,16 @@ class _PlayerState extends State<_Player> {
   void initState() {
     super.initState();
     _controller = VideoPlayerController.file(widget.file);
-    _controller.initialize().then((_) {
-      if (!mounted) return;
-      setState(() {});
-      _controller.play();
-    }).catchError((Object _) {
-      if (mounted) setState(() => _failed = true);
-    });
+    _controller
+        .initialize()
+        .then((_) {
+          if (!mounted) return;
+          setState(() {});
+          _controller.play();
+        })
+        .catchError((Object _) {
+          if (mounted) setState(() => _failed = true);
+        });
     _controller.addListener(() {
       if (mounted) setState(() {});
     });
