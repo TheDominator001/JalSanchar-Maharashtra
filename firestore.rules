@@ -499,6 +499,8 @@ service cloud.firestore {
           'districtCode',
           'talukaOrMunicipalArea',
           'scopeId',
+          'requestedArea',
+          'parentAreaCode',
           'additionalInfo',
           'status',
           'submittedAt',
@@ -538,6 +540,19 @@ service cloud.firestore {
         )
 
         && (
+          !('scopeId' in data)
+          || data.scopeId == null
+          || isDistrict(data.scopeId)
+        )
+
+        && validOfficialArea(
+          data.get('requestedArea', null),
+          data.get('requestedRole', '')
+        )
+
+        && optionalLgdCode(data, 'parentAreaCode')
+
+        && (
           !('reviewedAt' in data)
           || data.reviewedAt == null
         )
@@ -565,10 +580,53 @@ service cloud.firestore {
     // OFFICIAL APPLICATION REVIEW
     // ========================================================
 
+    // Who may approve an application: the State Administrator anyone; a
+    // district administrator the taluka, municipal, Gram Panchayat and
+    // ward officials of their district; a taluka administrator the Gram
+    // Panchayat officers of their taluka; a municipal administrator the
+    // ward officers of their city. A higher office can always step in
+    // when the office just above has nobody.
+    function applicationApproverAccount(acct, app) {
+      let role = app.get('requestedRole', '');
+      let area = acct.get('area', null);
+      let parent = app.get('parentAreaCode', null);
+      return acct.get('status', '') == 'active'
+        && acct.get('roles', []) is list
+        && acct.get('scopeIds', []) is list
+        && !acct.roles.hasAny(['state_administrator', 'personal_administrator'])
+        && !acct.scopeIds.hasAny(['*'])
+        && acct.scopeIds.hasAny([app.get('scopeId', '')])
+        && (
+          acct.roles.hasAny(['district_administrator'])
+            ? role in [
+              'taluka_administrator',
+              'municipal_administrator',
+              'gram_panchayat_officer',
+              'ward_officer'
+            ]
+          : area == null || parent == null ? false
+          : acct.roles.hasAny(['taluka_administrator'])
+            ? role == 'gram_panchayat_officer'
+              && area.type == 'taluka'
+              && parent == area.code
+          : acct.roles.hasAny(['municipal_administrator'])
+            ? role == 'ward_officer'
+              && area.type == 'urban_body'
+              && parent == area.code
+          : false
+        );
+    }
+
+    function canReviewApplication(app) {
+      return isStateAdministrator()
+        || (hasOfficialAccount()
+          && applicationApproverAccount(officialAccount(), app));
+    }
+
     function validApplicationReview(userId) {
       let data = request.resource.data;
 
-      return isStateAdministrator()
+      return canReviewApplication(resource.data)
 
         && resource.data.status == 'pending'
 
@@ -622,6 +680,16 @@ service cloud.firestore {
 
         && isDistrict(data.assignedScopeIds[0])
 
+        // Only the State Administrator may change the role or district
+        // that was asked for.
+        && (
+          isStateAdministrator()
+          || (
+            data.assignedRole == resource.data.requestedRole
+            && data.assignedScopeIds == [resource.data.scopeId]
+          )
+        )
+
         && existsAfter(officialPath(userId))
 
         && getAfter(officialPath(userId)).data.status == 'active'
@@ -651,8 +719,13 @@ service cloud.firestore {
     function validOfficialAccountCreate(userId) {
       let data = request.resource.data;
       let application = getAfter(applicationPath(userId)).data;
+      let state = isStateAdministrator();
 
-      return isStateAdministrator()
+      return (
+          state
+          || (hasOfficialAccount()
+            && applicationApproverAccount(officialAccount(), application))
+        )
 
         && data.keys().hasOnly([
           'displayName',
@@ -660,6 +733,7 @@ service cloud.firestore {
           'status',
           'roles',
           'scopeIds',
+          'area',
           'createdAt',
           'createdBy',
           'applicationId'
@@ -700,7 +774,22 @@ service cloud.firestore {
 
         && application.assignedRole == data.roles[0]
 
-        && application.assignedScopeIds == data.scopeIds;
+        && application.assignedScopeIds == data.scopeIds
+
+        && validOfficialArea(data.get('area', null), data.roles[0])
+
+        // Other approvers give exactly the area asked for, and Gram
+        // Panchayat and ward officers always have one.
+        && (
+          state
+          || (
+            data.get('area', null) == application.get('requestedArea', null)
+            && (
+              !(data.roles[0] in ['gram_panchayat_officer', 'ward_officer'])
+              || data.get('area', null) != null
+            )
+          )
+        );
     }
 
     // ========================================================
@@ -1023,6 +1112,22 @@ service cloud.firestore {
         && after.firstLevel == 2
         && stampedNow()
         && auditedBy('complaints', complaintId);
+    }
+
+    // An approver who creates an official account with an area adds that
+    // official, and only that official, to the area's list in the same
+    // write.
+    function approverAddsOfficial(key) {
+      let added = request.resource.data.get('lastAddedUid', '');
+      let account = getAfter(officialPath(added)).data;
+      return added is string
+        && added.size() > 0
+        && request.resource.data.uids
+          == (resource == null ? [] : resource.data.uids).concat([added])
+        && account.createdBy == request.auth.uid
+        && account.createdAt == request.time
+        && account.get('area', null) != null
+        && key == account.area.type + '_' + account.area.code;
     }
 
     function canHandleComplaint(c) {
@@ -1585,7 +1690,7 @@ service cloud.firestore {
       allow read: if signedIn()
         && (
           request.auth.uid == userId
-          || isStateAdministrator()
+          || canReviewApplication(resource.data)
         );
 
       allow create: if validApplicationCreate(userId);
@@ -1851,13 +1956,14 @@ service cloud.firestore {
     match /area_officials/{key} {
       allow read: if signedIn();
 
-      allow create, update: if isStateAdministrator()
+      allow create, update: if signedIn()
         && key.matches('^(gram_panchayat|ward|taluka|urban_body)_[0-9]{1,8}$')
-        && request.resource.data.keys().hasOnly(['uids', 'updatedBy', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uids', 'updatedBy', 'updatedAt', 'lastAddedUid'])
         && request.resource.data.uids is list
         && request.resource.data.uids.size() <= 50
         && request.resource.data.updatedBy == request.auth.uid
-        && request.resource.data.updatedAt == request.time;
+        && request.resource.data.updatedAt == request.time
+        && (isStateAdministrator() || approverAddsOfficial(key));
 
       allow delete: if false;
     }

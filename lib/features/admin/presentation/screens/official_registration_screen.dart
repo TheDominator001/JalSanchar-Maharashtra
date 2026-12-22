@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/models/official_account_model.dart';
+import '../widgets/official_area_picker.dart';
 import 'official_application_status_screen.dart';
 
 class OfficialRegistrationScreen extends StatefulWidget {
@@ -28,11 +29,10 @@ class _OfficialRegistrationScreenState
   final _departmentController = TextEditingController();
   final _designationController = TextEditingController();
   final _employeeIdController = TextEditingController();
-  final _districtController = TextEditingController();
-  final _talukaController = TextEditingController();
   final _additionalInfoController = TextEditingController();
 
   AdminRole? _selectedRole;
+  OfficialPlace _place = const OfficialPlace();
   String _scopeType = 'District';
 
   bool _isCreatingAccount = false;
@@ -53,8 +53,6 @@ class _OfficialRegistrationScreenState
     _departmentController.dispose();
     _designationController.dispose();
     _employeeIdController.dispose();
-    _districtController.dispose();
-    _talukaController.dispose();
     _additionalInfoController.dispose();
 
     super.dispose();
@@ -149,6 +147,13 @@ class _OfficialRegistrationScreenState
       return;
     }
 
+    if (!_place.completeFor(_selectedRole)) {
+      _showMessage(
+        'Please choose your district and, for your role, your area.',
+      );
+      return;
+    }
+
     setState(() => _isSubmitting = true);
 
     try {
@@ -191,8 +196,11 @@ class _OfficialRegistrationScreenState
         'employeeId': _employeeIdController.text.trim(),
         'requestedRole': _selectedRole!.code,
         'scopeType': _scopeType,
-        'district': _districtController.text.trim(),
-        'talukaOrMunicipalArea': _talukaController.text.trim(),
+        'district': _place.district,
+        'scopeId': _place.district,
+        'talukaOrMunicipalArea': _place.area?.name ?? '',
+        'requestedArea': _place.area?.toJson(),
+        'parentAreaCode': _place.parentCode,
         'additionalInfo': _additionalInfoController.text.trim(),
         'status': 'pending',
         'submittedAt': FieldValue.serverTimestamp(),
@@ -213,7 +221,9 @@ class _OfficialRegistrationScreenState
           content: const Text(
             'Your official registration application has been submitted. '
             'You can access the administrator portal after your application '
-            'is reviewed and approved by the State Administrator.',
+            'is approved by the office above yours (for example the taluka '
+            'office for a Gram Panchayat officer) or by the State '
+            'Administrator.',
           ),
           actions: [
             FilledButton(
@@ -513,7 +523,9 @@ class _OfficialRegistrationScreenState
               ),
             ),
             items: AdminRole.values
-                .where((role) => !OfficialAccountModel.reservedRoles.contains(role))
+                .where(
+                  (role) => !OfficialAccountModel.reservedRoles.contains(role),
+                )
                 .map(
                   (role) =>
                       DropdownMenuItem(value: role, child: Text(role.label)),
@@ -565,19 +577,9 @@ class _OfficialRegistrationScreenState
 
           const SizedBox(height: 16),
 
-          _buildTextField(
-            label: 'District',
-            controller: _districtController,
-            icon: Icons.map_outlined,
-            hint: 'Enter your district',
-          ),
-
-          _buildTextField(
-            label: 'Taluka / Municipal Area / Dam',
-            controller: _talukaController,
-            icon: Icons.location_city_outlined,
-            hint: 'Enter your administrative area',
-            required: false,
+          OfficialAreaPicker(
+            role: _selectedRole,
+            onChanged: (place) => _place = place,
           ),
 
           _buildTextField(
@@ -606,8 +608,8 @@ class _OfficialRegistrationScreenState
                 Expanded(
                   child: Text(
                     'Submitting this form does not grant administrator '
-                    'access. Your application must be reviewed and approved '
-                    'by an authorized State Administrator.',
+                    'access. The office above yours, or the State '
+                    'Administrator, must approve your application.',
                   ),
                 ),
               ],

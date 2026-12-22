@@ -222,6 +222,38 @@ beforeEach(async () => {
       submittedAt: Timestamp.now(),
     });
 
+    const gpArea = { type: "gram_panchayat", code: "123460", name: "Kesnand" };
+    const applications = {
+      "app-gp": { requestedRole: "gram_panchayat_officer", scopeId: "Pune", requestedArea: gpArea, parentAreaCode: "4193" },
+      "app-gp-mulshi": {
+        requestedRole: "gram_panchayat_officer",
+        scopeId: "Pune",
+        requestedArea: { type: "gram_panchayat", code: "123470", name: "Paud" },
+        parentAreaCode: "4190",
+      },
+      "app-ward": {
+        requestedRole: "ward_officer",
+        scopeId: "Pune",
+        requestedArea: { type: "ward", code: "14", name: "Ward 14" },
+        parentAreaCode: "802001",
+      },
+      "app-taluka": {
+        requestedRole: "taluka_administrator",
+        scopeId: "Pune",
+        requestedArea: { type: "taluka", code: "4190", name: "Mulshi" },
+      },
+      "app-district": { requestedRole: "district_administrator", scopeId: "Pune" },
+    };
+    for (const [id, data] of Object.entries(applications)) {
+      await setDoc(doc(admin, "official_applications", id), {
+        uid: id,
+        displayName: "Applicant " + id,
+        status: "pending",
+        submittedAt: Timestamp.now(),
+        ...data,
+      });
+    }
+
     await setDoc(
       doc(admin, "tanker_operators", "op-verified"),
       seeded(
@@ -424,6 +456,149 @@ test("Approving an application writes the account and an audit entry", async () 
     createdAt: serverTimestamp(),
   });
   await assertSucceeds(batch.commit());
+});
+
+// Approves an application the way the app does: account, application,
+// audit entry and, for an area, the list of staffed areas.
+function approve(reviewer, id, { role, scope = "Pune", area = null, index = true } = {}) {
+  const s = db(reviewer);
+  const batch = writeBatch(s);
+  const auditRef = doc(collection(s, "audit_logs"));
+  batch.set(doc(s, "official_accounts", id), {
+    displayName: "Applicant " + id,
+    designation: null,
+    status: "active",
+    roles: [role],
+    scopeIds: [scope],
+    area,
+    createdAt: serverTimestamp(),
+    createdBy: reviewer,
+    applicationId: id,
+  });
+  batch.update(doc(s, "official_applications", id), {
+    status: "approved",
+    assignedRole: role,
+    assignedScopeIds: [scope],
+    reviewedAt: serverTimestamp(),
+    reviewedBy: reviewer,
+    reviewRemarks: "",
+    updatedBy: reviewer,
+    updatedAt: serverTimestamp(),
+    lastAuditId: auditRef.id,
+  });
+  batch.set(auditRef, {
+    entityType: "official_applications",
+    entityId: id,
+    action: "application_approved",
+    performedBy: reviewer,
+    scopeId: scope,
+    reason: null,
+    createdAt: serverTimestamp(),
+  });
+  if (index && area) {
+    batch.set(doc(s, "area_officials", `${area.type}_${area.code}`), {
+      uids: [id],
+      lastAddedUid: id,
+      updatedBy: reviewer,
+      updatedAt: serverTimestamp(),
+    });
+  }
+  return batch.commit();
+}
+
+const KESNAND = { type: "gram_panchayat", code: "123460", name: "Kesnand" };
+
+test("A taluka administrator approves Gram Panchayat officers of their taluka only", async () => {
+  await assertSucceeds(
+    getDocs(query(collection(db("haveli-taluka"), "official_applications"),
+      where("status", "==", "pending"), where("scopeId", "==", "Pune"),
+      where("requestedRole", "==", "gram_panchayat_officer"), where("parentAreaCode", "==", "4193")))
+  );
+  await assertFails(getDoc(doc(db("haveli-taluka"), "official_applications", "app-gp-mulshi")));
+  await assertFails(getDoc(doc(db("haveli-taluka"), "official_applications", "app-ward")));
+  await assertFails(
+    approve("haveli-taluka", "app-gp-mulshi", {
+      role: "gram_panchayat_officer",
+      area: { type: "gram_panchayat", code: "123470", name: "Paud" },
+    })
+  );
+  // Must give exactly the role and area asked for.
+  await assertFails(approve("haveli-taluka", "app-gp", { role: "taluka_administrator", area: KESNAND }));
+  await assertFails(
+    approve("haveli-taluka", "app-gp", {
+      role: "gram_panchayat_officer",
+      area: { type: "gram_panchayat", code: "999", name: "Other" },
+    })
+  );
+  await assertFails(approve("haveli-taluka", "app-gp", { role: "gram_panchayat_officer", area: KESNAND, scope: "Nashik" }));
+  await assertSucceeds(approve("haveli-taluka", "app-gp", { role: "gram_panchayat_officer", area: KESNAND }));
+  const indexed = await getDoc(doc(db(CITIZEN), "area_officials", "gram_panchayat_123460"));
+  assert.deepEqual(indexed.data().uids, ["app-gp"]);
+});
+
+test("A municipal administrator approves ward officers of their city", async () => {
+  await assertSucceeds(
+    approve("pune-city", "app-ward", { role: "ward_officer", area: { type: "ward", code: "14", name: "Ward 14" } })
+  );
+  await assertFails(
+    approve("pune-city", "app-gp", { role: "gram_panchayat_officer", area: KESNAND })
+  );
+});
+
+test("A district administrator approves local officials of their district; only the State approves district ones", async () => {
+  await assertSucceeds(getDoc(doc(db(PUNE_DISTRICT), "official_applications", "app-gp-mulshi")));
+  await assertSucceeds(
+    getDocs(query(collection(db(PUNE_DISTRICT), "official_applications"),
+      where("status", "==", "pending"), where("scopeId", "==", "Pune"),
+      where("requestedRole", "in", ["taluka_administrator", "municipal_administrator", "gram_panchayat_officer", "ward_officer"])))
+  );
+  await assertFails(
+    getDocs(query(collection(db(PUNE_DISTRICT), "official_applications"), where("status", "==", "pending"), where("scopeId", "==", "Pune")))
+  );
+  await assertFails(getDoc(doc(db(PUNE_DISTRICT), "official_applications", "app-district")));
+  await assertFails(getDoc(doc(db(NASHIK_DISTRICT), "official_applications", "app-taluka")));
+  await assertFails(approve(PUNE_DISTRICT, "app-district", { role: "district_administrator" }));
+  await assertFails(approve(NASHIK_DISTRICT, "app-taluka", { role: "taluka_administrator", area: { type: "taluka", code: "4190", name: "Mulshi" } }));
+  await assertSucceeds(
+    approve(PUNE_DISTRICT, "app-taluka", { role: "taluka_administrator", area: { type: "taluka", code: "4190", name: "Mulshi" } })
+  );
+  // Steps in for a taluka that has nobody to approve.
+  await assertSucceeds(
+    approve(PUNE_DISTRICT, "app-gp-mulshi", {
+      role: "gram_panchayat_officer",
+      area: { type: "gram_panchayat", code: "123470", name: "Paud" },
+    })
+  );
+  await assertSucceeds(approve(STATE_ADMIN, "app-district", { role: "district_administrator" }));
+});
+
+test("Gram Panchayat officers can't approve anyone, and the area list can't be padded", async () => {
+  await assertFails(approve("gp-wagholi", "app-gp", { role: "gram_panchayat_officer", area: KESNAND }));
+  // An approver can only add the official they are creating.
+  await assertFails(
+    setDoc(doc(db("haveli-taluka"), "area_officials", "gram_panchayat_123460"), {
+      uids: ["someone"],
+      lastAddedUid: "someone",
+      updatedBy: "haveli-taluka",
+      updatedAt: serverTimestamp(),
+    })
+  );
+});
+
+test("An application names a real district and a matching area", async () => {
+  const apply = (data) =>
+    setDoc(doc(db("new-applicant"), "official_applications", "new-applicant"), {
+      uid: "new-applicant",
+      displayName: "New",
+      status: "pending",
+      submittedAt: serverTimestamp(),
+      ...data,
+    });
+  await assertFails(apply({ requestedRole: "ward_officer", scopeId: "Pune", requestedArea: KESNAND }));
+  await assertFails(apply({ requestedRole: "gram_panchayat_officer", scopeId: "Atlantis", requestedArea: KESNAND }));
+  await assertSucceeds(
+    apply({ requestedRole: "gram_panchayat_officer", scopeId: "Pune", requestedArea: KESNAND, parentAreaCode: "4193" })
+  );
 });
 
 test("An audit entry cannot be written without the change it records", async () => {

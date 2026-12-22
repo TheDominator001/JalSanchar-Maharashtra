@@ -11,6 +11,7 @@ import '../../reports/presentation/reports_screen.dart';
 import '../../submissions/presentation/submissions_review_screen.dart';
 import '../../tankers/presentation/admin/tanker_management_screen.dart';
 import 'screens/audit_log_screen.dart';
+import '../data/services/application_approvals.dart';
 import 'screens/dam_management_screen.dart';
 import 'screens/official_accounts_screen.dart';
 import 'screens/measurement_entry_screen.dart';
@@ -90,13 +91,18 @@ class AdminDashboardScreen extends StatelessWidget {
           },
         ),
 
-      if (isStateAdministrator)
+      if (ApplicationApprovals.canApprove(account))
         _DashboardActionData(
           icon: Icons.assignment_ind_rounded,
           title: 'Official Applications',
-          subtitle: 'Review, approve and reject official registrations',
+          subtitle: isStateAdministrator
+              ? 'Review, approve and reject official registrations'
+              : 'Approve officials for the offices below yours',
           onTap: () {
-            _navigate(context, const OfficialApplicationReviewScreen());
+            _navigate(
+              context,
+              OfficialApplicationReviewScreen(account: account),
+            );
           },
         ),
 
@@ -259,7 +265,7 @@ class AdminDashboardScreen extends StatelessWidget {
 
             const SizedBox(height: 28),
 
-            if (isStateAdministrator) ...[
+            if (ApplicationApprovals.canApprove(account)) ...[
               _buildPendingApplicationsCard(context),
               const SizedBox(height: 24),
             ],
@@ -336,10 +342,9 @@ class AdminDashboardScreen extends StatelessWidget {
   // ------------------------------------------------------------
 
   Widget _buildPendingApplicationsCard(BuildContext context) {
-    final pendingApplications = FirebaseFirestore.instance
-        .collection('official_applications')
-        .where('status', isEqualTo: 'pending')
-        .snapshots();
+    final pendingApplications =
+        ApplicationApprovals.pending(account)?.snapshots() ??
+        const Stream<QuerySnapshot<Map<String, dynamic>>>.empty();
 
     return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: pendingApplications,
@@ -351,7 +356,10 @@ class AdminDashboardScreen extends StatelessWidget {
           color: Colors.blue.shade50,
           child: InkWell(
             onTap: () {
-              _navigate(context, const OfficialApplicationReviewScreen());
+              _navigate(
+                context,
+                OfficialApplicationReviewScreen(account: account),
+              );
             },
             child: Padding(
               padding: const EdgeInsets.all(18),

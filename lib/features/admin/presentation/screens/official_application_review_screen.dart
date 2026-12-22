@@ -4,16 +4,18 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/scope/district_scope.dart';
 import '../../data/models/official_account_model.dart';
+import '../../data/services/application_approvals.dart';
 
 class OfficialApplicationReviewScreen extends StatelessWidget {
-  const OfficialApplicationReviewScreen({super.key});
+  final OfficialAccountModel account;
+
+  const OfficialApplicationReviewScreen({super.key, required this.account});
 
   @override
   Widget build(BuildContext context) {
-    final applications = FirebaseFirestore.instance
-        .collection('official_applications')
-        .where('status', isEqualTo: 'pending')
-        .snapshots();
+    final applications =
+        ApplicationApprovals.pending(account)?.snapshots() ??
+        const Stream<QuerySnapshot<Map<String, dynamic>>>.empty();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Official Applications')),
@@ -91,7 +93,11 @@ class OfficialApplicationReviewScreen extends StatelessWidget {
                           data['department']?.toString() ??
                               'Department unavailable',
                         ),
-                        Text('District: ${data['district'] ?? 'Not provided'}'),
+                        Text(
+                          '${AdminRole.fromCode(data['requestedRole']?.toString() ?? '')?.label ?? 'Role not given'}'
+                          ' · ${data['district'] ?? 'District not given'}'
+                          '${(data['talukaOrMunicipalArea'] ?? '').toString().isEmpty ? '' : ', ${data['talukaOrMunicipalArea']}'}',
+                        ),
                         const SizedBox(height: 8),
                         const Text(
                           '● Pending Review',
@@ -111,6 +117,7 @@ class OfficialApplicationReviewScreen extends StatelessWidget {
                         builder: (_) => ApplicationReviewDetailScreen(
                           applicationId: document.id,
                           application: data,
+                          reviewer: account,
                         ),
                       ),
                     );
@@ -132,11 +139,13 @@ class OfficialApplicationReviewScreen extends StatelessWidget {
 class ApplicationReviewDetailScreen extends StatefulWidget {
   final String applicationId;
   final Map<String, dynamic> application;
+  final OfficialAccountModel reviewer;
 
   const ApplicationReviewDetailScreen({
     super.key,
     required this.applicationId,
     required this.application,
+    required this.reviewer,
   });
 
   @override
@@ -174,9 +183,25 @@ class _ApplicationReviewDetailScreenState
     _selectedRole = AdminRole.fromCode(requestedRole);
 
     _selectedDistrict = DistrictScope.fromName(
-      widget.application['district']?.toString() ?? '',
+      widget.application['scopeId']?.toString() ??
+          widget.application['district']?.toString() ??
+          '',
     );
   }
+
+  /// Only the State Administrator may change the role or district asked
+  /// for; other approvers approve or reject it as it is.
+  bool get _canEdit => widget.reviewer.isStateAdministrator;
+
+  late final OfficialArea? _requestedArea = OfficialArea.fromJson(
+    widget.application['requestedArea'],
+  );
+
+  /// The area asked for goes with the role asked for.
+  OfficialArea? get _assignedArea =>
+      _selectedRole?.code == widget.application['requestedRole']
+      ? _requestedArea
+      : null;
 
   @override
   void dispose() {
@@ -247,64 +272,69 @@ class _ApplicationReviewDetailScreenState
       final scopeId = _selectedDistrict!;
       final role = _selectedRole!;
 
-      await firestore.runTransaction((transaction) async {
-        final applicationSnapshot = await transaction.get(applicationRef);
+      final current = await applicationRef.get();
+      if (current.data()?['status'] != 'pending') {
+        throw Exception('This application has already been reviewed.');
+      }
+      final applicationData = current.data()!;
+      final area = _assignedArea;
+      final batch = firestore.batch();
 
-        final officialSnapshot = await transaction.get(officialRef);
+      batch.set(officialRef, {
+        'displayName': applicationData['displayName'] ?? 'Authorized official',
+        'designation': applicationData['designation'],
+        'status': 'active',
+        'roles': [role.code],
+        'scopeIds': [scopeId],
+        'area': area?.toJson(),
+        'createdAt': FieldValue.serverTimestamp(),
+        'createdBy': reviewer.uid,
+        'applicationId': widget.applicationId,
+      });
 
-        if (!applicationSnapshot.exists) {
-          throw Exception('Application does not exist.');
-        }
+      final auditRef = firestore.collection('audit_logs').doc();
 
-        final applicationData = applicationSnapshot.data()!;
+      batch.update(applicationRef, {
+        'status': 'approved',
+        'assignedRole': role.code,
+        'assignedScopeIds': [scopeId],
+        'reviewedAt': FieldValue.serverTimestamp(),
+        'reviewedBy': reviewer.uid,
+        'reviewRemarks': _remarksController.text.trim(),
+        'updatedBy': reviewer.uid,
+        'updatedAt': FieldValue.serverTimestamp(),
+        'lastAuditId': auditRef.id,
+      });
 
-        if (applicationData['status'] != 'pending') {
-          throw Exception('This application has already been reviewed.');
-        }
+      batch.set(auditRef, {
+        'entityType': 'official_applications',
+        'entityId': widget.applicationId,
+        'action': 'application_approved',
+        'performedBy': reviewer.uid,
+        'scopeId': scopeId,
+        'reason': null,
+        'details': {'role': role.code, 'area': ?area?.name},
+        'createdAt': FieldValue.serverTimestamp(),
+      });
 
-        if (officialSnapshot.exists) {
-          throw Exception(
-            'An official account already exists for this applicant.',
-          );
-        }
-
-        transaction.set(officialRef, {
-          'displayName':
-              applicationData['displayName'] ?? 'Authorized official',
-          'designation': applicationData['designation'],
-          'status': 'active',
-          'roles': [role.code],
-          'scopeIds': [scopeId],
-          'createdAt': FieldValue.serverTimestamp(),
-          'createdBy': reviewer.uid,
-          'applicationId': widget.applicationId,
-        });
-
-        final auditRef = firestore.collection('audit_logs').doc();
-
-        transaction.update(applicationRef, {
-          'status': 'approved',
-          'assignedRole': role.code,
-          'assignedScopeIds': [scopeId],
-          'reviewedAt': FieldValue.serverTimestamp(),
-          'reviewedBy': reviewer.uid,
-          'reviewRemarks': _remarksController.text.trim(),
+      // Complaints from this area now reach the new official first.
+      if (area != null) {
+        final indexRef = firestore
+            .collection('area_officials')
+            .doc(area.indexKey);
+        final index = await indexRef.get();
+        final uids = List<String>.from(
+          index.data()?['uids'] as List? ?? const [],
+        );
+        batch.set(indexRef, {
+          'uids': [...uids, widget.applicationId],
+          'lastAddedUid': widget.applicationId,
           'updatedBy': reviewer.uid,
           'updatedAt': FieldValue.serverTimestamp(),
-          'lastAuditId': auditRef.id,
         });
+      }
 
-        transaction.set(auditRef, {
-          'entityType': 'official_applications',
-          'entityId': widget.applicationId,
-          'action': 'application_approved',
-          'performedBy': reviewer.uid,
-          'scopeId': scopeId,
-          'reason': null,
-          'details': {'role': role.code},
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      });
+      await batch.commit();
 
       if (!mounted) return;
 
@@ -497,8 +527,9 @@ class _ApplicationReviewDetailScreenState
                   _detail('Scope Type', application['scopeType']),
                   _detail('District', application['district']),
                   _detail(
-                    'Taluka / Area',
-                    application['talukaOrMunicipalArea'],
+                    'Area',
+                    _requestedArea?.name ??
+                        application['talukaOrMunicipalArea'],
                   ),
                   _detail(
                     'Additional Information',
@@ -516,6 +547,17 @@ class _ApplicationReviewDetailScreenState
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
 
+          const SizedBox(height: 8),
+
+          Text(
+            _canEdit
+                ? 'If you change the role, set the area afterwards in '
+                      'Official Accounts.'
+                : 'You approve the role, district and area the applicant '
+                      'asked for. Only the State Administrator can change them.',
+            style: const TextStyle(color: Colors.grey),
+          ),
+
           const SizedBox(height: 16),
 
           DropdownButtonFormField<AdminRole>(
@@ -531,7 +573,7 @@ class _ApplicationReviewDetailScreenState
                 child: Text(_roleLabel(role)),
               );
             }).toList(),
-            onChanged: _processing
+            onChanged: _processing || !_canEdit
                 ? null
                 : (value) {
                     setState(() {
@@ -558,7 +600,7 @@ class _ApplicationReviewDetailScreenState
                   ),
                 )
                 .toList(),
-            onChanged: _processing
+            onChanged: _processing || !_canEdit
                 ? null
                 : (value) => setState(() => _selectedDistrict = value),
           ),
