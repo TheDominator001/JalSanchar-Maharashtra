@@ -9,7 +9,10 @@ import '../../../shared/services/selected_area_storage.dart';
 import '../../../shared/services/gps_location_service.dart';
 
 class MyAreaScreen extends StatefulWidget {
-  const MyAreaScreen({super.key});
+  /// Called after the area is saved.
+  final VoidCallback? onSaved;
+
+  const MyAreaScreen({super.key, this.onSaved});
 
   @override
   State<MyAreaScreen> createState() => _MyAreaScreenState();
@@ -1198,6 +1201,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
           backgroundColor: Colors.green,
         ),
       );
+      widget.onSaved?.call();
     } catch (error) {
       if (!mounted) return;
 
@@ -1258,6 +1262,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
           backgroundColor: Colors.green,
         ),
       );
+      widget.onSaved?.call();
     } catch (error) {
       if (!mounted) return;
 

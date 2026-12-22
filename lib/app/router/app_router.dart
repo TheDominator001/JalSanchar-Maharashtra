@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/welcome/presentation/welcome_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
-import '../../features/my_area/presentation/my_area_screen.dart';
+import '../../features/my_area/presentation/my_village_screen.dart';
 import '../../features/announcements/presentation/announcements_screen.dart';
 import '../../features/water_calendar/presentation/water_calendar_screen.dart';
 import '../../features/important_notices/presentation/important_notices_screen.dart';
@@ -50,7 +50,7 @@ final GoRouter appRouter = GoRouter(
           routes: [
             GoRoute(
               path: '/my-area',
-              builder: (context, state) => const MyAreaScreen(),
+              builder: (context, state) => const MyVillageScreen(),
             ),
           ],
         ),
