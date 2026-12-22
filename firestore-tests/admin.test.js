@@ -23,6 +23,7 @@ const {
   serverTimestamp,
   Timestamp,
   writeBatch,
+  deleteDoc,
 } = require("firebase/firestore");
 
 let env;
@@ -886,16 +887,15 @@ function profile(overrides = {}) {
   };
 }
 
-test("A citizen manages only their own profile", async () => {
-  await assertSucceeds(setDoc(doc(db(CITIZEN), "users", CITIZEN), profile()));
+test("No citizen profile can be written; an old one can be read and deleted by its owner", async () => {
+  await assertFails(setDoc(doc(db(CITIZEN), "users", CITIZEN), profile()));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), "users", CITIZEN), { displayName: "Old" });
+  });
   await assertSucceeds(getDoc(doc(db(CITIZEN), "users", CITIZEN)));
   await assertFails(getDoc(doc(db(OTHER_CITIZEN), "users", CITIZEN)));
-  await assertFails(
-    setDoc(doc(db(CITIZEN), "users", CITIZEN), profile({ district: "Atlantis" }))
-  );
-  await assertFails(
-    setDoc(doc(db(CITIZEN), "users", CITIZEN), profile({ phoneNumber: "+919999999999" }))
-  );
+  await assertFails(updateDoc(doc(db(CITIZEN), "users", CITIZEN), { displayName: "New" }));
+  await assertSucceeds(deleteDoc(doc(db(CITIZEN), "users", CITIZEN)));
 });
 
 test("A citizen requests deletion, and the State Administrator records the outcome", async () => {

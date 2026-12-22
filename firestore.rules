@@ -1322,35 +1322,6 @@ service cloud.firestore {
     // CITIZEN PROFILE, DATA REQUESTS AND INFORMATION DIRECTORY
     // ========================================================
 
-    function validCitizenProfile() {
-      let data = request.resource.data;
-
-      return data.keys().hasOnly([
-          'displayName',
-          'phoneNumber',
-          'areaType',
-          'district',
-          'taluka',
-          'village',
-          'urbanBody',
-          'ward',
-          'colony',
-          'updatedAt'
-        ])
-        && boundedText(data.displayName, 2, 120)
-        && (
-          data.get('phoneNumber', null) == null
-          || data.phoneNumber == request.auth.token.get('phone_number', '')
-        )
-        && (data.get('areaType', null) == null || data.areaType in ['rural', 'urban'])
-        && (data.get('district', null) == null || isDistrict(data.district))
-        && optionalText(data, 'taluka', 120)
-        && optionalText(data, 'village', 120)
-        && optionalText(data, 'urbanBody', 160)
-        && optionalText(data, 'ward', 160)
-        && optionalText(data, 'colony', 160)
-        && data.updatedAt == request.time;
-    }
 
     function validDataRequestCreate(userId) {
       let data = request.resource.data;
@@ -1444,9 +1415,9 @@ service cloud.firestore {
       allow read, delete: if signedIn()
         && request.auth.uid == userId;
 
-      allow create, update: if signedIn()
-        && request.auth.uid == userId
-        && validCitizenProfile();
+      // Citizens are not asked for a name or other personal details, so
+      // no profile is written. Old profiles can still be read and deleted.
+      allow create, update: if false;
     }
 
     // Requests to access, correct or delete personal data (module 32).

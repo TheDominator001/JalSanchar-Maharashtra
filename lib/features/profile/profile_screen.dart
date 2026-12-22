@@ -1,221 +1,246 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../core/scope/district_scope.dart';
+import '../../app/theme/app_theme.dart';
 import '../../shared/services/selected_area_storage.dart';
+import '../../shared/widgets/jal_ui.dart';
 import '../citizen/presentation/citizen_sign_in.dart';
+import '../privacy/privacy_screen.dart';
 import 'citizen_profile_repository.dart';
 
-/// Citizen profile and address management (module 29): name, verified
-/// mobile number and home address (District, Taluka, Village or urban
-/// body and ward, and Colony or locality).
+/// The citizen's account (module 29). Sign-in is by mobile number and OTP
+/// only. The app does not ask for a name or other personal details, and
+/// the selected area stays on this phone.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My Profile')),
+      appBar: AppBar(title: const Text('My Account')),
       body: CitizenAuthGate(
-        purpose: 'manage your profile',
-        builder: (context, user) => _ProfileForm(user: user),
+        purpose: 'use your account',
+        builder: (context, user) => AccountView(
+          phoneNumber: user.phoneNumber,
+          uid: user.uid,
+        ),
       ),
     );
   }
 }
 
-class _ProfileForm extends StatefulWidget {
-  final User user;
+class AccountView extends StatefulWidget {
+  final String? phoneNumber;
+  final String uid;
 
-  const _ProfileForm({required this.user});
+  /// Tests pass false to skip the Firestore lookup.
+  final bool checkStoredProfile;
+
+  const AccountView({
+    super.key,
+    required this.phoneNumber,
+    required this.uid,
+    this.checkStoredProfile = true,
+  });
 
   @override
-  State<_ProfileForm> createState() => _ProfileFormState();
+  State<AccountView> createState() => _AccountViewState();
 }
 
-class _ProfileFormState extends State<_ProfileForm> {
-  final _repository = CitizenProfileRepository();
-  final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _taluka = TextEditingController();
-  final _village = TextEditingController();
-  final _urbanBody = TextEditingController();
-  final _ward = TextEditingController();
-  final _colony = TextEditingController();
-  String? _district;
-  String _areaType = 'rural';
-  bool _loading = true;
-  bool _saving = false;
+class _AccountViewState extends State<AccountView> {
+  Map<String, String?> _area = {};
+  bool _hasOldProfile = false;
 
   @override
   void initState() {
     super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final profile = await _repository.load(widget.user.uid);
-    final saved = await SelectedAreaStorage.getSavedArea();
-    if (!mounted) return;
-    setState(() {
-      _name.text = profile?.displayName ?? widget.user.displayName ?? '';
-      _areaType =
-          profile?.areaType ?? (saved['type'] == 'Urban' ? 'urban' : 'rural');
-      _district =
-          profile?.district ?? DistrictScope.fromName(saved['districtName']);
-      _taluka.text = profile?.taluka ?? saved['talukaName'] ?? '';
-      _village.text = profile?.village ?? saved['villageName'] ?? '';
-      _urbanBody.text =
-          profile?.urbanBody ??
-          saved['urbanBodyName']?.split(' - ').first ??
-          '';
-      _ward.text = profile?.ward ?? saved['wardName'] ?? '';
-      _colony.text = profile?.colony ?? '';
-      _loading = false;
+    SelectedAreaStorage.getSavedArea().then((area) {
+      if (mounted) setState(() => _area = area);
     });
+    if (widget.checkStoredProfile) {
+      CitizenProfileRepository()
+          .hasStoredProfile(widget.uid)
+          .then((exists) {
+            if (mounted) setState(() => _hasOldProfile = exists);
+          })
+          .catchError((Object _) {});
+    }
   }
 
-  @override
-  void dispose() {
-    for (final c in [_name, _taluka, _village, _urbanBody, _ward, _colony]) {
-      c.dispose();
-    }
-    super.dispose();
+  String get _areaText {
+    final parts = _area['type'] == 'Urban'
+        ? [_area['wardName'], _area['urbanBodyName'], _area['districtName']]
+        : [_area['villageName'], _area['talukaName'], _area['districtName']];
+    final text = parts.whereType<String>().join(', ');
+    return text.isEmpty ? 'Not chosen yet' : text;
   }
 
-  String? _value(TextEditingController c) =>
-      c.text.trim().isEmpty ? null : c.text.trim();
+  Future<void> _deleteOldProfile() async {
+    await CitizenProfileRepository().delete(widget.uid);
+    if (!mounted) return;
+    setState(() => _hasOldProfile = false);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Your old saved profile was deleted.')),
+    );
+  }
 
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    setState(() => _saving = true);
-    final rural = _areaType == 'rural';
-    try {
-      await _repository.save(
-        widget.user.uid,
-        CitizenProfile(
-          displayName: _name.text.trim(),
-          phoneNumber: widget.user.phoneNumber,
-          areaType: _areaType,
-          district: _district,
-          taluka: rural ? _value(_taluka) : null,
-          village: rural ? _value(_village) : null,
-          urbanBody: rural ? null : _value(_urbanBody),
-          ward: rural ? null : _value(_ward),
-          colony: _value(_colony),
-        ),
-      );
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile saved.'),
-            backgroundColor: Colors.green,
-          ),
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not save your profile.')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
+  Future<void> _signOut() async {
+    await FirebaseAuth.instance.signOut();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
-    final rural = _areaType == 'rural';
-
-    return Form(
-      key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          TextFormField(
-            controller: _name,
-            decoration: const InputDecoration(
-              labelText: 'Full name',
-              border: OutlineInputBorder(),
-            ),
-            validator: (v) =>
-                (v == null || v.trim().length < 2) ? 'Enter your name.' : null,
+    final phone = widget.phoneNumber;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: AppTheme.headerGradient,
+            borderRadius: BorderRadius.circular(20),
           ),
-          const SizedBox(height: 12),
-          InputDecorator(
-            decoration: const InputDecoration(
-              labelText: 'Mobile number (verified at sign-in)',
-              border: OutlineInputBorder(),
-            ),
-            child: Text(widget.user.phoneNumber ?? 'Not linked'),
-          ),
-          const SizedBox(height: 16),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'rural', label: Text('Rural')),
-              ButtonSegment(value: 'urban', label: Text('Urban')),
+          child: Row(
+            children: [
+              const CircleAvatar(
+                radius: 28,
+                backgroundColor: Colors.white,
+                child: Icon(
+                  Icons.phone_iphone_rounded,
+                  color: AppTheme.primaryBlue,
+                  size: 30,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Signed in with mobile OTP',
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                    Text(
+                      phone ?? 'Signed in',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
-            selected: {_areaType},
-            onSelectionChanged: (v) => setState(() => _areaType = v.first),
           ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _district,
-            isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'District',
-              border: OutlineInputBorder(),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppTheme.lightBlue,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.verified_user_rounded, color: AppTheme.green),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Jal Sanchar does not ask for your name or other personal '
+                  'details. Your mobile number is used only to sign you in, '
+                  'and your area is saved only on this phone.',
+                  style: TextStyle(fontSize: 12.5, height: 1.4),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SectionTitle('My area', icon: Icons.location_on_rounded),
+        _tile(
+          icon: Icons.holiday_village_rounded,
+          color: AppTheme.teal,
+          title: _areaText,
+          subtitle: 'Used for water timing, notices and complaints',
+          action: 'Change',
+          onTap: () {
+            Navigator.of(context).pop();
+            context.go('/my-area');
+          },
+        ),
+        const SectionTitle('Privacy', icon: Icons.shield_outlined),
+        _tile(
+          icon: Icons.privacy_tip_rounded,
+          color: AppTheme.purple,
+          title: 'Privacy and my data',
+          subtitle: 'See what is stored and request a copy or deletion',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PrivacyScreen()),
+          ),
+        ),
+        if (_hasOldProfile)
+          _tile(
+            icon: Icons.delete_sweep_rounded,
+            color: AppTheme.red,
+            title: 'Delete my old saved profile',
+            subtitle:
+                'An earlier version saved your name and address. '
+                'You can delete it now.',
+            onTap: _deleteOldProfile,
+          ),
+        const SizedBox(height: 18),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppTheme.red,
+            side: const BorderSide(color: AppTheme.red),
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
             ),
-            items: DistrictScope.districts
-                .map((d) => DropdownMenuItem(value: d, child: Text(d)))
-                .toList(),
-            onChanged: (v) => setState(() => _district = v),
           ),
-          const SizedBox(height: 12),
-          if (rural) ...[
-            _field(_taluka, 'Taluka'),
-            _field(_village, 'Village'),
-          ] else ...[
-            _field(
-              _urbanBody,
-              'Municipal Corporation, Council or Nagar Panchayat',
-            ),
-            _field(_ward, 'Ward'),
-          ],
-          _field(_colony, 'Colony or locality'),
-          const Text(
-            'Tip: use My Area to pick your district, taluka, village or ward '
-            'from the official lists; they are filled in here automatically.',
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: _saving ? null : _save,
-            child: const Text('Save profile'),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => FirebaseAuth.instance.signOut(),
-            icon: const Icon(Icons.logout),
-            label: const Text('Sign out'),
-          ),
-        ],
-      ),
+          onPressed: _signOut,
+          icon: const Icon(Icons.logout_rounded),
+          label: const Text('Sign out'),
+        ),
+      ],
     );
   }
 
-  Widget _field(TextEditingController c, String label) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: c,
-        maxLength: 160,
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-          counterText: '',
+  Widget _tile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+    String? action,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: ListTile(
+        onTap: onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        leading: CircleAvatar(
+          backgroundColor: color.withValues(alpha: 0.12),
+          child: Icon(icon, color: color),
         ),
+        title: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        ),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+        trailing: action == null
+            ? const Icon(Icons.chevron_right_rounded)
+            : Text(
+                action,
+                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+              ),
       ),
     );
   }

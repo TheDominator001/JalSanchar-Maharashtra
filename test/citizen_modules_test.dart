@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jal_sanchar/core/settings/app_settings.dart';
 import 'package:jal_sanchar/features/info_directory/data/info_entry.dart';
-import 'package:jal_sanchar/features/profile/citizen_profile_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -16,17 +15,6 @@ void main() {
     AppSettings.themeMode.value = ThemeMode.light;
     await AppSettings.load();
     expect(AppSettings.themeMode.value, ThemeMode.dark);
-  });
-
-  test('profile address line skips empty parts', () {
-    final profile = CitizenProfile.fromJson({
-      'displayName': 'A Citizen',
-      'village': 'Wagholi',
-      'taluka': 'Haveli',
-      'colony': ' ',
-    });
-    expect(profile.addressLine, 'Wagholi, Haveli');
-    expect(profile.toJson()['colony'], isNull);
   });
 
   test('information entries default to state-wide drafts', () {

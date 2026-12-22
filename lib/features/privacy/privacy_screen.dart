@@ -275,7 +275,7 @@ class _MyDataState extends State<_MyData> {
         const SizedBox(height: 12),
         ListTile(
           leading: const Icon(Icons.edit_outlined),
-          title: const Text('View or correct my profile'),
+          title: const Text('My account'),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
           ),
@@ -297,7 +297,7 @@ class _MyDataState extends State<_MyData> {
         ),
         ListTile(
           leading: const Icon(Icons.person_remove_outlined),
-          title: const Text('Delete my profile now'),
+          title: const Text('Delete any saved profile now'),
           onTap: _deleteProfile,
         ),
       ],

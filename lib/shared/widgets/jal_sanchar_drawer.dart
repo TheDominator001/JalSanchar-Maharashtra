@@ -68,7 +68,7 @@ class JalSancharDrawer extends StatelessWidget {
                 children: [
                   _DrawerItem(
                     icon: Icons.person_outline,
-                    title: 'Edit Profile',
+                    title: 'My Account',
                     onTap: () => _push(context, const ProfileScreen()),
                   ),
                   _DrawerItem(
