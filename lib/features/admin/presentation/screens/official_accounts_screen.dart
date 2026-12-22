@@ -5,6 +5,7 @@ import '../../../../core/services/maharashtra_location_service.dart';
 
 import '../../../../core/scope/district_scope.dart';
 import '../../data/models/official_account_model.dart';
+import '../../data/services/area_officials_index.dart';
 import '../../data/services/audited_write_service.dart';
 import '../widgets/admin_dialogs.dart';
 import '../widgets/admin_feedback_state.dart';
@@ -110,6 +111,9 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
   Future<void> _run(Future<void> Function() action, String success) async {
     try {
       await action();
+      // New complaints start at the lowest office with an official, so the
+      // list of staffed areas must follow every change.
+      await AreaOfficialsIndex().rebuild(_writer.currentUid);
       if (mounted) AdminDialogs.showMessage(context, success, success: true);
     } catch (error) {
       if (mounted) {
@@ -121,7 +125,17 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Official Accounts')),
+      appBar: AppBar(
+        title: const Text('Official Accounts'),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh which areas have an official',
+            icon: const Icon(Icons.sync),
+            onPressed: () =>
+                _run(() async {}, 'Complaint routing updated for all areas.'),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(
@@ -313,6 +327,12 @@ class _ReassignDialogState extends State<_ReassignDialog> {
   List<MaharashtraLocation> _areaOptions = [];
   bool _loadingAreas = false;
 
+  /// For Gram Panchayat and ward officers: the taluka or city whose
+  /// Gram Panchayats or wards are listed.
+  List<MaharashtraLocation> _parentOptions = [];
+  String? _parentCode;
+  String? _lgdDistrictCode;
+
   final _roles = AdminRole.values
       .where((r) => !OfficialAccountModel.reservedRoles.contains(r))
       .toList();
@@ -320,8 +340,16 @@ class _ReassignDialogState extends State<_ReassignDialog> {
   String? get _areaType => switch (_role) {
     AdminRole.talukaAdministrator => OfficialArea.taluka,
     AdminRole.municipalAdministrator => OfficialArea.urbanBody,
+    AdminRole.gramPanchayatOfficer => OfficialArea.gramPanchayat,
+    AdminRole.wardOfficer => OfficialArea.ward,
     _ => null,
   };
+
+  bool get _needsParent =>
+      _areaType == OfficialArea.gramPanchayat || _areaType == OfficialArea.ward;
+
+  /// Gram Panchayat and ward officers must have their area.
+  bool get _areaRequired => _needsParent;
 
   @override
   void initState() {
@@ -329,13 +357,18 @@ class _ReassignDialogState extends State<_ReassignDialog> {
     _loadAreas(keepSelection: true);
   }
 
-  /// Talukas or cities of the chosen district, from the bundled LGD data.
+  /// Talukas, cities, Gram Panchayats or wards of the chosen district,
+  /// from the bundled LGD data.
   Future<void> _loadAreas({bool keepSelection = false}) async {
     final type = _areaType;
     final district = _district;
     if (!keepSelection || _area?.type != type) _area = null;
+    if (!keepSelection) _parentCode = null;
     if (type == null || district == null) {
-      setState(() => _areaOptions = []);
+      setState(() {
+        _areaOptions = [];
+        _parentOptions = [];
+      });
       return;
     }
     setState(() => _loadingAreas = true);
@@ -344,15 +377,34 @@ class _ReassignDialogState extends State<_ReassignDialog> {
     for (final d in districts) {
       if (DistrictScope.fromName(d.nameEnglish) == district) lgd = d;
     }
-    final options = lgd == null
-        ? <MaharashtraLocation>[]
-        : type == OfficialArea.taluka
-        ? await MaharashtraLocationService.getTalukas(lgd.code)
-        : await MaharashtraLocationService.getUrbanLocalBodies(
+    _lgdDistrictCode = lgd?.code;
+    var options = <MaharashtraLocation>[];
+    var parents = <MaharashtraLocation>[];
+    if (lgd != null) {
+      switch (type) {
+        case OfficialArea.taluka:
+          options = await MaharashtraLocationService.getTalukas(lgd.code);
+        case OfficialArea.urbanBody:
+          options = await MaharashtraLocationService.getUrbanLocalBodies(
             districtCode: lgd.code,
           );
+        case OfficialArea.gramPanchayat:
+          parents = await MaharashtraLocationService.getTalukas(lgd.code);
+        case OfficialArea.ward:
+          parents = await MaharashtraLocationService.getUrbanLocalBodies(
+            districtCode: lgd.code,
+          );
+      }
+    }
+    if (_needsParent && _parentCode == null && _area != null) {
+      _parentCode = await _findParent(type, parents);
+    }
+    if (_needsParent && _parentCode != null) {
+      options = await _childrenOf(type, _parentCode!);
+    }
     if (!mounted) return;
     setState(() {
+      _parentOptions = parents;
       _areaOptions = options;
       _loadingAreas = false;
       if (_area != null && !options.any((o) => o.code == _area!.code)) {
@@ -360,6 +412,57 @@ class _ReassignDialogState extends State<_ReassignDialog> {
       }
     });
   }
+
+  Future<List<MaharashtraLocation>> _childrenOf(
+    String type,
+    String parentCode,
+  ) async {
+    if (type == OfficialArea.ward) {
+      return MaharashtraLocationService.getWards(parentCode);
+    }
+    final district = _lgdDistrictCode;
+    if (district == null) return [];
+    return MaharashtraLocationService.getGramPanchayatsOfTaluka(
+      districtCode: district,
+      talukaCode: parentCode,
+    );
+  }
+
+  /// The taluka or city of the official's current Gram Panchayat or ward.
+  Future<String?> _findParent(
+    String type,
+    List<MaharashtraLocation> parents,
+  ) async {
+    for (final p in parents) {
+      final children = await _childrenOf(type, p.code);
+      if (children.any((c) => c.code == _area!.code)) return p.code;
+    }
+    return null;
+  }
+
+  Future<void> _pickParent(String? code) async {
+    setState(() {
+      _parentCode = code;
+      _area = null;
+      _loadingAreas = true;
+    });
+    final type = _areaType;
+    final options = code == null || type == null
+        ? <MaharashtraLocation>[]
+        : await _childrenOf(type, code);
+    if (!mounted) return;
+    setState(() {
+      _areaOptions = options;
+      _loadingAreas = false;
+    });
+  }
+
+  String _areaLabel(String type) => switch (type) {
+    OfficialArea.taluka => 'Taluka',
+    OfficialArea.urbanBody => 'City (urban local body)',
+    OfficialArea.gramPanchayat => 'Gram Panchayat',
+    _ => 'Ward',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -397,6 +500,30 @@ class _ReassignDialogState extends State<_ReassignDialog> {
             ),
             if (type != null) ...[
               const SizedBox(height: 12),
+              if (_needsParent) ...[
+                DropdownButtonFormField<String?>(
+                  key: ValueKey('parent-$type-$_district-$_parentCode'),
+                  initialValue: _parentCode,
+                  isExpanded: true,
+                  decoration: InputDecoration(
+                    labelText: type == OfficialArea.ward
+                        ? 'City (urban local body)'
+                        : 'Taluka',
+                  ),
+                  items: [
+                    for (final p in _parentOptions)
+                      DropdownMenuItem<String?>(
+                        value: p.code,
+                        child: Text(
+                          p.nameEnglish,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: _loadingAreas ? null : _pickParent,
+                ),
+                const SizedBox(height: 12),
+              ],
               if (_loadingAreas)
                 const LinearProgressIndicator()
               else
@@ -405,17 +532,17 @@ class _ReassignDialogState extends State<_ReassignDialog> {
                   initialValue: _area?.code,
                   isExpanded: true,
                   decoration: InputDecoration(
-                    labelText: type == OfficialArea.taluka
-                        ? 'Taluka'
-                        : 'City (urban local body)',
-                    helperText:
-                        'Complaints from this area go to this official.',
+                    labelText: _areaLabel(type),
+                    helperText: _needsParent
+                        ? 'Complaints from here come to this official first.'
+                        : 'Complaints from this area go to this official.',
                   ),
                   items: [
-                    const DropdownMenuItem<String?>(
-                      value: null,
-                      child: Text('Whole district'),
-                    ),
+                    if (!_areaRequired)
+                      const DropdownMenuItem<String?>(
+                        value: null,
+                        child: Text('Whole district'),
+                      ),
                     for (final o in _areaOptions)
                       DropdownMenuItem<String?>(
                         value: o.code,
@@ -446,7 +573,11 @@ class _ReassignDialogState extends State<_ReassignDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: _role == null || _district == null || _loadingAreas
+          onPressed:
+              _role == null ||
+                  _district == null ||
+                  _loadingAreas ||
+                  (_areaRequired && _area == null)
               ? null
               : () =>
                     Navigator.of(context)

@@ -66,8 +66,7 @@ class MaharashtraLocationService {
     String districtCode,
   ) async {
     try {
-      return await _load('villages/$districtCode.json')
-          as Map<String, dynamic>;
+      return await _load('villages/$districtCode.json') as Map<String, dynamic>;
     } catch (_) {
       // Fully urban districts (Mumbai City) have no villages.
       _cache.remove('villages/$districtCode.json');
@@ -116,6 +115,33 @@ class MaharashtraLocationService {
     return [];
   }
 
+  // All Gram Panchayats of a taluka, from LGD's village to Gram Panchayat
+  // mapping, sorted by name.
+  static Future<List<MaharashtraLocation>> getGramPanchayatsOfTaluka({
+    required String districtCode,
+    required String talukaCode,
+  }) async {
+    final data = await _districtVillages(districtCode);
+    if (data == null) return [];
+    final villages = data['villages'] as Map<String, dynamic>;
+    final gramPanchayats = data['gramPanchayats'] as Map<String, dynamic>;
+    final rows = villages[talukaCode] as List<dynamic>? ?? const [];
+    final found = <String, MaharashtraLocation>{};
+    for (final row in rows) {
+      final village = row as List<dynamic>;
+      final gpCode = village.length > 3 ? village[3].toString() : '';
+      final gp = gramPanchayats[gpCode] as List<dynamic>?;
+      if (gpCode.isEmpty || gp == null) continue;
+      found[gpCode] ??= MaharashtraLocation(
+        code: gpCode,
+        nameEnglish: gp[0].toString(),
+        nameLocal: gp[1].toString(),
+      );
+    }
+    return found.values.toList()
+      ..sort((a, b) => a.nameEnglish.compareTo(b.nameEnglish));
+  }
+
   // URBAN LOCAL BODIES
   //
   // LGD's urban local body list does not name the district, so all of
@@ -154,7 +180,9 @@ class MaharashtraLocationService {
   }
 
   // WARDS of an urban local body.
-  static Future<List<MaharashtraLocation>> getWards(String urbanBodyCode) async {
+  static Future<List<MaharashtraLocation>> getWards(
+    String urbanBodyCode,
+  ) async {
     final data = await _load('wards.json') as Map<String, dynamic>;
     final rows = data[urbanBodyCode] as List<dynamic>? ?? const [];
     return rows.map((row) {
@@ -169,10 +197,9 @@ class MaharashtraLocationService {
         nameLocal: '',
       );
     }).toList()..sort(
-      (a, b) =>
-          (int.tryParse(a.nameEnglish.split(' ')[1]) ?? 0).compareTo(
-            int.tryParse(b.nameEnglish.split(' ')[1]) ?? 0,
-          ),
+      (a, b) => (int.tryParse(a.nameEnglish.split(' ')[1]) ?? 0).compareTo(
+        int.tryParse(b.nameEnglish.split(' ')[1]) ?? 0,
+      ),
     );
   }
 }

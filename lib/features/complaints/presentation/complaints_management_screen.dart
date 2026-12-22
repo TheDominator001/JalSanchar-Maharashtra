@@ -28,6 +28,7 @@ class _ComplaintsManagementScreenState
 
   late final String? _ownDistrict = widget.account.workingDistrict;
   late final OfficialArea? _area = widget.account.complaintArea;
+  late final int? _level = ComplaintLevels.forOfficial(widget.account);
   String? _districtFilter;
   ComplaintStatus? _statusFilter;
   bool _attentionOnly = false;
@@ -117,7 +118,7 @@ class _ComplaintsManagementScreenState
                     child: Text(
                       _area == null
                           ? 'District: $_ownDistrict'
-                          : '${_area.isTaluka ? 'Taluka' : 'City'}: '
+                          : '${_areaKind(_area)}: '
                                 '${_area.name}, $_ownDistrict',
                     ),
                   ),
@@ -149,6 +150,11 @@ class _ComplaintsManagementScreenState
               ],
             ),
           ),
+          if (_level != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: _LevelNote(level: _level),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Align(
@@ -157,11 +163,11 @@ class _ComplaintsManagementScreenState
                 avatar: const Icon(Icons.priority_high_rounded, size: 18),
                 label: Text(
                   widget.account.isStateAdministrator
-                      ? 'Needs attention: open over '
-                            '${Complaint.overdueDays} days, not opened in '
+                      ? 'Needs attention: open ${Complaint.overdueDays} '
+                            'days or more, not opened in '
                             '${Complaint.unopenedDays} days, or no official'
-                      : 'Needs attention: open over '
-                            '${Complaint.overdueDays} days or not opened in '
+                      : 'Needs attention: open ${Complaint.overdueDays} '
+                            'days or more, or not opened in '
                             '${Complaint.unopenedDays} days',
                   style: const TextStyle(fontSize: 12),
                 ),
@@ -239,7 +245,31 @@ class _ComplaintsManagementScreenState
     );
   }
 
+  static String _areaKind(OfficialArea area) => switch (area.type) {
+    OfficialArea.taluka => 'Taluka',
+    OfficialArea.urbanBody => 'City',
+    OfficialArea.gramPanchayat => 'Gram Panchayat',
+    _ => 'Ward',
+  };
+
   Widget _card(Complaint complaint, DateTime now, {bool noOfficial = false}) {
+    final level = _level;
+    final reached = complaint.currentLevel(now);
+    final next = reached + 1;
+    final nextAt = complaint.status.isOpen && next <= ComplaintLevels.state
+        ? complaint.reachesLevelAt(next)
+        : null;
+    final route = complaint.firstLevel == null
+        ? null
+        : [
+            if (level != null && complaint.escalatedTo(level))
+              'Came up from ${complaint.levelName(complaint.firstLevel!)}',
+            if (complaint.status.isOpen)
+              'Now with ${complaint.levelName(reached)}',
+            if (nextAt != null)
+              'Goes to ${complaint.levelName(next)} on '
+                  '${DateFormat('d MMM').format(nextAt)}',
+          ].join(' · ');
     final flags = [
       if (noOfficial) 'No official assigned for this area',
       if (complaint.isOverdue(now))
@@ -279,6 +309,29 @@ class _ComplaintsManagementScreenState
                 ],
               ),
               Text('${complaint.locationText}, ${complaint.scopeId}'),
+              if (route != null && route.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.trending_up_rounded,
+                        size: 16,
+                        color: Colors.indigo,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          route,
+                          style: const TextStyle(
+                            color: Colors.indigo,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               for (final flag in flags)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -317,7 +370,7 @@ class _ComplaintsManagementScreenState
               if (complaint.attachments.isNotEmpty) ...[
                 const SizedBox(height: 8),
                 ComplaintAttachments(
-                  attachments: complaint.attachments,
+                  complaint: complaint,
                   repository: ComplaintRepository(),
                 ),
               ],
@@ -410,6 +463,50 @@ class _UpdateDialogState extends State<_UpdateDialog> {
         ),
         FilledButton(onPressed: _submit, child: const Text('Save')),
       ],
+    );
+  }
+}
+
+/// Tells the official when complaints reach them.
+class _LevelNote extends StatelessWidget {
+  final int level;
+
+  const _LevelNote({required this.level});
+
+  @override
+  Widget build(BuildContext context) {
+    final days = ComplaintLevels.stepDays;
+    final text = switch (level) {
+      ComplaintLevels.local =>
+        'Complaints from your area come to you first. If one is not '
+            'solved in $days days it also goes to the taluka or city office.',
+      ComplaintLevels.talukaOrCity =>
+        'You get complaints from your area $days days after they reach the '
+            'Gram Panchayat or ward office, or at once if that office has '
+            'no official.',
+      ComplaintLevels.district =>
+        'You get complaints that are not solved at the lower offices, '
+            '$days days after each step, or at once where those offices '
+            'have no official.',
+      _ =>
+        'You get complaints that are still open after the district '
+            'office has had them for $days days.',
+    };
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.indigo.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline, size: 18, color: Colors.indigo),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 12))),
+        ],
+      ),
     );
   }
 }

@@ -4,6 +4,8 @@ enum AdminRole {
   districtAdministrator('district_administrator', 'District Administrator'),
   municipalAdministrator('municipal_administrator', 'Municipal Administrator'),
   talukaAdministrator('taluka_administrator', 'Taluka Administrator'),
+  gramPanchayatOfficer('gram_panchayat_officer', 'Gram Panchayat Officer'),
+  wardOfficer('ward_officer', 'Ward Officer'),
   damAuthority('dam_authority', 'Dam Authority'),
   dataEntryOfficer('data_entry_officer', 'Data Entry Officer'),
   approvingOfficer('approving_officer', 'Approving Officer');
@@ -62,14 +64,20 @@ class OfficialArea {
 
   static const String taluka = 'taluka';
   static const String urbanBody = 'urban_body';
+  static const String gramPanchayat = 'gram_panchayat';
+  static const String ward = 'ward';
+  static const List<String> types = [taluka, urbanBody, gramPanchayat, ward];
 
   bool get isTaluka => type == taluka;
+
+  /// Document id in `area_officials`, e.g. `gram_panchayat_123456`.
+  String get indexKey => '${type}_$code';
 
   static OfficialArea? fromJson(Object? json) {
     if (json is! Map) return null;
     final type = json['type']?.toString();
     final code = json['code']?.toString();
-    if ((type != taluka && type != urbanBody) || code == null) return null;
+    if (!types.contains(type) || code == null) return null;
     return OfficialArea(
       type: type!,
       code: code,
@@ -224,7 +232,14 @@ class OfficialAccountModel {
             roles.contains(AdminRole.dataEntryOfficer) ||
             roles.contains(AdminRole.approvingOfficer),
 
-      AdminSection.complaints || AdminSection.tankers || AdminSection.reports =>
+      AdminSection.complaints =>
+        roles.contains(AdminRole.districtAdministrator) ||
+            roles.contains(AdminRole.municipalAdministrator) ||
+            roles.contains(AdminRole.talukaAdministrator) ||
+            roles.contains(AdminRole.gramPanchayatOfficer) ||
+            roles.contains(AdminRole.wardOfficer),
+
+      AdminSection.tankers || AdminSection.reports =>
         roles.contains(AdminRole.districtAdministrator) ||
             roles.contains(AdminRole.municipalAdministrator) ||
             roles.contains(AdminRole.talukaAdministrator),

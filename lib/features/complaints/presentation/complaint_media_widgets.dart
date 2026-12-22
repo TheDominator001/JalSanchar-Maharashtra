@@ -11,13 +11,11 @@ import '../data/complaint_repository.dart';
 
 IconData mediaIcon(MediaKind kind) => switch (kind) {
   MediaKind.photo => Icons.photo_camera_rounded,
-  MediaKind.video => Icons.videocam_rounded,
   MediaKind.audio => Icons.mic_rounded,
 };
 
 Color mediaColor(MediaKind kind) => switch (kind) {
   MediaKind.photo => AppTheme.primaryBlue,
-  MediaKind.video => AppTheme.purple,
   MediaKind.audio => AppTheme.orange,
 };
 
@@ -42,7 +40,7 @@ class VoiceRecorder extends StatefulWidget {
   const VoiceRecorder({
     super.key,
     required this.onRecorded,
-    this.maxLength = const Duration(minutes: 3),
+    this.maxLength = const Duration(minutes: 2),
   });
 
   @override
@@ -79,8 +77,10 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     await _recorder.start(
       const RecordConfig(
         encoder: AudioEncoder.aacLc,
-        bitRate: 64000,
-        sampleRate: 22050,
+        // About 240 KB a minute, so two minutes fit the free storage
+        // limit for one file.
+        bitRate: 32000,
+        sampleRate: 16000,
         numChannels: 1,
       ),
       path: path,
@@ -233,7 +233,7 @@ class PendingMediaTile extends StatelessWidget {
   }
 }
 
-/// Plays a video or voice recording in a dialog.
+/// Plays a voice recording in a dialog.
 Future<void> showMediaPlayer(BuildContext context, File file, MediaKind kind) {
   return showDialog<void>(
     context: context,
@@ -296,22 +296,16 @@ class _PlayerState extends State<_Player> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (widget.kind == MediaKind.video && value.isInitialized)
-          AspectRatio(
-            aspectRatio: value.aspectRatio,
-            child: VideoPlayer(_controller),
-          )
-        else
-          Container(
-            height: 120,
-            color: AppTheme.lightBlue,
-            alignment: Alignment.center,
-            child: Icon(
-              mediaIcon(widget.kind),
-              size: 54,
-              color: mediaColor(widget.kind),
-            ),
+        Container(
+          height: 120,
+          color: AppTheme.lightBlue,
+          alignment: Alignment.center,
+          child: Icon(
+            mediaIcon(widget.kind),
+            size: 54,
+            color: mediaColor(widget.kind),
           ),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(8, 4, 16, 8),
           child: Row(
@@ -352,22 +346,24 @@ class _PlayerState extends State<_Player> {
 }
 
 /// Lists a filed complaint's attachments. Each one is downloaded only
-/// when opened; storage.rules decide who may open it.
+/// when opened; the Firestore rules decide who may open it.
 class ComplaintAttachments extends StatelessWidget {
-  final List<ComplaintMedia> attachments;
+  final Complaint complaint;
   final ComplaintRepository repository;
 
   const ComplaintAttachments({
     super.key,
-    required this.attachments,
+    required this.complaint,
     required this.repository,
   });
+
+  List<ComplaintMedia> get attachments => complaint.attachments;
 
   Future<void> _open(BuildContext context, ComplaintMedia media) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final dir = await getTemporaryDirectory();
-      final file = await repository.downloadAttachment(media, dir);
+      final file = await repository.downloadAttachment(complaint, media, dir);
       if (!context.mounted) return;
       if (media.kind == MediaKind.photo) {
         await showDialog<void>(

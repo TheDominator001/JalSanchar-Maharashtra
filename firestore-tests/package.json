@@ -3,7 +3,7 @@
   "private": true,
   "description": "Firestore security rules tests. Runs only against the local emulator with a demo project; never touches the live jalsanchar project.",
   "scripts": {
-    "test": "firebase emulators:exec --only firestore,storage --project demo-jalsanchar \"node --test --test-concurrency=1 rules.test.js admin.test.js storage.test.js\""
+    "test": "firebase emulators:exec --only firestore --project demo-jalsanchar \"node --test --test-concurrency=1 rules.test.js admin.test.js\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",

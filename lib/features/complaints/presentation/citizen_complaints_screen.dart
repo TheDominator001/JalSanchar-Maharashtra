@@ -37,7 +37,7 @@ Color statusColor(ComplaintStatus s) => switch (s) {
 };
 
 /// Citizens register water complaints by filling a form or by recording
-/// their voice, add photos and videos, and track official responses
+/// their voice, add photos, and track official responses
 /// (module 18). They are not asked for their name or mobile number.
 class CitizenComplaintsScreen extends StatelessWidget {
   const CitizenComplaintsScreen({super.key});
@@ -212,23 +212,19 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
       return;
     }
     try {
-      final XFile? picked = kind == MediaKind.photo
-          ? await _picker.pickImage(
-              source: source,
-              imageQuality: 70,
-              maxWidth: 1920,
-            )
-          : await _picker.pickVideo(
-              source: source,
-              maxDuration: const Duration(seconds: 60),
-            );
+      final XFile? picked = await _picker.pickImage(
+        source: source,
+        imageQuality: 60,
+        maxWidth: 1280,
+        maxHeight: 1280,
+      );
       if (picked == null) return;
       final file = File(picked.path);
       final size = await file.length();
-      if (size > kind.maxBytes) {
+      if (size > MediaKind.maxBytes) {
         _snack(
           '${kind.label} is too large. The limit is '
-          '${formatBytes(kind.maxBytes)}.',
+          '${formatBytes(MediaKind.maxBytes)}.',
         );
         return;
       }
@@ -259,9 +255,21 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
 
     setState(() {
       _saving = true;
-      _progress = null;
+      _progress = _media.isEmpty ? null : 'Sending your files...';
     });
     try {
+      // The Gram Panchayat that covers the village, so the complaint
+      // reaches its officer first.
+      String? gramPanchayat;
+      final district = _district;
+      if (!_urban && district != null && _taluka != null && _village != null) {
+        final gps = await MaharashtraLocationService.getGramPanchayats(
+          districtCode: district.code,
+          talukaCode: _taluka!.code,
+          villageCode: _village!.code,
+        );
+        if (gps.isNotEmpty) gramPanchayat = gps.first.code;
+      }
       final reference = await _repository.submit(
         uid: widget.uid,
         scopeId: scopeId,
@@ -272,14 +280,10 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
         areaType: _urban ? 'urban' : 'rural',
         talukaCode: _urban ? null : _taluka?.code,
         villageCode: _urban ? null : _village?.code,
+        gramPanchayatCode: gramPanchayat,
         urbanBodyCode: _urban ? _urbanBody?.code : null,
         wardCode: _urban ? _ward?.code : null,
         media: List.of(_media),
-        onProgress: (done, total) {
-          if (mounted && total > 0) {
-            setState(() => _progress = 'Uploading $done of $total files...');
-          }
-        },
       );
       if (!mounted) return;
       await _showSuccess(reference);
@@ -293,8 +297,8 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
       _snack(
         _media.isEmpty
             ? 'Could not submit the complaint. Please try again.'
-            : 'Could not upload the files. Check your internet and try '
-                  'again.',
+            : 'Could not send the complaint with its files. Check your '
+                  'internet and try again.',
       );
     } finally {
       if (mounted) {
@@ -547,7 +551,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
             color: _step >= 1 ? AppTheme.teal : const Color(0xFFDCE3EC),
           ),
         ),
-        Expanded(child: dot(1, Icons.photo_camera_rounded, 'Photo & Video')),
+        Expanded(child: dot(1, Icons.photo_camera_rounded, 'Photo & Voice')),
       ],
     );
   }
@@ -799,7 +803,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
             FilledButton.icon(
               onPressed: _next,
               icon: const Icon(Icons.arrow_forward_rounded),
-              label: const Text('Next: Photo & Video'),
+              label: const Text('Next: Photo & Voice'),
             ),
           ],
         ),
@@ -846,7 +850,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
         children: [
           _cardTitle(
             Icons.photo_camera_rounded,
-            'Photo, video and voice',
+            'Photo and voice',
             'Optional. Up to ${ComplaintRepository.maxAttachments} files. '
                 'Only you and the officials handling your complaint can '
                 'see them.',
@@ -865,20 +869,6 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                 'Photo from\ngallery',
                 AppTheme.teal,
                 () => _addMedia(MediaKind.photo, ImageSource.gallery),
-              ),
-              const SizedBox(width: 8),
-              pick(
-                Icons.videocam_rounded,
-                'Record\nvideo',
-                AppTheme.purple,
-                () => _addMedia(MediaKind.video, ImageSource.camera),
-              ),
-              const SizedBox(width: 8),
-              pick(
-                Icons.video_library_rounded,
-                'Video from\ngallery',
-                AppTheme.pink,
-                () => _addMedia(MediaKind.video, ImageSource.gallery),
               ),
             ],
           ),
@@ -1089,10 +1079,7 @@ class MyComplaintsScreen extends StatelessWidget {
                         ),
                       if (c.attachments.isNotEmpty) ...[
                         const SizedBox(height: 8),
-                        ComplaintAttachments(
-                          attachments: c.attachments,
-                          repository: repo,
-                        ),
+                        ComplaintAttachments(complaint: c, repository: repo),
                       ],
                       if (c.officialResponse != null) ...[
                         const SizedBox(height: 10),

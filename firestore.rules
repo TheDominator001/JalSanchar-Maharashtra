@@ -529,6 +529,8 @@ service cloud.firestore {
             'district_administrator',
             'municipal_administrator',
             'taluka_administrator',
+            'gram_panchayat_officer',
+            'ward_officer',
             'dam_authority',
             'data_entry_officer',
             'approving_officer'
@@ -608,6 +610,8 @@ service cloud.firestore {
           'district_administrator',
           'municipal_administrator',
           'taluka_administrator',
+          'gram_panchayat_officer',
+          'ward_officer',
           'dam_authority',
           'data_entry_officer',
           'approving_officer'
@@ -673,6 +677,8 @@ service cloud.firestore {
           'district_administrator',
           'municipal_administrator',
           'taluka_administrator',
+          'gram_panchayat_officer',
+          'ward_officer',
           'dam_authority',
           'data_entry_officer',
           'approving_officer'
@@ -845,6 +851,8 @@ service cloud.firestore {
           'district_administrator',
           'municipal_administrator',
           'taluka_administrator',
+          'gram_panchayat_officer',
+          'ward_officer',
           'dam_authority',
           'data_entry_officer',
           'approving_officer'
@@ -871,6 +879,9 @@ service cloud.firestore {
           && (
             (area.type == 'taluka' && role == 'taluka_administrator')
             || (area.type == 'urban_body' && role == 'municipal_administrator')
+            || (area.type == 'gram_panchayat'
+              && role == 'gram_panchayat_officer')
+            || (area.type == 'ward' && role == 'ward_officer')
           )
         );
     }
@@ -910,27 +921,85 @@ service cloud.firestore {
 
     // Complaints: the State Administrator state-wide, and local
     // administrators in their jurisdiction.
-    // Who handles a complaint: the State Administrator anywhere; a
-    // district administrator in their district; a taluka or municipal
-    // administrator in their district, limited to their taluka or city
-    // when the State Administrator has given them one.
-    function canHandleComplaint(complaint) {
-      return isStateAdministrator()
-        || (hasOfficialAccount()
-          && complaintHandlerAccount(officialAccount(), complaint));
+    // ---- Complaint levels -------------------------------------------
+    // A complaint goes first to the lowest office of its area that has an
+    // official: 0 = Gram Panchayat (village) or ward (city), 1 = taluka or
+    // city, 2 = district. The district and state levels always count as
+    // staffed. Every 3 days it becomes visible to the
+    // next level up: level L sees it 3 x (L - firstLevel) days after it was
+    // filed. Lower levels keep access. Level 3 is the State Administrator.
+    // Complaints filed before levels existed have no firstLevel and are
+    // visible to every level, as before.
+
+    function areaOfficialsPath(key) {
+      return /databases/$(database)/documents/area_officials/$(key);
     }
 
-    function complaintHandlerAccount(acct, complaint) {
+    function areaStaffed(code, type) {
+      return code != null
+        && exists(areaOfficialsPath(type + '_' + code))
+        && get(areaOfficialsPath(type + '_' + code)).data.uids.size() > 0;
+    }
+
+    function expectedFirstLevel(data) {
+      let rural = data.get('areaType', 'rural') == 'rural';
+      return areaStaffed(
+          rural ? data.get('gramPanchayatCode', null) : data.get('wardCode', null),
+          rural ? 'gram_panchayat' : 'ward'
+        ) ? 0
+        : areaStaffed(
+            rural ? data.get('talukaCode', null) : data.get('urbanBodyCode', null),
+            rural ? 'taluka' : 'urban_body'
+          ) ? 1
+        : 2;
+    }
+
+    // The level an official handles a complaint at, or -1 for none.
+    function complaintLevelFor(acct, c) {
       let area = acct.get('area', null);
-      return tankerManagerAccount(acct, complaint.scopeId)
+      let roles = acct.get('roles', []);
+      return acct.get('status', '') != 'active'
+          || !(roles is list)
+          || !(acct.get('scopeIds', []) is list) ? -1
+        : roles.hasAny(['state_administrator']) ? 3
+        : roles.hasAny(['personal_administrator'])
+          || acct.scopeIds.hasAny(['*'])
+          || !acct.scopeIds.hasAny([c.scopeId]) ? -1
+        : roles.hasAny(['district_administrator']) ? 2
+        : roles.hasAny(['taluka_administrator', 'municipal_administrator'])
+          && area == null ? 2
+        : area == null ? -1
+        : roles.hasAny(['taluka_administrator'])
+          && area.type == 'taluka'
+          && c.get('talukaCode', null) == area.code ? 1
+        : roles.hasAny(['municipal_administrator'])
+          && area.type == 'urban_body'
+          && c.get('urbanBodyCode', null) == area.code ? 1
+        : roles.hasAny(['gram_panchayat_officer'])
+          && area.type == 'gram_panchayat'
+          && c.get('gramPanchayatCode', null) == area.code ? 0
+        : roles.hasAny(['ward_officer'])
+          && area.type == 'ward'
+          && c.get('wardCode', null) == area.code ? 0
+        : -1;
+    }
+
+    function levelReached(c, level) {
+      return level >= 0
         && (
-          area == null
-          || acct.roles.hasAny(['district_administrator'])
-          || (area.type == 'taluka'
-            && complaint.get('talukaCode', null) == area.code)
-          || (area.type == 'urban_body'
-            && complaint.get('urbanBodyCode', null) == area.code)
+          c.firstLevel >= level
+          || (level - c.firstLevel == 1
+            && c.createdAt <= request.time - duration.value(3, 'd'))
+          || (level - c.firstLevel == 2
+            && c.createdAt <= request.time - duration.value(6, 'd'))
+          || (level - c.firstLevel == 3
+            && c.createdAt <= request.time - duration.value(9, 'd'))
         );
+    }
+
+    function canHandleComplaint(c) {
+      return hasOfficialAccount()
+        && levelReached(c, complaintLevelFor(officialAccount(), c));
     }
 
     // Citizen submissions (project videos) are reviewed by the State
@@ -1133,6 +1202,8 @@ service cloud.firestore {
           'villageCode',
           'urbanBodyCode',
           'wardCode',
+          'gramPanchayatCode',
+          'firstLevel',
           'status',
           'createdAt',
           'updatedBy',
@@ -1144,6 +1215,8 @@ service cloud.firestore {
         && optionalLgdCode(data, 'villageCode')
         && optionalLgdCode(data, 'urbanBodyCode')
         && optionalLgdCode(data, 'wardCode')
+        && optionalLgdCode(data, 'gramPanchayatCode')
+        && data.firstLevel == expectedFirstLevel(data)
         && boundedText(data.referenceNumber, 6, 32)
         && isDistrict(data.scopeId)
         && boundedText(data.locationText, 3, 300)
@@ -1171,14 +1244,19 @@ service cloud.firestore {
         && (items.size() < 5 || validComplaintAttachment(items[4], complaintId));
     }
 
+    // Photos and voice notes are stored free of charge in Firestore, one
+    // per document in complaints/{id}/media/{0-4}, written in the same
+    // batch as the complaint. Video is not accepted.
     function validComplaintAttachment(item, complaintId) {
       return item is map
-        && item.keys().hasOnly(['kind', 'path', 'sizeBytes'])
-        && item.kind in ['photo', 'video', 'audio']
+        && item.keys().hasOnly(['kind', 'mediaId', 'sizeBytes'])
+        && item.kind in ['photo', 'audio']
+        && item.mediaId is string
+        && item.mediaId.matches('^[0-4]$')
         && item.sizeBytes is int
         && item.sizeBytes > 0
-        && item.path is string
-        && item.path.matches('^complaint_media/' + request.auth.uid + '/' + complaintId + '/[0-9]_(photo|video|audio)[.](jpg|mp4|m4a)$');
+        && item.sizeBytes <= 700000
+        && existsAfter(/databases/$(database)/documents/complaints/$(complaintId)/media/$(item.mediaId));
     }
 
     function validComplaintOfficialUpdate(complaintId) {
@@ -1701,12 +1779,55 @@ service cloud.firestore {
 
       allow create: if validComplaintCreate(complaintId);
 
-      // Role checks come first so unfiltered official queries are allowed.
-      allow read: if isStateAdministrator()
-        || (signedIn() && resource.data.userId == request.auth.uid)
+      allow read: if (signedIn() && resource.data.userId == request.auth.uid)
         || canHandleComplaint(resource.data);
 
       allow update: if validComplaintOfficialUpdate(complaintId);
+
+      allow delete: if false;
+
+      // A photo or voice note, written with the complaint and never
+      // changed. Readable by the citizen and the officials who can see
+      // the complaint.
+      match /media/{mediaId} {
+        allow create: if signedIn()
+          && mediaId.matches('^[0-4]$')
+          && !exists(/databases/$(database)/documents/complaints/$(complaintId))
+          && getAfter(/databases/$(database)/documents/complaints/$(complaintId)).data.userId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['kind', 'contentType', 'data'])
+          && (
+            (request.resource.data.kind == 'photo'
+              && request.resource.data.contentType == 'image/jpeg')
+            || (request.resource.data.kind == 'audio'
+              && request.resource.data.contentType == 'audio/mp4')
+          )
+          && request.resource.data.data is bytes
+          && request.resource.data.data.size() > 0
+          && request.resource.data.data.size() <= 700000;
+
+        allow read: if signedIn()
+          && (
+            get(/databases/$(database)/documents/complaints/$(complaintId)).data.userId == request.auth.uid
+            || canHandleComplaint(get(/databases/$(database)/documents/complaints/$(complaintId)).data)
+          );
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Which areas have a lower-level official, so a new complaint starts
+    // at the lowest staffed office. Document ID is '<type>_<LGD code>'.
+    // Maintained by the State Administrator when assigning areas.
+    match /area_officials/{key} {
+      allow read: if signedIn();
+
+      allow create, update: if isStateAdministrator()
+        && key.matches('^(gram_panchayat|ward|taluka|urban_body)_[0-9]{1,8}$')
+        && request.resource.data.keys().hasOnly(['uids', 'updatedBy', 'updatedAt'])
+        && request.resource.data.uids is list
+        && request.resource.data.uids.size() <= 50
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
 
       allow delete: if false;
     }

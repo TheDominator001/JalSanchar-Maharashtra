@@ -4,6 +4,7 @@
 // Run with `npm test` from this folder (Firestore emulator, demo project).
 
 const { test, before, after, beforeEach } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const {
@@ -24,7 +25,12 @@ const {
   Timestamp,
   writeBatch,
   deleteDoc,
+  Bytes,
 } = require("firebase/firestore");
+
+const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const ago = (ms) => Timestamp.fromMillis(Date.now() - ms);
 
 let env;
 
@@ -57,6 +63,16 @@ const officials = {
     area: { type: "urban_body", code: "802001", name: "Pune Municipal Corporation" },
   },
   "pune-taluka-unassigned": { roles: ["taluka_administrator"], scopeIds: ["Pune"] },
+  "gp-wagholi": {
+    roles: ["gram_panchayat_officer"],
+    scopeIds: ["Pune"],
+    area: { type: "gram_panchayat", code: "123456", name: "Wagholi" },
+  },
+  "ward-12": {
+    roles: ["ward_officer"],
+    scopeIds: ["Pune"],
+    area: { type: "ward", code: "12", name: "Ward 12" },
+  },
 };
 
 function db(uid) {
@@ -154,6 +170,7 @@ function complaint(uid, overrides = {}) {
     locationText: "Ward 5, Kothrud",
     category: "no_supply",
     description: "No water supply for three days in our lane.",
+    firstLevel: 2,
     status: "submitted",
     createdAt: serverTimestamp(),
     updatedBy: uid,
@@ -244,18 +261,42 @@ beforeEach(async () => {
     );
 
     await setDoc(doc(admin, "complaints", "c-1"), seeded(complaint(CITIZEN)));
-    await setDoc(
-      doc(admin, "complaints", "c-haveli"),
-      seeded(complaint(CITIZEN, { areaType: "rural", talukaCode: "4193", villageCode: "556327" }))
-    );
-    await setDoc(
-      doc(admin, "complaints", "c-mulshi"),
-      seeded(complaint(CITIZEN, { areaType: "rural", talukaCode: "4190", villageCode: "555000" }))
-    );
-    await setDoc(
-      doc(admin, "complaints", "c-city"),
-      seeded(complaint(CITIZEN, { areaType: "urban", urbanBodyCode: "802001", wardCode: "12" }))
-    );
+
+    // Complaints that start at the Wagholi Gram Panchayat, filed a few
+    // days ago, to check when each level can see them.
+    await setDoc(doc(admin, "area_officials", "gram_panchayat_123456"), {
+      uids: ["gp-wagholi"],
+    });
+    await setDoc(doc(admin, "area_officials", "ward_12"), { uids: ["ward-12"] });
+    await setDoc(doc(admin, "area_officials", "taluka_4190"), { uids: [] });
+    for (const days of [0, 4, 7, 10]) {
+      await setDoc(doc(admin, "complaints", `e-${days}d`), {
+        ...complaint(CITIZEN, {
+          areaType: "rural",
+          talukaCode: "4193",
+          villageCode: "556327",
+          gramPanchayatCode: "123456",
+          firstLevel: 0,
+        }),
+        createdAt: Timestamp.fromMillis(Date.now() - days * DAY - 60000),
+        updatedAt: Timestamp.now(),
+      });
+    }
+    await setDoc(doc(admin, "complaints", "e-ward"), {
+      ...complaint(CITIZEN, {
+        areaType: "urban",
+        urbanBodyCode: "802001",
+        wardCode: "12",
+        firstLevel: 0,
+      }),
+      createdAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    });
+    await setDoc(doc(admin, "complaints", "e-0d", "media", "0"), {
+      kind: "photo",
+      contentType: "image/jpeg",
+      data: Bytes.fromUint8Array(new Uint8Array([1, 2, 3])),
+    });
 
     await setDoc(doc(admin, "video_submissions", "v-1"), {
       submittedBy: CITIZEN,
@@ -622,7 +663,7 @@ test("A citizen can file a complaint; others cannot read it", async () => {
   );
 });
 
-test("Complaints can't carry a name or phone number, and attachments must be the citizen's own files", async () => {
+test("Complaints can't carry a name or phone number", async () => {
   const c = db(CITIZEN);
   await assertFails(
     setDoc(doc(c, "complaints", "c-n"), complaint(CITIZEN, { complainantName: "A Person" }))
@@ -630,83 +671,176 @@ test("Complaints can't carry a name or phone number, and attachments must be the
   await assertFails(
     setDoc(doc(c, "complaints", "c-p"), complaint(CITIZEN, { contactPhone: "+919812345678" }))
   );
+});
+
+// Photos and voice notes are saved in Firestore with the complaint.
+function fileWithMedia(uid, id, items, overrides = {}) {
+  const s = db(uid);
+  const batch = writeBatch(s);
+  items.forEach((m, i) => {
+    batch.set(doc(s, "complaints", id, "media", String(i)), m);
+  });
+  batch.set(
+    doc(s, "complaints", id),
+    complaint(uid, {
+      attachments: items.map((m, i) => ({
+        kind: m.kind,
+        mediaId: String(i),
+        sizeBytes: m.data.toUint8Array().length,
+      })),
+      ...overrides,
+    })
+  );
+  return batch.commit();
+}
+
+const photo = (size = 1000) => ({
+  kind: "photo",
+  contentType: "image/jpeg",
+  data: Bytes.fromUint8Array(new Uint8Array(size)),
+});
+const voice = () => ({
+  kind: "audio",
+  contentType: "audio/mp4",
+  data: Bytes.fromUint8Array(new Uint8Array(2048)),
+});
+
+test("A citizen attaches photos and a voice note; video is not accepted", async () => {
   await assertSucceeds(
-    setDoc(
-      doc(c, "complaints", "c-media"),
-      complaint(CITIZEN, {
-        submissionMode: "recording",
-        category: "damaged_road",
-        attachments: [
-          { kind: "audio", path: `complaint_media/${CITIZEN}/c-media/0_audio.m4a`, sizeBytes: 2048 },
-          { kind: "photo", path: `complaint_media/${CITIZEN}/c-media/1_photo.jpg`, sizeBytes: 4096 },
-        ],
-      })
-    )
+    fileWithMedia(CITIZEN, "m-ok", [voice(), photo()], { submissionMode: "recording" })
   );
+  await assertSucceeds(getDoc(doc(db(CITIZEN), "complaints", "m-ok", "media", "1")));
+  await assertFails(getDoc(doc(db(OTHER_CITIZEN), "complaints", "m-ok", "media", "1")));
+  await assertFails(
+    fileWithMedia(CITIZEN, "m-video", [
+      { kind: "video", contentType: "video/mp4", data: Bytes.fromUint8Array(new Uint8Array(10)) },
+    ])
+  );
+  await assertFails(fileWithMedia(CITIZEN, "m-big", [photo(800000)]));
+  await assertFails(
+    fileWithMedia(CITIZEN, "m-many", Array.from({ length: 6 }, () => photo(10)))
+  );
+  // An attachment must point to a file saved with the complaint.
   await assertFails(
     setDoc(
-      doc(c, "complaints", "c-steal"),
-      complaint(CITIZEN, {
-        attachments: [
-          { kind: "photo", path: `complaint_media/${OTHER_CITIZEN}/c-1/0_photo.jpg`, sizeBytes: 10 },
-        ],
-      })
+      doc(db(CITIZEN), "complaints", "m-missing"),
+      complaint(CITIZEN, { attachments: [{ kind: "photo", mediaId: "0", sizeBytes: 10 }] })
     )
   );
-  await assertFails(
-    setDoc(
-      doc(c, "complaints", "c-many"),
-      complaint(CITIZEN, {
-        attachments: Array.from({ length: 6 }, (_, i) => ({
-          kind: "photo",
-          path: `complaint_media/${CITIZEN}/c-many/${i}_photo.jpg`,
-          sizeBytes: 10,
-        })),
-      })
-    )
-  );
+  // Files can't be added to someone else's complaint or after filing.
+  await assertFails(setDoc(doc(db(OTHER_CITIZEN), "complaints", "m-ok", "media", "3"), photo()));
+  await assertFails(setDoc(doc(db(CITIZEN), "complaints", "m-ok", "media", "3"), photo()));
 });
 
 // ------------------------------------------------------------------
-// Complaint routing to the taluka or city office
+// Complaint levels: lowest office first, one level up every 3 days
 // ------------------------------------------------------------------
 
-test("A taluka administrator with a taluka sees and acts only on complaints from that taluka", async () => {
-  const s = db("haveli-taluka");
-  await assertSucceeds(getDoc(doc(s, "complaints", "c-haveli")));
-  await assertFails(getDoc(doc(s, "complaints", "c-mulshi")));
-  await assertFails(getDoc(doc(s, "complaints", "c-city")));
+test("A complaint starts at the lowest office of its area that has an official", async () => {
+  const c = db(CITIZEN);
+  const rural = (gp, taluka, firstLevel) =>
+    complaint(CITIZEN, {
+      areaType: "rural",
+      talukaCode: taluka,
+      gramPanchayatCode: gp,
+      firstLevel,
+    });
+  // Wagholi Gram Panchayat has an officer.
+  await assertSucceeds(setDoc(doc(c, "complaints", "l-gp"), rural("123456", "4193", 0)));
+  await assertFails(setDoc(doc(c, "complaints", "l-gp2"), rural("123456", "4193", 2)));
+  // No Gram Panchayat officer and no taluka officer: the district.
+  await assertSucceeds(setDoc(doc(c, "complaints", "l-d"), rural("999999", "4190", 2)));
+  await assertFails(setDoc(doc(c, "complaints", "l-d2"), rural("999999", "4190", 1)));
+  await assertFails(setDoc(doc(c, "complaints", "l-x"), complaint(CITIZEN, { firstLevel: 0 })));
+  // A city ward with a ward officer.
   await assertSucceeds(
-    getDocs(query(collection(s, "complaints"), where("scopeId", "==", "Pune"), where("talukaCode", "==", "4193")))
-  );
-  await assertFails(getDocs(query(collection(s, "complaints"), where("scopeId", "==", "Pune"))));
-  await assertSucceeds(
-    audited("haveli-taluka", "complaints", "c-haveli", "complaints", "complaint_in_progress", {
-      status: "in_progress",
-    }, { scopeId: "Pune" })
-  );
-  await assertFails(
-    audited("haveli-taluka", "complaints", "c-mulshi", "complaints", "complaint_in_progress", {
-      status: "in_progress",
-    }, { scopeId: "Pune" })
+    setDoc(
+      doc(c, "complaints", "l-w"),
+      complaint(CITIZEN, { areaType: "urban", urbanBodyCode: "802001", wardCode: "12", firstLevel: 0 })
+    )
   );
 });
 
-test("A municipal administrator with a city sees only that city's complaints", async () => {
-  const s = db("pune-city");
-  await assertSucceeds(getDoc(doc(s, "complaints", "c-city")));
-  await assertFails(getDoc(doc(s, "complaints", "c-haveli")));
-  await assertSucceeds(
-    getDocs(query(collection(s, "complaints"), where("scopeId", "==", "Pune"), where("urbanBodyCode", "==", "802001")))
-  );
-});
-
-test("Without an area, local administrators keep the whole district; district administrators always do", async () => {
-  for (const uid of ["pune-taluka-unassigned", PUNE_DISTRICT]) {
-    const s = db(uid);
-    await assertSucceeds(getDocs(query(collection(s, "complaints"), where("scopeId", "==", "Pune"))));
-    await assertSucceeds(getDoc(doc(s, "complaints", "c-mulshi")));
+test("Each level sees a complaint only from its turn, and lower levels keep it", async () => {
+  const sees = {
+    "gp-wagholi": ["e-0d", "e-4d", "e-7d", "e-10d"],
+    "haveli-taluka": ["e-4d", "e-7d", "e-10d"],
+    [PUNE_DISTRICT]: ["e-7d", "e-10d"],
+    "pune-taluka-unassigned": ["e-7d", "e-10d"],
+    [STATE_ADMIN]: ["e-10d"],
+  };
+  for (const [uid, visible] of Object.entries(sees)) {
+    for (const id of ["e-0d", "e-4d", "e-7d", "e-10d"]) {
+      const read = getDoc(doc(db(uid), "complaints", id));
+      if (visible.includes(id)) await assertSucceeds(read);
+      else await assertFails(read);
+    }
   }
+  await assertFails(getDoc(doc(db(NASHIK_DISTRICT), "complaints", "e-10d")));
+  await assertFails(getDoc(doc(db("pune-city"), "complaints", "e-10d")));
+  // Photos and voice notes follow the complaint.
+  await assertSucceeds(getDoc(doc(db("gp-wagholi"), "complaints", "e-0d", "media", "0")));
+  await assertFails(getDoc(doc(db("haveli-taluka"), "complaints", "e-0d", "media", "0")));
+});
+
+test("Only an official who can see a complaint can act on it", async () => {
+  const act = (uid, id) =>
+    audited(uid, "complaints", id, "complaints", "complaint_in_progress", {
+      status: "in_progress",
+    }, { scopeId: "Pune" });
+  await assertSucceeds(act("gp-wagholi", "e-0d"));
+  await assertFails(act("haveli-taluka", "e-0d"));
+  await assertSucceeds(act("haveli-taluka", "e-4d"));
+  await assertFails(act(PUNE_DISTRICT, "e-4d"));
+});
+
+test("Ward officers handle complaints from their ward", async () => {
+  await assertSucceeds(getDoc(doc(db("ward-12"), "complaints", "e-ward")));
+  await assertFails(getDoc(doc(db("pune-city"), "complaints", "e-ward")));
+  await assertFails(getDoc(doc(db("ward-12"), "complaints", "e-0d")));
+});
+
+test("Officials' lists ask only for complaints that have reached them", async () => {
+  const complaints = (uid) => collection(db(uid), "complaints");
+  const step = (n) => ago(n * 3 * DAY + HOUR);
+  // Gram Panchayat officer: everything from their Gram Panchayat.
+  await assertSucceeds(
+    getDocs(query(complaints("gp-wagholi"), where("scopeId", "==", "Pune"),
+      where("gramPanchayatCode", "==", "123456"), where("firstLevel", ">=", 0)))
+  );
+  // Taluka: their own level and up at once; the Gram Panchayat's after 3 days.
+  const taluka = (...extra) =>
+    getDocs(query(complaints("haveli-taluka"), where("scopeId", "==", "Pune"),
+      where("talukaCode", "==", "4193"), ...extra));
+  await assertSucceeds(taluka(where("firstLevel", ">=", 1)));
+  await assertSucceeds(taluka(where("firstLevel", "==", 0), where("createdAt", "<=", step(1))));
+  await assertFails(taluka(where("firstLevel", "==", 0)));
+  await assertFails(taluka(where("firstLevel", "==", 0), where("createdAt", "<=", ago(DAY))));
+  // District.
+  const district = (...extra) =>
+    getDocs(query(complaints(PUNE_DISTRICT), where("scopeId", "==", "Pune"), ...extra));
+  await assertSucceeds(district(where("firstLevel", ">=", 2)));
+  await assertSucceeds(district(where("firstLevel", "==", 1), where("createdAt", "<=", step(1))));
+  await assertSucceeds(district(where("firstLevel", "==", 0), where("createdAt", "<=", step(2))));
+  await assertFails(district());
+  await assertFails(district(where("firstLevel", "==", 0), where("createdAt", "<=", step(1))));
+  // State Administrator, across all districts.
+  const state = (...extra) => getDocs(query(complaints(STATE_ADMIN), ...extra));
+  await assertSucceeds(state(where("firstLevel", "==", 2), where("createdAt", "<=", step(1))));
+  await assertSucceeds(state(where("firstLevel", "==", 1), where("createdAt", "<=", step(2))));
+  await assertSucceeds(state(where("firstLevel", "==", 0), where("createdAt", "<=", step(3))));
+  await assertFails(state());
+  const listed = await state(where("firstLevel", "==", 0), where("createdAt", "<=", step(3)));
+  assert.deepEqual(listed.docs.map((d) => d.id), ["e-10d"]);
+});
+
+test("Only the State Administrator keeps the list of staffed areas", async () => {
+  const entry = (uid) => ({ uids: ["gp-wagholi"], updatedBy: uid, updatedAt: serverTimestamp() });
+  await assertSucceeds(setDoc(doc(db(STATE_ADMIN), "area_officials", "gram_panchayat_777"), entry(STATE_ADMIN)));
+  await assertFails(setDoc(doc(db(PUNE_DISTRICT), "area_officials", "gram_panchayat_778"), entry(PUNE_DISTRICT)));
+  await assertFails(setDoc(doc(db(CITIZEN), "area_officials", "taluka_4193"), entry(CITIZEN)));
+  await assertFails(setDoc(doc(db(STATE_ADMIN), "area_officials", "district_Pune"), entry(STATE_ADMIN)));
+  await assertSucceeds(getDoc(doc(db(CITIZEN), "area_officials", "gram_panchayat_123456")));
 });
 
 test("Complaints carry valid LGD codes only", async () => {
@@ -732,6 +866,11 @@ test("The State Administrator gives a taluka administrator a taluka, matching th
   await assertSucceeds(change("haveli-taluka", null));
   await assertFails(change("pune-taluka-unassigned", { type: "urban_body", code: "802001", name: "Pune" }));
   await assertFails(change("pune-taluka-unassigned", { type: "taluka", code: "abc", name: "Mulshi" }));
+  await assertSucceeds(
+    change("pune-taluka-unassigned", { type: "gram_panchayat", code: "123457", name: "Lohegaon" }, "gram_panchayat_officer")
+  );
+  await assertSucceeds(change("ward-12", { type: "ward", code: "13", name: "Ward 13" }, "ward_officer"));
+  await assertFails(change("ward-12", { type: "gram_panchayat", code: "13", name: "Ward 13" }, "ward_officer"));
   await assertFails(
     audited(PUNE_DISTRICT, "official_accounts", "pune-taluka-unassigned", "official_accounts", "account_reassigned", {
       area: { type: "taluka", code: "4193", name: "Haveli" },
@@ -870,7 +1009,7 @@ test("Officials can check whether a tanker registration number is free", async (
 
 test("A district administrator lists operators, requests and complaints in their district", async () => {
   const s = db(PUNE_DISTRICT);
-  for (const name of ["tanker_operators", "tankers", "complaints", "video_submissions"]) {
+  for (const name of ["tanker_operators", "tankers", "video_submissions"]) {
     await assertSucceeds(
       getDocs(query(collection(s, name), where("scopeId", "==", "Pune")))
     );
