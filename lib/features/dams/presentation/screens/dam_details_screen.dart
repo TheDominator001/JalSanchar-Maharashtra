@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../app/theme/app_theme.dart';
 import '../../data/services/dam_details_service.dart';
 import '../../data/services/published_dam_measurement_service.dart';
 import '../../data/models/dam_measurement_model.dart';
@@ -375,55 +376,101 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
   Widget _buildComparisonSection(DamMeasurementModel measurement) {
     final current = measurement.storagePercentage;
     final previous = measurement.previousYearStoragePercentage;
-
     final difference = current != null && previous != null
         ? current - previous
         : null;
+    final date = DateFormat('d MMM yyyy').format(measurement.measuredAt);
+
+    Widget tile(String label, double? value, String note, Color color) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                value == null ? 'Not given' : '${value.toStringAsFixed(2)}%',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: value == null ? 16 : 26,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                note,
+                style: const TextStyle(color: Colors.white70, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return _section(
-      title: 'Previous-year comparison',
+      title: 'This year and last year',
       icon: Icons.compare_arrows,
       children: [
         Row(
           children: [
-            Expanded(
-              child: _metricCard(
-                'Current storage',
-                _value(current),
-                '%',
-                Icons.water_drop,
-              ),
-            ),
+            tile('Storage now', current, date, AppTheme.teal),
             const SizedBox(width: 10),
-            Expanded(
-              child: _metricCard(
-                'Previous-year storage',
-                _value(previous),
-                '%',
-                Icons.calendar_month,
-              ),
+            tile(
+              'Same day last year',
+              previous,
+              'As published with this reading',
+              const Color(0xFF4F6D8F),
             ),
           ],
         ),
-        const SizedBox(height: 12),
-        _metricCard(
-          'Previous-year storage volume',
-          _value(measurement.previousYearStorageMcm),
-          'MCM',
-          Icons.history,
-        ),
-        const SizedBox(height: 12),
-        if (difference == null)
-          const Text('Storage difference: Unavailable')
-        else
-          Text(
-            'Difference: ${difference >= 0 ? '+' : ''}'
-            '${difference.toStringAsFixed(2)} percentage points',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              color: difference >= 0 ? Colors.green : Colors.red,
+        const SizedBox(height: 10),
+        if (difference != null)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: (difference >= 0 ? AppTheme.green : AppTheme.red)
+                  .withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: (difference >= 0 ? AppTheme.green : AppTheme.red)
+                    .withValues(alpha: 0.4),
+              ),
             ),
+            child: Text(
+              '${difference >= 0 ? '+' : ''}'
+              '${difference.toStringAsFixed(2)} percentage points: '
+              '${difference >= 0 ? 'more' : 'less'} water than on the same '
+              'day last year.',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: difference >= 0 ? AppTheme.green : AppTheme.red,
+              ),
+            ),
+          )
+        else
+          const Text(
+            'Last year\'s figure was not published with this reading.',
+            style: TextStyle(fontSize: 12, color: Colors.black54),
           ),
+        const SizedBox(height: 10),
+        _detailRow(
+          'Last year storage volume',
+          measurement.previousYearStorageMcm,
+          'MCM',
+        ),
       ],
     );
   }
@@ -533,12 +580,20 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
         .toList();
 
     return _section(
-      title: 'Historical storage',
+      title: 'Storage graph',
       icon: Icons.show_chart,
       children: [
         if (chartRecords.length >= 2) ...[
+          const Row(
+            children: [
+              _ChartKey(color: AppTheme.primaryBlue, label: 'This year'),
+              SizedBox(width: 16),
+              _ChartKey(color: AppTheme.orange, label: 'Last year'),
+            ],
+          ),
+          const SizedBox(height: 8),
           SizedBox(
-            height: 190,
+            height: 200,
             width: double.infinity,
             child: CustomPaint(painter: _StorageChartPainter(chartRecords)),
           ),
@@ -734,12 +789,12 @@ class _StorageChartPainter extends CustomPainter {
       ..strokeWidth = 1;
 
     final linePaint = Paint()
-      ..color = const Color(0xFF0877C9)
+      ..color = AppTheme.primaryBlue
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke;
 
     final pointPaint = Paint()
-      ..color = const Color(0xFF0877C9)
+      ..color = AppTheme.primaryBlue
       ..style = PaintingStyle.fill;
 
     for (var i = 0; i <= 4; i++) {
@@ -762,6 +817,30 @@ class _StorageChartPainter extends CustomPainter {
       label.paint(canvas, Offset(0, y - 6));
     }
 
+    // Last year's line, from the previous-year figure of each reading.
+    final lastYearPaint = Paint()
+      ..color = const Color(0xFFF39C1F)
+      ..strokeWidth = 2.2
+      ..style = PaintingStyle.stroke;
+    final lastYear = Path();
+    var started = false;
+    for (var i = 0; i < records.length; i++) {
+      final value = records[i].previousYearStoragePercentage;
+      if (value == null) {
+        started = false;
+        continue;
+      }
+      final x = left + chartWidth * i / (records.length - 1);
+      final y = top + chartHeight * (1 - value.clamp(0.0, 100.0) / 100);
+      if (started) {
+        lastYear.lineTo(x, y);
+      } else {
+        lastYear.moveTo(x, y);
+        started = true;
+      }
+    }
+    canvas.drawPath(lastYear, lastYearPaint);
+
     final path = Path();
 
     for (var i = 0; i < records.length; i++) {
@@ -779,10 +858,47 @@ class _StorageChartPainter extends CustomPainter {
     }
 
     canvas.drawPath(path, linePaint);
+
+    for (final i in {0, records.length - 1}) {
+      final label = TextPainter(
+        text: TextSpan(
+          text: DateFormat('d MMM').format(records[i].measuredAt),
+          style: const TextStyle(fontSize: 10, color: Colors.grey),
+        ),
+        textDirection: ui.TextDirection.ltr,
+      )..layout();
+      final x = left + chartWidth * i / (records.length - 1);
+      label.paint(
+        canvas,
+        Offset(
+          (x - label.width / 2).clamp(0, size.width - label.width),
+          size.height - 14,
+        ),
+      );
+    }
   }
 
   @override
   bool shouldRepaint(covariant _StorageChartPainter oldDelegate) {
     return oldDelegate.records != records;
+  }
+}
+
+class _ChartKey extends StatelessWidget {
+  final Color color;
+  final String label;
+
+  const _ChartKey({required this.color, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 18, height: 3, color: color),
+        const SizedBox(width: 6),
+        Text(label, style: const TextStyle(fontSize: 12)),
+      ],
+    );
   }
 }
