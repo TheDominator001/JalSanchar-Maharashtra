@@ -11,6 +11,7 @@ import '../../features/nearby_dams/presentation/nearby_dams_screen.dart';
 import '../../features/dams/presentation/screens/dam_details_screen.dart';
 import '../../features/admin/presentation/screens/admin_login_screen.dart';
 import '../../features/complaints/presentation/citizen_complaints_screen.dart';
+import '../../core/l10n/strings.dart';
 
 final GoRouter appRouter = GoRouter(
   initialLocation: '/welcome',
@@ -109,26 +110,26 @@ class MainNavigation extends StatelessWidget {
             initialLocation: index == navigationShell.currentIndex,
           );
         },
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home_rounded),
+            label: tr('nav.home'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.campaign_outlined),
-            selectedIcon: Icon(Icons.campaign_rounded),
-            label: 'Updates',
+            icon: const Icon(Icons.campaign_outlined),
+            selectedIcon: const Icon(Icons.campaign_rounded),
+            label: tr('nav.updates'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.holiday_village_outlined),
-            selectedIcon: Icon(Icons.holiday_village_rounded),
-            label: 'My Area',
+            icon: const Icon(Icons.holiday_village_outlined),
+            selectedIcon: const Icon(Icons.holiday_village_rounded),
+            label: tr('nav.myArea'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.report_problem_outlined),
-            selectedIcon: Icon(Icons.report_problem_rounded),
-            label: 'Complaint',
+            icon: const Icon(Icons.report_problem_outlined),
+            selectedIcon: const Icon(Icons.report_problem_rounded),
+            label: tr('nav.complaint'),
           ),
         ],
       ),

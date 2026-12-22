@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/settings/app_settings.dart';
 import 'router/app_router.dart';
@@ -9,15 +10,27 @@ class JalSancharApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: AppSettings.themeMode,
-      builder: (context, mode, _) => MaterialApp.router(
-        title: 'Jal Sanchar Maharashtra',
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.lightTheme,
-        darkTheme: AppTheme.darkTheme,
-        themeMode: mode,
-        routerConfig: appRouter,
+    return ValueListenableBuilder<String>(
+      valueListenable: AppSettings.language,
+      builder: (context, language, _) => ValueListenableBuilder<ThemeMode>(
+        valueListenable: AppSettings.themeMode,
+        builder: (context, mode, _) => MaterialApp.router(
+          // A new key rebuilds every screen when the language changes.
+          key: ValueKey(language),
+          title: 'Jal Sanchar Maharashtra',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: mode,
+          locale: Locale(language),
+          supportedLocales: const [Locale('en'), Locale('hi'), Locale('mr')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          routerConfig: appRouter,
+        ),
       ),
     );
   }

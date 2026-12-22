@@ -12,6 +12,8 @@ import '../../../shared/widgets/jal_ui.dart';
 import '../../citizen/presentation/citizen_sign_in.dart';
 import '../data/complaint_repository.dart';
 import 'complaint_media_widgets.dart';
+import '../../../core/l10n/strings.dart';
+import '../../../core/settings/app_settings.dart';
 
 IconData categoryIcon(ComplaintCategory c) => switch (c) {
   ComplaintCategory.noSupply => Icons.water_drop_outlined,
@@ -381,11 +383,11 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    const Text(
                       'Jal Sanchar',
                       style: TextStyle(
                         color: Colors.white70,
@@ -394,17 +396,18 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                       ),
                     ),
                     Text(
-                      'Register a Complaint',
-                      style: TextStyle(
+                      tr('complaint.title'),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    Text(
-                      'तक्रार नोंदवा',
-                      style: TextStyle(color: Colors.white70, fontSize: 13),
-                    ),
+                    if (AppSettings.language.value == 'en')
+                      const Text(
+                        'तक्रार नोंदवा',
+                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                      ),
                   ],
                 ),
               ),
@@ -489,9 +492,13 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
 
     return Row(
       children: [
-        button(_Mode.form, Icons.description_rounded, 'Fill Form'),
+        button(_Mode.form, Icons.description_rounded, tr('complaint.fillForm')),
         const SizedBox(width: 12),
-        button(_Mode.recording, Icons.record_voice_over_rounded, 'Recording'),
+        button(
+          _Mode.recording,
+          Icons.record_voice_over_rounded,
+          tr('complaint.recording'),
+        ),
       ],
     );
   }

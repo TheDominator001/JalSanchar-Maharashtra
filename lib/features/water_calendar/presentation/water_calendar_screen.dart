@@ -11,6 +11,7 @@ import '../../announcements/data/models/official_update_model.dart';
 import '../../announcements/data/repositories/official_update_repository.dart';
 import '../../water_schedule/data/models/water_schedule_model.dart';
 import '../../water_schedule/data/repositories/water_schedule_repository.dart';
+import '../../../core/l10n/strings.dart';
 
 /// Where the calendar gets published schedules and notices. Tests pass
 /// their own.
@@ -149,18 +150,7 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Water Calendar'),
-            Text(
-              'पाणी दिवस कॅलेंडर',
-              style: TextStyle(fontSize: 12, color: Colors.white70),
-            ),
-          ],
-        ),
-      ),
+      appBar: AppBar(title: Text(tr('calendar.title'))),
       body: StreamBuilder<List<WaterScheduleModel>>(
         stream: _schedules,
         builder: (context, scheduleSnap) =>

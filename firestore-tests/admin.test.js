@@ -259,7 +259,6 @@ beforeEach(async () => {
 
     await setDoc(doc(admin, "video_submissions", "v-1"), {
       submittedBy: CITIZEN,
-      submitterName: "Test Citizen",
       videoUrl: "https://example.org/video",
       scopeId: "Pune",
       taluka: "Haveli",
@@ -738,6 +737,29 @@ test("The State Administrator gives a taluka administrator a taluka, matching th
       area: { type: "taluka", code: "4193", name: "Haveli" },
     }, { scopeId: "Pune" })
   );
+});
+
+test("Video submissions carry no name; anyone can list approved videos for the gallery", async () => {
+  const video = (extra = {}) => ({
+    submittedBy: CITIZEN,
+    videoUrl: "https://www.youtube.com/watch?v=abcdefghijk",
+    scopeId: "Pune",
+    taluka: "Haveli",
+    village: "Wagholi",
+    reviewStatus: "pending",
+    createdAt: serverTimestamp(),
+    updatedBy: CITIZEN,
+    updatedAt: serverTimestamp(),
+    ...extra,
+  });
+  await assertSucceeds(setDoc(doc(db(CITIZEN), "video_submissions", "v-new"), video()));
+  await assertFails(
+    setDoc(doc(db(CITIZEN), "video_submissions", "v-named"), video({ submitterName: "A Person" }))
+  );
+  await assertSucceeds(
+    getDocs(query(collection(db(null), "video_submissions"), where("reviewStatus", "==", "approved")))
+  );
+  await assertFails(getDocs(collection(db(null), "video_submissions")));
 });
 
 test("An official resolves a complaint with a response and audit entry", async () => {

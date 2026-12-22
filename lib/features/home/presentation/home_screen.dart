@@ -12,10 +12,11 @@ import '../../announcements/data/models/official_update_model.dart';
 import '../../announcements/data/repositories/official_update_repository.dart';
 import '../../info_directory/data/info_entry.dart';
 import '../../info_directory/presentation/info_directory_screen.dart';
-import '../../submissions/presentation/citizen_submissions_screen.dart';
+import '../../submissions/presentation/video_gallery_screen.dart';
 import '../../tankers/presentation/citizen/tanker_support_screen.dart';
 import '../../water_schedule/data/models/water_schedule_model.dart';
 import '../../water_schedule/data/repositories/water_schedule_repository.dart';
+import '../../../core/l10n/strings.dart';
 
 /// Where the home screen gets its live information. The default reads the
 /// published records from Firestore; tests pass their own.
@@ -105,7 +106,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ? _area['urbanBodyName']!
           : '${_area['urbanBodyName']}, $ward';
     }
-    return 'Choose your area';
+    return tr('home.chooseArea');
   }
 
   String? get _placeDetail {
@@ -115,9 +116,9 @@ class _HomeScreenState extends State<HomeScreen> {
     return taluka == null ? district : '$taluka, $district';
   }
 
-  void _push(Widget screen) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => screen),
-  );
+  void _push(Widget screen) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => screen));
 
   @override
   Widget build(BuildContext context) {
@@ -238,8 +239,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                   ),
-                  const Text(
-                    'Change',
+                  Text(
+                    tr('home.change'),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 12,
@@ -265,8 +266,7 @@ class _HomeScreenState extends State<HomeScreen> {
       if (s.effectiveFrom.isAfter(now)) return false;
       final to = s.effectiveTo;
       return to == null || !to.isBefore(today);
-    }).toList()
-      ..sort((a, b) => b.effectiveFrom.compareTo(a.effectiveFrom));
+    }).toList()..sort((a, b) => b.effectiveFrom.compareTo(a.effectiveFrom));
     return active.isEmpty ? null : active.first;
   }
 
@@ -274,13 +274,13 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_schedules == null) {
       return _supplyShell(
         icon: Icons.add_location_alt_rounded,
-        title: _loadingArea ? 'Loading...' : 'Choose your area',
-        body: 'Select your village or city to see its water supply timing.',
+        title: _loadingArea ? 'Loading...' : tr('home.chooseArea'),
+        body: tr('home.chooseAreaBody'),
         action: _loadingArea
             ? null
             : TextButton(
                 onPressed: () => context.go('/my-area'),
-                child: const Text('Select area'),
+                child: Text(tr('home.selectArea')),
               ),
       );
     }
@@ -306,12 +306,11 @@ class _HomeScreenState extends State<HomeScreen> {
         if (supply == null) {
           return _supplyShell(
             icon: Icons.info_outline_rounded,
-            title: 'No supply timing published yet',
-            body: 'Your local water office has not published a schedule '
-                'for this area in the app yet.',
+            title: tr('home.noSchedule'),
+            body: tr('home.noScheduleBody'),
             action: TextButton(
               onPressed: () => context.push('/water-calendar'),
-              child: const Text('Open water calendar'),
+              child: Text(tr('home.openCalendar')),
             ),
           );
         }
@@ -343,8 +342,8 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'NEXT WATER SUPPLY',
+                Text(
+                  tr('home.nextSupply'),
                   style: TextStyle(
                     fontSize: 10.5,
                     letterSpacing: 1.2,
@@ -381,12 +380,16 @@ class _HomeScreenState extends State<HomeScreen> {
       Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.water_drop_rounded, color: AppTheme.teal, size: 18),
-              SizedBox(width: 6),
+              const Icon(
+                Icons.water_drop_rounded,
+                color: AppTheme.teal,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
               Text(
-                'NEXT WATER SUPPLY',
+                tr('home.nextSupply'),
                 style: TextStyle(
                   fontSize: 10.5,
                   letterSpacing: 1.2,
@@ -470,58 +473,58 @@ class _HomeScreenState extends State<HomeScreen> {
     final tiles = [
       IconTile(
         icon: Icons.calendar_month_rounded,
-        label: 'Water Calendar',
+        label: tr('tile.calendar'),
         color: AppTheme.primaryBlue,
         onTap: () => context.push('/water-calendar'),
       ),
       IconTile(
         icon: Icons.campaign_rounded,
-        label: 'Notices',
+        label: tr('tile.notices'),
         color: AppTheme.orange,
         onTap: () => context.push('/important-notices'),
       ),
       IconTile(
         icon: Icons.water_rounded,
-        label: 'Dam Levels',
+        label: tr('tile.dams'),
         color: AppTheme.teal,
         onTap: () => context.push('/nearby-dams'),
       ),
       IconTile(
         icon: Icons.local_shipping_rounded,
-        label: 'Water Tankers',
+        label: tr('tile.tankers'),
         color: AppTheme.purple,
         onTap: () => _push(const TankerSupportScreen()),
       ),
       IconTile(
         icon: Icons.report_problem_rounded,
-        label: 'Complaint',
+        label: tr('tile.complaint'),
         color: AppTheme.red,
         onTap: () => context.go('/complaints'),
       ),
       IconTile(
         icon: Icons.account_balance_rounded,
-        label: 'Schemes',
+        label: tr('tile.schemes'),
         color: AppTheme.green,
         onTap: () => _push(const InfoDirectoryScreen(kind: InfoKind.scheme)),
       ),
       IconTile(
         icon: Icons.support_agent_rounded,
-        label: 'Help Contacts',
+        label: tr('tile.contacts'),
         color: AppTheme.pink,
         onTap: () => _push(const InfoDirectoryScreen(kind: InfoKind.contact)),
       ),
       IconTile(
         icon: Icons.video_library_rounded,
-        label: 'Videos & Feedback',
+        label: tr('tile.videos'),
         color: AppTheme.brown,
-        onTap: () => _push(const CitizenSubmissionsScreen()),
+        onTap: () => _push(const VideoGalleryScreen()),
       ),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle('Services', icon: Icons.apps_rounded),
+        SectionTitle(tr('home.services'), icon: Icons.apps_rounded),
         GridView.count(
           crossAxisCount: 4,
           shrinkWrap: true,
@@ -551,11 +554,11 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Expanded(
                 child: Text(
-                  'Water problem in your area?',
+                  tr('home.problemTitle'),
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -563,13 +566,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              Icon(Icons.plumbing_rounded, color: AppTheme.orange, size: 34),
+              const Icon(
+                Icons.plumbing_rounded,
+                color: AppTheme.orange,
+                size: 34,
+              ),
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
-            'No water, low pressure, leaking pipeline or dirty water? '
-            'Tell your local water office.',
+          Text(
+            tr('home.problemBody'),
             style: TextStyle(fontSize: 12.5, color: Color(0xFF6B4A2B)),
           ),
           const SizedBox(height: 14),
@@ -582,7 +588,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   onPressed: () => context.go('/complaints'),
                   icon: const Icon(Icons.edit_note_rounded),
-                  label: const Text('Register'),
+                  label: Text(tr('home.register')),
                 ),
               ),
               const SizedBox(width: 10),
@@ -598,7 +604,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   onPressed: () => context.go('/complaints'),
                   icon: const Icon(Icons.track_changes_rounded),
-                  label: const Text('Track'),
+                  label: Text(tr('home.track')),
                 ),
               ),
             ],
@@ -630,12 +636,12 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionTitle(
-              'Latest Notices',
+              tr('home.latestNotices'),
               icon: Icons.campaign_rounded,
               color: AppTheme.orange,
               trailing: TextButton(
                 onPressed: () => context.push('/important-notices'),
-                child: const Text('View all'),
+                child: Text(tr('home.viewAll')),
               ),
             ),
             if (snapshot.hasError)
@@ -643,7 +649,7 @@ class _HomeScreenState extends State<HomeScreen> {
             else if (!snapshot.hasData)
               const _EmptyLine('Loading notices...')
             else if (notices.isEmpty)
-              const _EmptyLine('No notices for your area right now.')
+              _EmptyLine(tr('home.noNotices'))
             else
               for (final notice in notices) _NoticeTile(notice: notice),
           ],
@@ -664,13 +670,13 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionTitle(
-              'Emergency Contacts',
+              tr('home.emergencyContacts'),
               icon: Icons.phone_in_talk_rounded,
               color: AppTheme.red,
               trailing: TextButton(
                 onPressed: () =>
                     _push(const InfoDirectoryScreen(kind: InfoKind.contact)),
-                child: const Text('View all'),
+                child: Text(tr('home.viewAll')),
               ),
             ),
             if (snapshot.hasError)
@@ -707,9 +713,7 @@ class _NoticeTile extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border(left: BorderSide(color: color, width: 5)),
-        boxShadow: const [
-          BoxShadow(color: Color(0x0F000000), blurRadius: 8),
-        ],
+        boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 8)],
       ),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(
@@ -717,10 +721,7 @@ class _NoticeTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              StatusChip(
-                notice.categoryLabel,
-                color: color,
-              ),
+              StatusChip(notice.categoryLabel, color: color),
               const Spacer(),
               if (when != null)
                 Text(

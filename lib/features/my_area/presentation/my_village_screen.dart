@@ -14,6 +14,7 @@ import '../../info_directory/data/info_entry.dart';
 import '../../water_calendar/presentation/water_calendar_screen.dart';
 import '../../water_schedule/data/models/water_schedule_model.dart';
 import 'my_area_screen.dart';
+import '../../../core/l10n/strings.dart';
 
 /// Feeds for My Village: the home feeds plus the citizen's own complaints.
 class VillageFeeds extends FirestoreHomeFeeds {
@@ -139,7 +140,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
             children: [
               Expanded(
                 child: Text(
-                  _urban ? 'My City' : 'My Village',
+                  tr(_urban ? 'village.myCity' : 'village.myVillage'),
                   style: const TextStyle(color: Colors.white70, fontSize: 13),
                 ),
               ),
@@ -330,8 +331,8 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SectionTitle(
-              'Water Disruptions',
+            SectionTitle(
+              tr('village.disruptions'),
               icon: Icons.water_damage_rounded,
               color: AppTheme.red,
             ),
@@ -449,8 +450,8 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionTitle(
-          'Complaint Status',
+        SectionTitle(
+          tr('village.complaints'),
           icon: Icons.assignment_rounded,
           color: AppTheme.orange,
         ),
@@ -500,8 +501,8 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const SectionTitle(
-              'Officials and Help Contacts',
+            SectionTitle(
+              tr('village.contacts'),
               icon: Icons.support_agent_rounded,
               color: AppTheme.teal,
             ),

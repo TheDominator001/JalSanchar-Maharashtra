@@ -50,7 +50,6 @@ class _VideoForm extends StatefulWidget {
 
 class _VideoFormState extends State<_VideoForm> {
   final _formKey = GlobalKey<FormState>();
-  final _name = TextEditingController();
   final _url = TextEditingController();
   final _taluka = TextEditingController();
   final _village = TextEditingController();
@@ -75,7 +74,7 @@ class _VideoFormState extends State<_VideoForm> {
 
   @override
   void dispose() {
-    for (final c in [_name, _url, _taluka, _village, _colony, _remarks]) {
+    for (final c in [_url, _taluka, _village, _colony, _remarks]) {
       c.dispose();
     }
     super.dispose();
@@ -90,7 +89,6 @@ class _VideoFormState extends State<_VideoForm> {
     try {
       await FirebaseFirestore.instance.collection('video_submissions').add({
         'submittedBy': widget.user.uid,
-        'submitterName': _name.text.trim(),
         'videoUrl': _url.text.trim(),
         'scopeId': _district,
         'taluka': _taluka.text.trim(),
@@ -127,7 +125,6 @@ class _VideoFormState extends State<_VideoForm> {
             '(for example on YouTube or Google Drive).',
           ),
           const SizedBox(height: 12),
-          _field(_name, 'Your name', min: 2),
           _field(_url, 'Video link (https://…)', min: 12, url: true),
           DropdownButtonFormField<String>(
             initialValue: _district,

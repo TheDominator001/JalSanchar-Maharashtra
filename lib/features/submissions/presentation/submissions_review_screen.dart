@@ -168,7 +168,7 @@ class _SubmissionsReviewScreenState extends State<SubmissionsReviewScreen> {
                     if ((d['colony']?.toString() ?? '').isNotEmpty)
                       Text('Colony: ${d['colony']}'),
                     Text(
-                      'By ${d['submitterName']} · ${_date(d['createdAt'])} · '
+                      '${_date(d['createdAt'])} · '
                       '${status[0].toUpperCase()}${status.substring(1)}',
                     ),
                     if ((d['remarks']?.toString() ?? '').isNotEmpty)

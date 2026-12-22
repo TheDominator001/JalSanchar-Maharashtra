@@ -1219,7 +1219,6 @@ service cloud.firestore {
       return signedIn()
         && data.keys().hasOnly([
           'submittedBy',
-          'submitterName',
           'videoUrl',
           'scopeId',
           'taluka',
@@ -1232,7 +1231,6 @@ service cloud.firestore {
           'updatedAt'
         ])
         && data.submittedBy == request.auth.uid
-        && boundedText(data.submitterName, 2, 120)
         && boundedText(data.videoUrl, 12, 500)
         && data.videoUrl.matches('^https://.+')
         && isDistrict(data.scopeId)
