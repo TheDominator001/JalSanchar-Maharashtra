@@ -997,6 +997,34 @@ service cloud.firestore {
         );
     }
 
+    // Complaints filed before levels existed have no firstLevel. Every
+    // complaint filed before this cutoff (22 Dec 2026, 13:15 UTC, before
+    // these rules could be deployed) is one of them, so the State
+    // Administrator may list those and, once, send each to its district
+    // office (firstLevel 2) with an audit entry.
+    function legacyComplaintCutoff() {
+      return timestamp.date(2026, 12, 22) + duration.value(13, 'h') + duration.value(15, 'm');
+    }
+
+    function stateCanRouteOldComplaint(c) {
+      return c.createdAt < legacyComplaintCutoff()
+        && !('firstLevel' in c)
+        && isStateAdministrator();
+    }
+
+    function validOldComplaintRouting(complaintId) {
+      let before = resource.data;
+      let after = request.resource.data;
+      return stateCanRouteOldComplaint(before)
+        && !('firstLevel' in before)
+        && after.diff(before).affectedKeys().hasOnly([
+          'firstLevel', 'updatedBy', 'updatedAt', 'lastAuditId'
+        ])
+        && after.firstLevel == 2
+        && stampedNow()
+        && auditedBy('complaints', complaintId);
+    }
+
     function canHandleComplaint(c) {
       return hasOfficialAccount()
         && levelReached(c, complaintLevelFor(officialAccount(), c));
@@ -1780,9 +1808,11 @@ service cloud.firestore {
       allow create: if validComplaintCreate(complaintId);
 
       allow read: if (signedIn() && resource.data.userId == request.auth.uid)
-        || canHandleComplaint(resource.data);
+        || canHandleComplaint(resource.data)
+        || stateCanRouteOldComplaint(resource.data);
 
-      allow update: if validComplaintOfficialUpdate(complaintId);
+      allow update: if validComplaintOfficialUpdate(complaintId)
+        || validOldComplaintRouting(complaintId);
 
       allow delete: if false;
 

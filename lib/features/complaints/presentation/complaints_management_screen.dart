@@ -78,10 +78,80 @@ class _ComplaintsManagementScreenState
     }
   }
 
+  /// One-time step for complaints filed before levels existed: only the
+  /// citizen could see them until they are sent to their district.
+  Future<void> _routeOldComplaints() async {
+    try {
+      final old = await _repository.findOldComplaints();
+      if (!mounted) return;
+      if (old.isEmpty) {
+        AdminDialogs.showMessage(
+          context,
+          'There are no older complaints to send.',
+          success: true,
+        );
+        return;
+      }
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Send older complaints to districts?'),
+          content: Text(
+            '${old.length} complaint${old.length == 1 ? ' was' : 's were'} '
+            'filed before complaints went to the Gram Panchayat or ward '
+            'first. Officials cannot see them yet.\n\n'
+            'Each will go to its district office now, and to you after '
+            '${ComplaintLevels.stepDays} days if it is still open. Only '
+            'this routing changes, and each change is recorded in the '
+            'audit history.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Send'),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+      var done = 0;
+      for (final c in old) {
+        await _repository.sendOldComplaintToDistrict(c);
+        done++;
+      }
+      if (!mounted) return;
+      AdminDialogs.showMessage(
+        context,
+        '$done older complaint${done == 1 ? '' : 's'} sent to the district '
+        'offices.',
+        success: true,
+      );
+      setState(() => _stream = _repository.watchForOfficial(widget.account));
+    } catch (error) {
+      if (mounted) {
+        AdminDialogs.showMessage(context, AdminDialogs.describe(error));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Complaints')),
+      appBar: AppBar(
+        title: const Text('Complaints'),
+        actions: [
+          if (widget.account.isStateAdministrator)
+            IconButton(
+              tooltip: 'Send older complaints to districts',
+              icon: const Icon(Icons.move_up_rounded),
+              onPressed: _routeOldComplaints,
+            ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(

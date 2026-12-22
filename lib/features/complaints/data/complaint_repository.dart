@@ -580,6 +580,34 @@ class ComplaintRepository {
     return file;
   }
 
+  /// Complaints filed before levels existed, all before this moment
+  /// (matches `legacyComplaintCutoff` in firestore.rules).
+  static final DateTime oldComplaintCutoff = DateTime.utc(2026, 12, 22, 13, 15);
+
+  /// State Administrator: old complaints that have no starting level.
+  Future<List<Complaint>> findOldComplaints() async {
+    final snap = await _complaints
+        .where('createdAt', isLessThan: Timestamp.fromDate(oldComplaintCutoff))
+        .get();
+    return [
+      for (final d in snap.docs)
+        if (!d.data().containsKey('firstLevel'))
+          Complaint.fromJson(d.id, d.data()),
+    ];
+  }
+
+  /// State Administrator: sends an old complaint to its district office,
+  /// with an audit entry. Only the starting level changes.
+  Future<void> sendOldComplaintToDistrict(Complaint complaint) {
+    return _writer.write(
+      target: _complaints.doc(complaint.id),
+      action: 'complaint_routed',
+      scopeId: complaint.scopeId,
+      reason: 'Filed before complaint levels; sent to the district office.',
+      changes: {'firstLevel': ComplaintLevels.district},
+    );
+  }
+
   Future<void> updateStatus(
     Complaint complaint,
     ComplaintStatus status, {

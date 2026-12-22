@@ -282,6 +282,13 @@ beforeEach(async () => {
         updatedAt: Timestamp.now(),
       });
     }
+    const legacy = complaint(CITIZEN);
+    delete legacy.firstLevel;
+    await setDoc(doc(admin, "complaints", "old-1"), {
+      ...legacy,
+      createdAt: Timestamp.fromDate(new Date("2026-12-20T10:00:00Z")),
+      updatedAt: Timestamp.now(),
+    });
     await setDoc(doc(admin, "complaints", "e-ward"), {
       ...complaint(CITIZEN, {
         areaType: "urban",
@@ -832,6 +839,21 @@ test("Officials' lists ask only for complaints that have reached them", async ()
   await assertFails(state());
   const listed = await state(where("firstLevel", "==", 0), where("createdAt", "<=", step(3)));
   assert.deepEqual(listed.docs.map((d) => d.id), ["e-10d"]);
+});
+
+test("The State Administrator sends complaints filed before levels to the district", async () => {
+  const cutoff = Timestamp.fromDate(new Date("2026-12-22T13:15:00Z"));
+  const state = db(STATE_ADMIN);
+  await assertSucceeds(getDocs(query(collection(state, "complaints"), where("createdAt", "<", cutoff))));
+  await assertFails(getDocs(collection(state, "complaints")));
+  await assertFails(getDoc(doc(db(PUNE_DISTRICT), "complaints", "old-1")));
+  const route = (uid, id, firstLevel) =>
+    audited(uid, "complaints", id, "complaints", "complaint_routed", { firstLevel }, { scopeId: "Pune" });
+  await assertFails(route(PUNE_DISTRICT, "old-1", 2));
+  await assertFails(route(STATE_ADMIN, "old-1", 0));
+  await assertFails(route(STATE_ADMIN, "e-10d", 2));
+  await assertSucceeds(route(STATE_ADMIN, "old-1", 2));
+  await assertSucceeds(getDoc(doc(db(PUNE_DISTRICT), "complaints", "old-1")));
 });
 
 test("Only the State Administrator keeps the list of staffed areas", async () => {
