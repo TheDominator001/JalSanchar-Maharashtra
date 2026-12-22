@@ -116,7 +116,7 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 status.toLowerCase() == 'pending'
-                    ? 'Your official registration application is awaiting review by the State Administrator.'
+                    ? 'Your official registration application is awaiting approval by the office above yours or the State Administrator.'
                     : status.toLowerCase() == 'approved'
                         ? 'Your application has been approved. Please sign in again to access the administrator portal.'
                         : 'Your application was not approved. Please contact the State Administrator for further information.',
