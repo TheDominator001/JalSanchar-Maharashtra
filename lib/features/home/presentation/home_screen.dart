@@ -718,7 +718,7 @@ class _NoticeTile extends StatelessWidget {
           Row(
             children: [
               StatusChip(
-                notice.category.isEmpty ? notice.priority.label : notice.category,
+                notice.categoryLabel,
                 color: color,
               ),
               const Spacer(),

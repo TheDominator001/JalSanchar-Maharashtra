@@ -1,430 +1,326 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/scope/district_scope.dart';
 import '../../../shared/services/selected_area_storage.dart';
+import '../../../shared/services/supply_log_storage.dart';
+import '../../../shared/widgets/jal_ui.dart';
+import '../../announcements/data/models/official_update_model.dart';
+import '../../announcements/data/repositories/official_update_repository.dart';
 import '../../water_schedule/data/models/water_schedule_model.dart';
 import '../../water_schedule/data/repositories/water_schedule_repository.dart';
 
+/// Where the calendar gets published schedules and notices. Tests pass
+/// their own.
+abstract class CalendarFeeds {
+  Future<Map<String, String?>> savedArea();
+  Stream<List<WaterScheduleModel>> schedules(String scopeId);
+  Stream<List<OfficialUpdateModel>> notices(String scopeId);
+}
+
+class FirestoreCalendarFeeds implements CalendarFeeds {
+  const FirestoreCalendarFeeds();
+
+  @override
+  Future<Map<String, String?>> savedArea() =>
+      SelectedAreaStorage.getSavedArea();
+
+  @override
+  Stream<List<WaterScheduleModel>> schedules(String scopeId) =>
+      WaterScheduleRepository().watchPublished(scopeId);
+
+  @override
+  Stream<List<OfficialUpdateModel>> notices(String scopeId) =>
+      OfficialUpdateRepository().watchPublished(
+        kind: OfficialUpdateKind.notice,
+        districtScopeId: scopeId,
+      );
+}
+
+/// What the calendar shows for one day.
+class DayInfo {
+  final List<WaterScheduleModel> supply;
+  final List<WaterScheduleModel> releases;
+  final List<OfficialUpdateModel> problems;
+  final SupplyMark? mark;
+
+  const DayInfo({
+    this.supply = const [],
+    this.releases = const [],
+    this.problems = const [],
+    this.mark,
+  });
+}
+
+bool _covers(DateTime? from, DateTime? to, DateTime day) {
+  final d = DateTime(day.year, day.month, day.day);
+  if (from != null && d.isBefore(DateTime(from.year, from.month, from.day))) {
+    return false;
+  }
+  if (to != null && d.isAfter(DateTime(to.year, to.month, to.day))) {
+    return false;
+  }
+  return from != null || to != null;
+}
+
+/// Works out the colours of a day from published records and the citizen's
+/// own log. A notice with dates counts as a supply problem on those days.
+DayInfo dayInfo(
+  DateTime day,
+  List<WaterScheduleModel> schedules,
+  List<OfficialUpdateModel> notices,
+  Map<String, SupplyMark> log,
+) {
+  return DayInfo(
+    supply: schedules
+        .where(
+          (s) => s.type == WaterScheduleType.waterSupply && s.appliesOn(day),
+        )
+        .toList(),
+    releases: schedules
+        .where(
+          (s) => s.type == WaterScheduleType.damRelease && s.appliesOn(day),
+        )
+        .toList(),
+    problems: notices
+        .where((n) => _covers(n.effectiveFrom, n.effectiveTo, day))
+        .toList(),
+    mark: log[SupplyLogStorage.dayKey(day)],
+  );
+}
+
 class WaterCalendarScreen extends StatefulWidget {
-  const WaterCalendarScreen({super.key});
+  final CalendarFeeds feeds;
+
+  const WaterCalendarScreen({
+    super.key,
+    this.feeds = const FirestoreCalendarFeeds(),
+  });
 
   @override
   State<WaterCalendarScreen> createState() => _WaterCalendarScreenState();
 }
 
 class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
-  DateTime displayedMonth = DateTime(DateTime.now().year, DateTime.now().month);
-  DateTime selectedDate = DateTime.now();
-
-  final WaterScheduleRepository _repository = WaterScheduleRepository();
+  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime _selected = DateTime.now();
 
   bool _loadingArea = true;
-  String? _savedDistrictName;
-  String? _scopeId;
+  String? _placeName;
   Stream<List<WaterScheduleModel>>? _schedules;
+  Stream<List<OfficialUpdateModel>>? _notices;
+  Map<String, SupplyMark> _log = {};
+
+  static const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
   @override
   void initState() {
     super.initState();
-    _loadArea();
+    _load();
   }
 
-  Future<void> _loadArea() async {
-    final saved = await SelectedAreaStorage.getSavedArea();
-    final districtName = saved['districtName'];
-    final scopeId = DistrictScope.fromName(districtName);
-
+  Future<void> _load() async {
+    final saved = await widget.feeds.savedArea();
+    final log = await SupplyLogStorage.load();
+    final scopeId = DistrictScope.fromName(saved['districtName']);
     if (!mounted) return;
-
     setState(() {
       _loadingArea = false;
-      _savedDistrictName = districtName;
-      _scopeId = scopeId;
-      _schedules = scopeId == null ? null : _repository.watchPublished(scopeId);
+      _log = log;
+      _placeName =
+          saved['villageName'] ??
+          saved['urbanBodyName'] ??
+          saved['districtName'];
+      _schedules = scopeId == null ? null : widget.feeds.schedules(scopeId);
+      _notices = scopeId == null ? null : widget.feeds.notices(scopeId);
     });
   }
 
-  static const List<String> _weekdays = [
-    'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun',
-  ];
-
-  String get _monthTitle {
-    const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
-    ];
-    return '${months[displayedMonth.month - 1]} ${displayedMonth.year}';
+  Future<void> _mark(SupplyMark? mark) async {
+    final log = await SupplyLogStorage.set(_selected, mark);
+    if (mounted) setState(() => _log = log);
   }
 
-  int get _daysInMonth =>
-      DateTime(displayedMonth.year, displayedMonth.month + 1, 0).day;
-
-  int get _firstWeekdayOffset =>
-      DateTime(displayedMonth.year, displayedMonth.month, 1).weekday - 1;
-
-  void _changeMonth(int amount) {
-    setState(() {
-      displayedMonth = DateTime(
-        displayedMonth.year,
-        displayedMonth.month + amount,
-      );
-      selectedDate = DateTime(
-        displayedMonth.year,
-        displayedMonth.month,
-        1,
-      );
-    });
-  }
-
-  bool _isSameDay(DateTime first, DateTime second) =>
-      first.year == second.year &&
-      first.month == second.month &&
-      first.day == second.day;
+  bool _same(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Water Supply Calendar'),
-      ),
-      body: SafeArea(
-        child: _schedules == null
-            ? _buildCalendar(const [], null)
-            : StreamBuilder<List<WaterScheduleModel>>(
-                stream: _schedules,
-                builder: (context, snapshot) => _buildCalendar(
-                  snapshot.data ?? const [],
-                  snapshot,
-                ),
-              ),
-      ),
-    );
-  }
-
-  Widget _buildCalendar(
-    List<WaterScheduleModel> schedules,
-    AsyncSnapshot<List<WaterScheduleModel>>? snapshot,
-  ) {
-    final cells = _firstWeekdayOffset + _daysInMonth;
-    final rowCount = (cells / 7).ceil();
-    final selectedSchedules = schedules
-        .where((schedule) => schedule.appliesOn(selectedDate))
-        .toList();
-
-    return ListView(
-          padding: const EdgeInsets.all(16),
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTheme.lightBlue,
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Row(
-                children: [
-                  Icon(
-                    Icons.calendar_month_rounded,
-                    color: AppTheme.primaryBlue,
-                    size: 34,
-                  ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Monthly Water Supply Calendar',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.darkBlue,
-                          ),
-                        ),
-                        SizedBox(height: 5),
-                        Text(
-                          'View scheduled supply information for your area.',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            _buildStatusNotice(snapshot),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                IconButton(
-                  onPressed: () => _changeMonth(-1),
-                  icon: const Icon(Icons.chevron_left_rounded),
-                  tooltip: 'Previous month',
-                ),
-                Expanded(
-                  child: Text(
-                    _monthTitle,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => _changeMonth(1),
-                  icon: const Icon(Icons.chevron_right_rounded),
-                  tooltip: 'Next month',
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: _weekdays
-                  .map(
-                    (day) => Expanded(
-                      child: Center(
-                        child: Text(
-                          day,
-                          style: const TextStyle(
-                            color: Colors.black54,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-            const SizedBox(height: 8),
-            ...List.generate(rowCount, (row) {
-              return Row(
-                children: List.generate(7, (column) {
-                  final dayNumber = row * 7 + column - _firstWeekdayOffset + 1;
-
-                  if (dayNumber < 1 || dayNumber > _daysInMonth) {
-                    return const Expanded(child: SizedBox(height: 46));
-                  }
-
-                  final date = DateTime(
-                    displayedMonth.year,
-                    displayedMonth.month,
-                    dayNumber,
-                  );
-                  final isSelected = _isSameDay(date, selectedDate);
-                  final isToday = _isSameDay(date, DateTime.now());
-
-                  return Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(10),
-                        onTap: () {
-                          setState(() {
-                            selectedDate = date;
-                          });
-                        },
-                        child: Container(
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppTheme.primaryBlue
-                                : isToday
-                                    ? AppTheme.lightBlue
-                                    : Colors.transparent,
-                            borderRadius: BorderRadius.circular(10),
-                            border: isToday && !isSelected
-                                ? Border.all(color: AppTheme.primaryBlue)
-                                : null,
-                          ),
-                          alignment: Alignment.center,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                '$dayNumber',
-                                style: TextStyle(
-                                  color: isSelected
-                                      ? Colors.white
-                                      : Colors.black87,
-                                  fontWeight: isSelected || isToday
-                                      ? FontWeight.bold
-                                      : FontWeight.normal,
-                                ),
-                              ),
-                              if (schedules.any((item) => item.appliesOn(date)))
-                                Container(
-                                  margin: const EdgeInsets.only(top: 2),
-                                  width: 5,
-                                  height: 5,
-                                  decoration: BoxDecoration(
-                                    color: isSelected
-                                        ? Colors.white
-                                        : AppTheme.primaryBlue,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }),
-              );
-            }),
-            const SizedBox(height: 20),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${selectedDate.day} ${_monthName(selectedDate.month)} '
-                      '${selectedDate.year}',
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (selectedSchedules.isEmpty)
-                      const Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.event_note_rounded,
-                            color: AppTheme.primaryBlue,
-                          ),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'No published water schedule covers this date.',
-                              style: TextStyle(fontSize: 13),
-                            ),
-                          ),
-                        ],
-                      )
-                    else
-                      ...selectedSchedules.map(_buildScheduleDetails),
-                  ],
-                ),
-              ),
+            Text('Water Calendar'),
+            Text(
+              'पाणी दिवस कॅलेंडर',
+              style: TextStyle(fontSize: 12, color: Colors.white70),
             ),
           ],
-        );
-  }
-
-  Widget _buildStatusNotice(
-    AsyncSnapshot<List<WaterScheduleModel>>? snapshot,
-  ) {
-    final IconData icon;
-    final String message;
-    Widget? action;
-
-    if (_loadingArea) {
-      icon = Icons.hourglass_top_rounded;
-      message = 'Loading your saved area...';
-    } else if (_savedDistrictName == null) {
-      icon = Icons.location_off_rounded;
-      message = 'Save your area in My Area to see published water schedules '
-          'for your district.';
-      action = TextButton(
-        onPressed: () => context.go('/my-area'),
-        child: const Text('Open My Area'),
-      );
-    } else if (_scopeId == null) {
-      icon = Icons.help_outline_rounded;
-      message = 'Your saved district "$_savedDistrictName" could not be '
-          'matched to a Maharashtra district, so schedules cannot be shown.';
-    } else if (snapshot != null && snapshot.hasError) {
-      icon = Icons.cloud_off_rounded;
-      message = 'Schedules for $_scopeId could not be loaded. Check your '
-          'connection and try again.';
-    } else if (snapshot == null || !snapshot.hasData) {
-      icon = Icons.hourglass_top_rounded;
-      message = 'Loading published schedules for $_scopeId...';
-    } else if (snapshot.data!.isEmpty) {
-      icon = Icons.info_outline_rounded;
-      message = 'No water schedule has been published for $_scopeId yet. '
-          'Dates with a published schedule are marked with a dot.';
-    } else {
-      icon = Icons.verified_rounded;
-      message = 'Showing official schedules published for $_scopeId. '
-          'Dates with a schedule are marked with a dot.';
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.amber.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.amber.withValues(alpha: 0.5)),
+        ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, color: Colors.orange),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Text(message, style: const TextStyle(fontSize: 12)),
+      body: StreamBuilder<List<WaterScheduleModel>>(
+        stream: _schedules,
+        builder: (context, scheduleSnap) =>
+            StreamBuilder<List<OfficialUpdateModel>>(
+              stream: _notices,
+              builder: (context, noticeSnap) => _body(
+                scheduleSnap.data ?? const [],
+                noticeSnap.data ?? const [],
+                failed: scheduleSnap.hasError || noticeSnap.hasError,
               ),
-            ],
-          ),
-          ?action,
-        ],
+            ),
       ),
     );
   }
 
-  Widget _buildScheduleDetails(WaterScheduleModel schedule) {
-    final end = schedule.effectiveTo;
-    final dates = end == null
-        ? 'From ${_formatDate(schedule.effectiveFrom)}'
-        : '${_formatDate(schedule.effectiveFrom)} to ${_formatDate(end)}';
+  Widget _body(
+    List<WaterScheduleModel> schedules,
+    List<OfficialUpdateModel> notices, {
+    required bool failed,
+  }) {
+    final now = DateTime.now();
+    final monthLog = _log.entries.where(
+      (e) => e.key.startsWith(
+        '${_month.year}-${_month.month.toString().padLeft(2, '0')}',
+      ),
+    );
+    final came = monthLog.where((e) => e.value == SupplyMark.came).length;
+    final missed = monthLog.where((e) => e.value == SupplyMark.missed).length;
+    final gap = SupplyLogStorage.averageGap(_log, now);
 
-    final lines = <String>[
-      schedule.type.label,
-      if (schedule.areaDescription != null) 'Area: ${schedule.areaDescription}',
-      if (schedule.damName != null) 'Dam: ${schedule.damName}',
-      dates,
-      if (schedule.timings != null) 'Timings: ${schedule.timings}',
-      if (schedule.frequency != null) 'Frequency: ${schedule.frequency}',
-      if (schedule.notes != null) schedule.notes!,
-      'Source: ${schedule.dataSource}',
-    ];
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        _areaChip(),
+        if (failed)
+          const Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: Text(
+              'Some official information could not be loaded. '
+              'Pull down or open the calendar again.',
+              style: TextStyle(color: AppTheme.red, fontSize: 12),
+            ),
+          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            _stat('Water came', '$came', 'days this month', AppTheme.green),
+            const SizedBox(width: 10),
+            _stat('No water', '$missed', 'days this month', AppTheme.red),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _gapCard(gap),
+        const SizedBox(height: 14),
+        _calendarCard(schedules, notices),
+        const SizedBox(height: 14),
+        _dayPanel(dayInfo(_selected, schedules, notices, _log)),
+      ],
+    );
+  }
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+  Widget _areaChip() {
+    return InkWell(
+      onTap: () => context.go('/my-area'),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppTheme.lightBlue,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.location_on_rounded, color: AppTheme.primaryBlue),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                _loadingArea
+                    ? 'Loading...'
+                    : _placeName ?? 'Choose your area to see its schedule',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _stat(String label, String value, String note, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: color.withValues(alpha: 0.35)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+            ),
+            Text(
+              value,
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+            Text(
+              note,
+              style: const TextStyle(fontSize: 11, color: Colors.black45),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _gapCard(double? gap) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE3EAF3)),
+      ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.water_drop_rounded, color: AppTheme.primaryBlue),
-          const SizedBox(width: 10),
+          const CircleAvatar(
+            backgroundColor: AppTheme.lightBlue,
+            child: Icon(Icons.timelapse_rounded, color: AppTheme.primaryBlue),
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Text(
+                  'Water comes every',
+                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                ),
                 Text(
-                  schedule.title,
+                  gap == null
+                      ? 'Mark 2 or more water days to see'
+                      : '${gap.toStringAsFixed(gap % 1 == 0 ? 0 : 1)} days on average',
                   style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.darkBlue,
                   ),
                 ),
-                const SizedBox(height: 4),
-                ...lines.map(
-                  (line) => Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(line, style: const TextStyle(fontSize: 13)),
-                  ),
+                const Text(
+                  'From your own marks over the last 60 days',
+                  style: TextStyle(fontSize: 11, color: Colors.black45),
                 ),
               ],
             ),
@@ -434,14 +330,381 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
     );
   }
 
-  String _formatDate(DateTime date) =>
-      '${date.day} ${_monthName(date.month)} ${date.year}';
+  Widget _calendarCard(
+    List<WaterScheduleModel> schedules,
+    List<OfficialUpdateModel> notices,
+  ) {
+    final days = DateTime(_month.year, _month.month + 1, 0).day;
+    final offset = DateTime(_month.year, _month.month).weekday - 1;
+    final rows = ((offset + days) / 7).ceil();
 
-  String _monthName(int month) {
-    const months = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December',
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14123F7A),
+            blurRadius: 14,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Previous month',
+                onPressed: () => setState(
+                  () => _month = DateTime(_month.year, _month.month - 1),
+                ),
+                icon: const Icon(Icons.chevron_left_rounded),
+              ),
+              Expanded(
+                child: Text(
+                  DateFormat('MMMM yyyy').format(_month),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.darkBlue,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Next month',
+                onPressed: () => setState(
+                  () => _month = DateTime(_month.year, _month.month + 1),
+                ),
+                icon: const Icon(Icons.chevron_right_rounded),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              for (final d in _weekdays)
+                Expanded(
+                  child: Center(
+                    child: Text(
+                      d,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: d == 'Sun' ? AppTheme.red : Colors.black54,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          for (var r = 0; r < rows; r++)
+            Row(
+              children: [
+                for (var c = 0; c < 7; c++)
+                  Expanded(
+                    child: _dayCell(
+                      r * 7 + c - offset + 1,
+                      days,
+                      schedules,
+                      notices,
+                    ),
+                  ),
+              ],
+            ),
+          const SizedBox(height: 10),
+          const Wrap(
+            spacing: 14,
+            runSpacing: 6,
+            children: [
+              _Legend(color: AppTheme.green, label: 'Water came (your mark)'),
+              _Legend(color: AppTheme.red, label: 'No water (your mark)'),
+              _Legend(
+                color: AppTheme.primaryBlue,
+                label: 'Supply scheduled',
+                ring: true,
+              ),
+              _Legend(color: AppTheme.orange, label: 'Official notice'),
+              _Legend(color: AppTheme.purple, label: 'Dam release', ring: true),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _dayCell(
+    int day,
+    int days,
+    List<WaterScheduleModel> schedules,
+    List<OfficialUpdateModel> notices,
+  ) {
+    if (day < 1 || day > days) return const SizedBox(height: 46);
+    final date = DateTime(_month.year, _month.month, day);
+    final info = dayInfo(date, schedules, notices, _log);
+    final selected = _same(date, _selected);
+    final today = _same(date, DateTime.now());
+
+    Color? fill;
+    if (info.mark == SupplyMark.came) fill = AppTheme.green;
+    if (info.mark == SupplyMark.missed) fill = AppTheme.red;
+    final ring = info.supply.isNotEmpty
+        ? AppTheme.primaryBlue
+        : info.releases.isNotEmpty
+        ? AppTheme.purple
+        : null;
+
+    return GestureDetector(
+      onTap: () => setState(() => _selected = date),
+      child: SizedBox(
+        height: 46,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              height: 38,
+              width: 38,
+              decoration: BoxDecoration(
+                color:
+                    fill ??
+                    (today
+                        ? const Color(0xFFFFE7A8)
+                        : selected
+                        ? AppTheme.lightBlue
+                        : null),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: selected
+                      ? AppTheme.darkBlue
+                      : ring ?? Colors.transparent,
+                  width: selected ? 2.2 : 2,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                '$day',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: today || selected || fill != null
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  color: fill != null ? Colors.white : Colors.black87,
+                ),
+              ),
+            ),
+            if (info.problems.isNotEmpty)
+              Positioned(
+                top: 2,
+                right: 6,
+                child: Container(
+                  height: 10,
+                  width: 10,
+                  decoration: BoxDecoration(
+                    color: AppTheme.orange,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.5),
+                  ),
+                ),
+              ),
+            if (info.mark == SupplyMark.came)
+              const Positioned(
+                bottom: 0,
+                right: 4,
+                child: Icon(
+                  Icons.check_circle,
+                  size: 14,
+                  color: AppTheme.darkBlue,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dayPanel(DayInfo info) {
+    final isFuture = _selected.isAfter(DateTime.now());
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE3EAF3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            DateFormat('EEEE, d MMMM yyyy').format(_selected),
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.darkBlue,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (!isFuture) ...[
+            const Text(
+              'Did water come on this day?',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _markButton(
+                    'Water came',
+                    Icons.water_drop_rounded,
+                    AppTheme.green,
+                    SupplyMark.came,
+                    info.mark,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _markButton(
+                    'No water',
+                    Icons.format_color_reset_rounded,
+                    AppTheme.red,
+                    SupplyMark.missed,
+                    info.mark,
+                  ),
+                ),
+              ],
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'Your marks stay on this phone only.',
+                style: TextStyle(fontSize: 11, color: Colors.black45),
+              ),
+            ),
+            const Divider(height: 24),
+          ],
+          if (info.supply.isEmpty &&
+              info.releases.isEmpty &&
+              info.problems.isEmpty)
+            const Text(
+              'No official schedule or notice for this day.',
+              style: TextStyle(fontSize: 13, color: Colors.black54),
+            ),
+          for (final s in [...info.supply, ...info.releases]) _scheduleTile(s),
+          for (final n in info.problems) _noticeTile(n),
+        ],
+      ),
+    );
+  }
+
+  Widget _markButton(
+    String label,
+    IconData icon,
+    Color color,
+    SupplyMark mark,
+    SupplyMark? current,
+  ) {
+    final on = current == mark;
+    return OutlinedButton.icon(
+      style: OutlinedButton.styleFrom(
+        backgroundColor: on ? color : Colors.white,
+        foregroundColor: on ? Colors.white : color,
+        side: BorderSide(color: color),
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      onPressed: () => _mark(on ? null : mark),
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+    );
+  }
+
+  Widget _scheduleTile(WaterScheduleModel s) {
+    final release = s.type == WaterScheduleType.damRelease;
+    final color = release ? AppTheme.purple : AppTheme.primaryBlue;
+    final lines = [
+      if (s.timings != null) 'Time: ${s.timings}',
+      if (s.frequency != null) 'How often: ${s.frequency}',
+      if (s.areaDescription != null) 'Area: ${s.areaDescription}',
+      if (s.damName != null) 'Dam: ${s.damName}',
+      if (s.notes != null) s.notes!,
+      'Source: ${s.dataSource}',
     ];
-    return months[month - 1];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border(left: BorderSide(color: color, width: 4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          StatusChip(s.type.label, color: color),
+          const SizedBox(height: 6),
+          Text(s.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+          for (final l in lines)
+            Text(l, style: const TextStyle(fontSize: 12.5)),
+        ],
+      ),
+    );
+  }
+
+  Widget _noticeTile(OfficialUpdateModel n) {
+    final color = noticeColor(n.priority);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border(left: BorderSide(color: color, width: 4)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          StatusChip(n.categoryLabel, color: color),
+          const SizedBox(height: 6),
+          Text(n.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(n.message, style: const TextStyle(fontSize: 12.5)),
+        ],
+      ),
+    );
+  }
+}
+
+/// Notice colours by priority: red urgent, orange important, green normal.
+Color noticeColor(OfficialUpdatePriority priority) => switch (priority) {
+  OfficialUpdatePriority.urgent => AppTheme.red,
+  OfficialUpdatePriority.high => AppTheme.orange,
+  OfficialUpdatePriority.normal => AppTheme.green,
+};
+
+class _Legend extends StatelessWidget {
+  final Color color;
+  final String label;
+  final bool ring;
+
+  const _Legend({required this.color, required this.label, this.ring = false});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          height: 12,
+          width: 12,
+          decoration: BoxDecoration(
+            color: ring ? null : color,
+            shape: BoxShape.circle,
+            border: Border.all(color: color, width: 2),
+          ),
+        ),
+        const SizedBox(width: 5),
+        Text(label, style: const TextStyle(fontSize: 11)),
+      ],
+    );
   }
 }

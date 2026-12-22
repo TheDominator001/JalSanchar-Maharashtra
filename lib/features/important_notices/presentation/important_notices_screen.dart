@@ -171,22 +171,22 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
   String _priorityLabel(NoticePriority priority) {
     switch (priority) {
       case NoticePriority.urgent:
-        return 'URGENT';
+        return 'Urgent';
       case NoticePriority.high:
-        return 'HIGH PRIORITY';
+        return 'Important';
       case NoticePriority.normal:
-        return 'GENERAL';
+        return 'Update';
     }
   }
 
   Color _priorityColor(NoticePriority priority) {
     switch (priority) {
       case NoticePriority.urgent:
-        return Colors.red.shade700;
+        return AppTheme.red;
       case NoticePriority.high:
-        return Colors.deepOrange.shade700;
+        return AppTheme.orange;
       case NoticePriority.normal:
-        return AppTheme.primaryBlue;
+        return AppTheme.green;
     }
   }
 
@@ -285,39 +285,50 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppTheme.lightBlue,
-                borderRadius: BorderRadius.circular(16),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFE3EAF3)),
               ),
-              child: const Row(
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
-                    Icons.notifications_active_rounded,
-                    color: AppTheme.primaryBlue,
-                    size: 34,
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.info_rounded,
+                        color: AppTheme.primaryBlue,
+                        size: 20,
+                      ),
+                      SizedBox(width: 6),
+                      Text(
+                        'How to read the colours',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.darkBlue,
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Important Notices',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.darkBlue,
-                          ),
-                        ),
-                        SizedBox(height: 5),
-                        Text(
-                          'Priority water-service information and public '
-                          'advisories.',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ],
-                    ),
+                  SizedBox(height: 10),
+                  _ColourKey(
+                    color: AppTheme.red,
+                    icon: Icons.error_rounded,
+                    title: 'Urgent',
+                    text: 'Supply stopped, burst pipeline or unsafe water.',
+                  ),
+                  _ColourKey(
+                    color: AppTheme.orange,
+                    icon: Icons.notification_important_rounded,
+                    title: 'Important',
+                    text: 'Advance notice: timing change or planned work.',
+                  ),
+                  _ColourKey(
+                    color: AppTheme.green,
+                    icon: Icons.check_circle_rounded,
+                    title: 'Update',
+                    text: 'Supply restored or general information.',
                   ),
                 ],
               ),
@@ -444,11 +455,17 @@ class _NoticeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: priorityColor.withValues(alpha: 0.05),
+        borderRadius: BorderRadius.circular(16),
+        border: Border(left: BorderSide(color: priorityColor, width: 5)),
+        boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 8)],
+      ),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Column(
@@ -459,8 +476,8 @@ class _NoticeCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       categoryLabel,
-                      style: const TextStyle(
-                        color: AppTheme.primaryBlue,
+                      style: TextStyle(
+                        color: priorityColor,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -567,6 +584,57 @@ class _NoticeMeta extends StatelessWidget {
         const SizedBox(width: 9),
         Expanded(child: Text(text)),
       ],
+    );
+  }
+}
+
+class _ColourKey extends StatelessWidget {
+  final Color color;
+  final IconData icon;
+  final String title;
+  final String text;
+
+  const _ColourKey({
+    required this.color,
+    required this.icon,
+    required this.title,
+    required this.text,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: color, size: 18),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$title: ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: color,
+                    ),
+                  ),
+                  TextSpan(text: text),
+                ],
+              ),
+              style: const TextStyle(fontSize: 12.5),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

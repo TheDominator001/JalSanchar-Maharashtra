@@ -21,10 +21,8 @@ class ProfileScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('My Account')),
       body: CitizenAuthGate(
         purpose: 'use your account',
-        builder: (context, user) => AccountView(
-          phoneNumber: user.phoneNumber,
-          uid: user.uid,
-        ),
+        builder: (context, user) =>
+            AccountView(phoneNumber: user.phoneNumber, uid: user.uid),
       ),
     );
   }
