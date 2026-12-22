@@ -49,18 +49,6 @@ final GoRouter appRouter = GoRouter(
         StatefulShellBranch(
           routes: [
             GoRoute(
-              path: '/reports',
-              builder: (context, state) => const FeaturePlaceholderScreen(
-                title: 'Reports',
-                subtitle: 'Water supply reports and statistics',
-                icon: Icons.bar_chart_rounded,
-              ),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
               path: '/my-area',
               builder: (context, state) => const MyAreaScreen(),
             ),
@@ -113,6 +101,7 @@ class MainNavigation extends StatelessWidget {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
+        height: 68,
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (index) {
           navigationShell.goBranch(
@@ -132,56 +121,16 @@ class MainNavigation extends StatelessWidget {
             label: 'Updates',
           ),
           NavigationDestination(
-            icon: Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart_rounded),
-            label: 'Reports',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.location_on_outlined),
-            selectedIcon: Icon(Icons.location_on_rounded),
+            icon: Icon(Icons.holiday_village_outlined),
+            selectedIcon: Icon(Icons.holiday_village_rounded),
             label: 'My Area',
           ),
           NavigationDestination(
             icon: Icon(Icons.report_problem_outlined),
             selectedIcon: Icon(Icons.report_problem_rounded),
-            label: 'Complaints',
+            label: 'Complaint',
           ),
         ],
-      ),
-    );
-  }
-}
-
-class FeaturePlaceholderScreen extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-
-  const FeaturePlaceholderScreen({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 64, color: const Color(0xFF0877C9)),
-              const SizedBox(height: 16),
-              Text(title, style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 8),
-              Text(subtitle, textAlign: TextAlign.center),
-            ],
-          ),
-        ),
       ),
     );
   }
