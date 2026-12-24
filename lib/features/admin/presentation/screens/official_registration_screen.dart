@@ -2,6 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_theme.dart';
+import '../../../../shared/widgets/jal_ui.dart';
+
 import '../../../../core/l10n/strings.dart';
 
 import '../../data/models/official_account_model.dart';
@@ -216,9 +219,9 @@ class _OfficialRegistrationScreenState
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => AlertDialog(
-          icon: const Icon(
+          icon: Icon(
             Icons.check_circle_rounded,
-            color: Colors.green,
+            color: AppTheme.ink(Colors.green),
             size: 48,
           ),
           title: Text(tx('Application Submitted')),
@@ -305,10 +308,10 @@ class _OfficialRegistrationScreenState
       padding: const EdgeInsets.only(bottom: 14, top: 8),
       child: Text(
         title,
-        style: const TextStyle(
-          fontSize: 18,
+        style: TextStyle(
+          fontSize: 20,
           fontWeight: FontWeight.bold,
-          color: Color(0xFF064B7A),
+          color: AppTheme.ink(Color(0xFF17351F)),
         ),
       ),
     );
@@ -322,19 +325,15 @@ class _OfficialRegistrationScreenState
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        const Icon(
-          Icons.water_drop_rounded,
-          size: 55,
-          color: Color(0xFF0877C9),
-        ),
+        const Center(child: AppLogo(size: 84)),
         const SizedBox(height: 12),
         Text(
           tx('JAL SANCHAR'),
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 25,
+            fontSize: 27,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF064B7A),
+            color: AppTheme.ink(Color(0xFF17351F)),
             letterSpacing: 2,
           ),
         ),
@@ -444,7 +443,7 @@ class _OfficialRegistrationScreenState
             'You must submit an application and receive approval.',
           ),
           textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.grey, fontSize: 12),
+          style: TextStyle(color: AppTheme.ink(AppTheme.muted), fontSize: 15),
         ),
       ],
     );
@@ -460,16 +459,16 @@ class _OfficialRegistrationScreenState
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Icon(
+          Icon(
             Icons.account_balance_rounded,
             size: 54,
-            color: Color(0xFF0877C9),
+            color: AppTheme.ink(Color(0xFF1E5B34)),
           ),
           const SizedBox(height: 12),
           Text(
             tx('Government Official Registration'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
           Text(
@@ -611,14 +610,16 @@ class _OfficialRegistrationScreenState
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.orange.withValues(alpha: 0.10),
+              color: AppTheme.fill(Colors.orange.withValues(alpha: 0.10)),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
+              border: Border.all(
+                color: AppTheme.line(Colors.orange.withValues(alpha: 0.4)),
+              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline, color: Colors.orange),
+                Icon(Icons.info_outline, color: AppTheme.ink(Colors.orange)),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -668,14 +669,13 @@ class _OfficialRegistrationScreenState
     final user = _user;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5FB),
       appBar: AppBar(
         title: Text(
           user == null
               ? tx('Create Official Account')
               : 'Official Registration',
         ),
-        backgroundColor: const Color(0xFF064B7A),
+        backgroundColor: AppTheme.fill(const Color(0xFF17351F)),
         foregroundColor: Colors.white,
       ),
       body: SafeArea(

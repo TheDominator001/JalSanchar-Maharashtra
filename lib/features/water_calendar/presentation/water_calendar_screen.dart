@@ -193,7 +193,7 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
                 'Some official information could not be loaded. '
                 'Pull down or open the calendar again.',
               ),
-              style: TextStyle(color: AppTheme.red, fontSize: 12),
+              style: TextStyle(color: AppTheme.ink(AppTheme.red), fontSize: 15),
             ),
           ),
         const SizedBox(height: 12),
@@ -221,12 +221,15 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: AppTheme.lightBlue,
+          color: AppTheme.fill(AppTheme.light),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           children: [
-            const Icon(Icons.location_on_rounded, color: AppTheme.primaryBlue),
+            Icon(
+              Icons.location_on_rounded,
+              color: AppTheme.ink(AppTheme.primary),
+            ),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -248,28 +251,33 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.fill(Colors.white),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.35)),
+          border: Border.all(
+            color: AppTheme.line(color.withValues(alpha: 0.35)),
+          ),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               label,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
             ),
             Text(
               value,
               style: TextStyle(
-                fontSize: 26,
+                fontSize: 28,
                 fontWeight: FontWeight.w700,
-                color: color,
+                color: AppTheme.ink(color),
               ),
             ),
             Text(
               note,
-              style: const TextStyle(fontSize: 11, color: Colors.black45),
+              style: TextStyle(
+                fontSize: 15,
+                color: AppTheme.ink(AppTheme.muted),
+              ),
             ),
           ],
         ),
@@ -281,15 +289,18 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.fill(Colors.white),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE3EAF3)),
+        border: Border.all(color: AppTheme.line(const Color(0xFFDCE8D8))),
       ),
       child: Row(
         children: [
-          const CircleAvatar(
-            backgroundColor: AppTheme.lightBlue,
-            child: Icon(Icons.timelapse_rounded, color: AppTheme.primaryBlue),
+          CircleAvatar(
+            backgroundColor: AppTheme.fill(AppTheme.light),
+            child: Icon(
+              Icons.timelapse_rounded,
+              color: AppTheme.ink(AppTheme.primary),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -298,21 +309,27 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
               children: [
                 Text(
                   tx('Water comes every'),
-                  style: TextStyle(fontSize: 12, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.ink(AppTheme.muted),
+                  ),
                 ),
                 Text(
                   gap == null
                       ? tx('Mark 2 or more water days to see')
                       : '${gap.toStringAsFixed(gap % 1 == 0 ? 0 : 1)} days on average',
-                  style: const TextStyle(
-                    fontSize: 16,
+                  style: TextStyle(
+                    fontSize: 18,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.darkBlue,
+                    color: AppTheme.ink(AppTheme.dark),
                   ),
                 ),
                 Text(
                   tx('From your own marks over the last 60 days'),
-                  style: TextStyle(fontSize: 11, color: Colors.black45),
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.ink(AppTheme.muted),
+                  ),
                 ),
               ],
             ),
@@ -333,7 +350,7 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(10, 8, 10, 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.fill(Colors.white),
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
@@ -358,10 +375,10 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
                 child: Text(
                   DateFormat('MMMM yyyy').format(_month),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 17,
+                  style: TextStyle(
+                    fontSize: 19,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.darkBlue,
+                    color: AppTheme.ink(AppTheme.dark),
                   ),
                 ),
               ),
@@ -382,9 +399,11 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
                     child: Text(
                       d,
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: d == 'Sun' ? AppTheme.red : Colors.black54,
+                        color: AppTheme.ink(
+                          d == 'Sun' ? AppTheme.red : AppTheme.muted,
+                        ),
                       ),
                     ),
                   ),
@@ -417,7 +436,7 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
               ),
               _Legend(color: AppTheme.red, label: tx('No water (your mark)')),
               _Legend(
-                color: AppTheme.primaryBlue,
+                color: AppTheme.water,
                 label: tx('Supply scheduled'),
                 ring: true,
               ),
@@ -450,7 +469,7 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
     if (info.mark == SupplyMark.came) fill = AppTheme.green;
     if (info.mark == SupplyMark.missed) fill = AppTheme.red;
     final ring = info.supply.isNotEmpty
-        ? AppTheme.primaryBlue
+        ? AppTheme.water
         : info.releases.isNotEmpty
         ? AppTheme.purple
         : null;
@@ -469,15 +488,15 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
                 color:
                     fill ??
                     (today
-                        ? const Color(0xFFFFE7A8)
+                        ? AppTheme.fill(const Color(0xFFFFE7A8))
                         : selected
-                        ? AppTheme.lightBlue
+                        ? AppTheme.fill(AppTheme.light)
                         : null),
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected
-                      ? AppTheme.darkBlue
-                      : ring ?? Colors.transparent,
+                  color: AppTheme.line(
+                    selected ? AppTheme.dark : ring ?? Colors.transparent,
+                  ),
                   width: selected ? 2.2 : 2,
                 ),
               ),
@@ -485,11 +504,13 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
               child: Text(
                 '$day',
                 style: TextStyle(
-                  fontSize: 13,
+                  fontSize: 16,
                   fontWeight: today || selected || fill != null
                       ? FontWeight.w700
                       : FontWeight.w500,
-                  color: fill != null ? Colors.white : Colors.black87,
+                  color: AppTheme.ink(
+                    fill != null ? Colors.white : Colors.black87,
+                  ),
                 ),
               ),
             ),
@@ -501,20 +522,20 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
                   height: 10,
                   width: 10,
                   decoration: BoxDecoration(
-                    color: AppTheme.orange,
+                    color: AppTheme.fill(AppTheme.orange),
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 1.5),
                   ),
                 ),
               ),
             if (info.mark == SupplyMark.came)
-              const Positioned(
+              Positioned(
                 bottom: 0,
                 right: 4,
                 child: Icon(
                   Icons.check_circle,
                   size: 14,
-                  color: AppTheme.darkBlue,
+                  color: AppTheme.ink(AppTheme.dark),
                 ),
               ),
           ],
@@ -528,26 +549,26 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.fill(Colors.white),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE3EAF3)),
+        border: Border.all(color: AppTheme.line(const Color(0xFFDCE8D8))),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             DateFormat('EEEE, d MMMM yyyy').format(_selected),
-            style: const TextStyle(
-              fontSize: 16,
+            style: TextStyle(
+              fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: AppTheme.darkBlue,
+              color: AppTheme.ink(AppTheme.dark),
             ),
           ),
           const SizedBox(height: 10),
           if (!isFuture) ...[
             Text(
               tx('Did water come on this day?'),
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 8),
             Row(
@@ -577,7 +598,10 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
               padding: EdgeInsets.only(top: 6),
               child: Text(
                 tx('Your marks stay on this phone only.'),
-                style: TextStyle(fontSize: 11, color: Colors.black45),
+                style: TextStyle(
+                  fontSize: 15,
+                  color: AppTheme.ink(AppTheme.muted),
+                ),
               ),
             ),
             const Divider(height: 24),
@@ -587,7 +611,10 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
               info.problems.isEmpty)
             Text(
               tx('No official schedule or notice for this day.'),
-              style: TextStyle(fontSize: 13, color: Colors.black54),
+              style: TextStyle(
+                fontSize: 16,
+                color: AppTheme.ink(AppTheme.muted),
+              ),
             ),
           for (final s in [...info.supply, ...info.releases]) _scheduleTile(s),
           for (final n in info.problems) _noticeTile(n),
@@ -606,9 +633,9 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
     final on = current == mark;
     return OutlinedButton.icon(
       style: OutlinedButton.styleFrom(
-        backgroundColor: on ? color : Colors.white,
-        foregroundColor: on ? Colors.white : color,
-        side: BorderSide(color: color),
+        backgroundColor: AppTheme.fill(on ? color : Colors.white),
+        foregroundColor: AppTheme.ink(on ? Colors.white : color),
+        side: BorderSide(color: AppTheme.line(color)),
         padding: const EdgeInsets.symmetric(vertical: 12),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
@@ -620,7 +647,7 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
 
   Widget _scheduleTile(WaterScheduleModel s) {
     final release = s.type == WaterScheduleType.damRelease;
-    final color = release ? AppTheme.purple : AppTheme.primaryBlue;
+    final color = release ? AppTheme.purple : AppTheme.water;
     final lines = [
       if (s.timings != null) 'Time: ${s.timings}',
       if (s.frequency != null) 'How often: ${s.frequency}',
@@ -633,9 +660,9 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.06),
+        color: AppTheme.fill(color.withValues(alpha: 0.06)),
         borderRadius: BorderRadius.circular(14),
-        border: Border(left: BorderSide(color: color, width: 4)),
+        border: Border(left: BorderSide(color: AppTheme.line(color), width: 4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -643,8 +670,7 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
           StatusChip(s.type.label, color: color),
           const SizedBox(height: 6),
           Text(s.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          for (final l in lines)
-            Text(l, style: const TextStyle(fontSize: 12.5)),
+          for (final l in lines) Text(l, style: const TextStyle(fontSize: 15)),
         ],
       ),
     );
@@ -656,9 +682,9 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.06),
+        color: AppTheme.fill(color.withValues(alpha: 0.06)),
         borderRadius: BorderRadius.circular(14),
-        border: Border(left: BorderSide(color: color, width: 4)),
+        border: Border(left: BorderSide(color: AppTheme.line(color), width: 4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -666,7 +692,7 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
           StatusChip(n.categoryLabel, color: color),
           const SizedBox(height: 6),
           Text(n.title, style: const TextStyle(fontWeight: FontWeight.w600)),
-          Text(n.message, style: const TextStyle(fontSize: 12.5)),
+          Text(n.message, style: const TextStyle(fontSize: 15)),
         ],
       ),
     );
@@ -698,11 +724,11 @@ class _Legend extends StatelessWidget {
           decoration: BoxDecoration(
             color: ring ? null : color,
             shape: BoxShape.circle,
-            border: Border.all(color: color, width: 2),
+            border: Border.all(color: AppTheme.line(color), width: 2),
           ),
         ),
         const SizedBox(width: 5),
-        Text(label, style: const TextStyle(fontSize: 11)),
+        Text(label, style: const TextStyle(fontSize: 15)),
       ],
     );
   }

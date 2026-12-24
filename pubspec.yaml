@@ -46,14 +46,17 @@ flutter:
     - assets/data/lgd/
     - assets/data/lgd/villages/
     - assets/legal/privacy_policy.md
+    - assets/images/logo.svg
+    - assets/images/village_line.svg
+    - assets/images/village_scene.svg
 
   fonts:
-    - family: Poppins
+    - family: Mukta
       fonts:
-        - asset: assets/fonts/Poppins-Regular.ttf
-        - asset: assets/fonts/Poppins-Medium.ttf
+        - asset: assets/fonts/Mukta-Regular.ttf
+        - asset: assets/fonts/Mukta-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Poppins-SemiBold.ttf
+        - asset: assets/fonts/Mukta-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Poppins-Bold.ttf
+        - asset: assets/fonts/Mukta-Bold.ttf
           weight: 700

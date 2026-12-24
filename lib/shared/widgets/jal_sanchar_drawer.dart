@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/settings/app_settings.dart';
+import 'jal_ui.dart';
 import '../../features/info_directory/data/info_entry.dart';
 import '../../features/info_directory/presentation/info_directory_screen.dart';
 import '../../features/privacy/privacy_screen.dart';
@@ -25,27 +26,17 @@ class JalSancharDrawer extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(20, 28, 20, 24),
-              decoration: const BoxDecoration(
-                gradient: AppTheme.headerGradient,
-              ),
+              decoration: BoxDecoration(color: AppTheme.fill(AppTheme.primary)),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const CircleAvatar(
-                    radius: 31,
-                    backgroundColor: Colors.white,
-                    child: Icon(
-                      Icons.water_drop_rounded,
-                      size: 36,
-                      color: AppTheme.primaryBlue,
-                    ),
-                  ),
+                  const AppLogo(size: 72, onWhite: true),
                   const SizedBox(height: 14),
                   Text(
                     tx('Jal Sanchar'),
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 23,
+                      fontSize: 25,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -53,15 +44,15 @@ class JalSancharDrawer extends StatelessWidget {
                   Text(
                     tx('MAHARASHTRA'),
                     style: TextStyle(
-                      color: Colors.white70,
+                      color: Colors.white,
                       letterSpacing: 2,
-                      fontSize: 11,
+                      fontSize: 15,
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text(
                     tr('drawer.tagline'),
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                    style: const TextStyle(color: Colors.white, fontSize: 15),
                   ),
                 ],
               ),
@@ -123,6 +114,7 @@ class JalSancharDrawer extends StatelessWidget {
                     title: tr('drawer.settings'),
                     onTap: () => _push(context, const _AppearanceScreen()),
                   ),
+                  const Divider(indent: 16, endIndent: 16),
                   _DrawerItem(
                     icon: Icons.privacy_tip_outlined,
                     title: tr('drawer.privacy'),
@@ -142,7 +134,10 @@ class JalSancharDrawer extends StatelessWidget {
               padding: EdgeInsets.all(16),
               child: Text(
                 tx('Jal Sanchar Maharashtra'),
-                style: TextStyle(color: Colors.black54, fontSize: 12),
+                style: TextStyle(
+                  color: AppTheme.ink(AppTheme.muted),
+                  fontSize: 15,
+                ),
               ),
             ),
           ],
@@ -179,14 +174,86 @@ class _DrawerItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: AppTheme.primaryBlue),
-      title: Text(title, style: const TextStyle(fontSize: 14)),
-      trailing: const Icon(
+      leading: Icon(icon, color: AppTheme.ink(AppTheme.primary)),
+      title: Text(title, style: const TextStyle(fontSize: 16)),
+      trailing: Icon(
         Icons.chevron_right,
         size: 19,
-        color: Colors.black45,
+        color: AppTheme.ink(AppTheme.muted),
       ),
       onTap: onTap,
+    );
+  }
+}
+
+/// Language choice (module 30).
+class LanguageScreen extends StatelessWidget {
+  const LanguageScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(tr('language.title'))),
+      body: ValueListenableBuilder<String>(
+        valueListenable: AppSettings.language,
+        builder: (context, current, _) => ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            for (final entry in appLanguages.entries)
+              Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: AppTheme.line(
+                      current == entry.key
+                          ? AppTheme.primary
+                          : const Color(0xFFDCE8D8),
+                    ),
+                    width: current == entry.key ? 2 : 1,
+                  ),
+                ),
+                child: ListTile(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  leading: CircleAvatar(
+                    backgroundColor: AppTheme.fill(AppTheme.light),
+                    child: Text(
+                      entry.value.characters.first,
+                      style: TextStyle(
+                        color: AppTheme.ink(AppTheme.primary),
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  title: Text(
+                    entry.value,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  trailing: current == entry.key
+                      ? Icon(
+                          Icons.check_circle_rounded,
+                          color: AppTheme.ink(AppTheme.primary),
+                        )
+                      : null,
+                  onTap: () => AppSettings.setLanguage(entry.key),
+                ),
+              ),
+            const SizedBox(height: 8),
+            Text(
+              tr('language.note'),
+              style: TextStyle(
+                fontSize: 15,
+                color: AppTheme.ink(AppTheme.muted),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -219,74 +286,6 @@ class _AppearanceScreen extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Language choice (module 30).
-class LanguageScreen extends StatelessWidget {
-  const LanguageScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('language.title'))),
-      body: ValueListenableBuilder<String>(
-        valueListenable: AppSettings.language,
-        builder: (context, current, _) => ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            for (final entry in appLanguages.entries)
-              Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: current == entry.key
-                        ? AppTheme.primaryBlue
-                        : const Color(0xFFE3EAF3),
-                    width: current == entry.key ? 2 : 1,
-                  ),
-                ),
-                child: ListTile(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  leading: CircleAvatar(
-                    backgroundColor: AppTheme.lightBlue,
-                    child: Text(
-                      entry.value.characters.first,
-                      style: const TextStyle(
-                        color: AppTheme.primaryBlue,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  title: Text(
-                    entry.value,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  trailing: current == entry.key
-                      ? const Icon(
-                          Icons.check_circle_rounded,
-                          color: AppTheme.primaryBlue,
-                        )
-                      : null,
-                  onTap: () => AppSettings.setLanguage(entry.key),
-                ),
-              ),
-            const SizedBox(height: 8),
-            Text(
-              tr('language.note'),
-              style: const TextStyle(fontSize: 12, color: Colors.black54),
-            ),
-          ],
         ),
       ),
     );

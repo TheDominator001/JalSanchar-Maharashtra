@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_theme.dart';
+
 import '../../../../core/l10n/strings.dart';
 
 class OfficialApplicationStatusScreen extends StatelessWidget {
@@ -98,15 +100,15 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             children: [
               const SizedBox(height: 30),
-              Icon(_statusIcon(status), size: 76, color: color),
+              Icon(_statusIcon(status), size: 76, color: AppTheme.ink(color)),
               const SizedBox(height: 20),
               Text(
                 status.toUpperCase(),
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  fontSize: 25,
+                  fontSize: 27,
                   fontWeight: FontWeight.bold,
-                  color: color,
+                  color: AppTheme.ink(color),
                 ),
               ),
               const SizedBox(height: 12),
@@ -121,7 +123,7 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
                       )
                     : 'Your application was not approved. Please contact the State Administrator for further information.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 16),
+                style: const TextStyle(fontSize: 18),
               ),
               const SizedBox(height: 30),
               Card(
@@ -133,7 +135,7 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
                       Text(
                         tx('Application Details'),
                         style: TextStyle(
-                          fontSize: 18,
+                          fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -173,7 +175,10 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
         children: [
           SizedBox(
             width: 125,
-            child: Text(label, style: const TextStyle(color: Colors.grey)),
+            child: Text(
+              label,
+              style: TextStyle(color: AppTheme.ink(AppTheme.muted)),
+            ),
           ),
           Expanded(
             child: Text(

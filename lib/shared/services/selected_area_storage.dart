@@ -1,4 +1,3 @@
-
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SelectedAreaStorage {
@@ -14,18 +13,14 @@ class SelectedAreaStorage {
   static const String _villageCodeKey = 'selected_village_code';
   static const String _villageNameKey = 'selected_village_name';
 
-  static const String _gramPanchayatCodeKey =
-      'selected_gram_panchayat_code';
-  static const String _gramPanchayatNameKey =
-      'selected_gram_panchayat_name';
+  static const String _gramPanchayatCodeKey = 'selected_gram_panchayat_code';
+  static const String _gramPanchayatNameKey = 'selected_gram_panchayat_name';
   static const String _gramPanchayatLocalNameKey =
       'selected_gram_panchayat_local_name';
 
   // Urban location
-  static const String _urbanBodyCodeKey =
-      'selected_urban_body_code';
-  static const String _urbanBodyNameKey =
-      'selected_urban_body_name';
+  static const String _urbanBodyCodeKey = 'selected_urban_body_code';
+  static const String _urbanBodyNameKey = 'selected_urban_body_name';
   static const String _wardCodeKey = 'selected_ward_code';
   static const String _wardNameKey = 'selected_ward_name';
 
@@ -54,28 +49,19 @@ class SelectedAreaStorage {
     await prefs.setString(_villageNameKey, villageName);
 
     if (gramPanchayatCode != null) {
-      await prefs.setString(
-        _gramPanchayatCodeKey,
-        gramPanchayatCode,
-      );
+      await prefs.setString(_gramPanchayatCodeKey, gramPanchayatCode);
     } else {
       await prefs.remove(_gramPanchayatCodeKey);
     }
 
     if (gramPanchayatName != null) {
-      await prefs.setString(
-        _gramPanchayatNameKey,
-        gramPanchayatName,
-      );
+      await prefs.setString(_gramPanchayatNameKey, gramPanchayatName);
     } else {
       await prefs.remove(_gramPanchayatNameKey);
     }
 
     if (gramPanchayatLocalName != null) {
-      await prefs.setString(
-        _gramPanchayatLocalNameKey,
-        gramPanchayatLocalName,
-      );
+      await prefs.setString(_gramPanchayatLocalNameKey, gramPanchayatLocalName);
     } else {
       await prefs.remove(_gramPanchayatLocalNameKey);
     }
@@ -138,12 +124,9 @@ class SelectedAreaStorage {
       'villageCode': prefs.getString(_villageCodeKey),
       'villageName': prefs.getString(_villageNameKey),
 
-      'gramPanchayatCode':
-          prefs.getString(_gramPanchayatCodeKey),
-      'gramPanchayatName':
-          prefs.getString(_gramPanchayatNameKey),
-      'gramPanchayatLocalName':
-          prefs.getString(_gramPanchayatLocalNameKey),
+      'gramPanchayatCode': prefs.getString(_gramPanchayatCodeKey),
+      'gramPanchayatName': prefs.getString(_gramPanchayatNameKey),
+      'gramPanchayatLocalName': prefs.getString(_gramPanchayatLocalNameKey),
 
       // Urban
       'urbanBodyCode': prefs.getString(_urbanBodyCodeKey),

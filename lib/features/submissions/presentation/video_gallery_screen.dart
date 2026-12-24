@@ -210,7 +210,7 @@ class _VideoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final thumb = video.thumbnail;
     return Material(
-      color: Colors.white,
+      color: AppTheme.fill(Colors.white),
       elevation: 2,
       shadowColor: Colors.black26,
       borderRadius: BorderRadius.circular(16),
@@ -233,10 +233,10 @@ class _VideoCard extends StatelessWidget {
                     )
                   else
                     const _ThumbFallback(),
-                  const Center(
+                  Center(
                     child: CircleAvatar(
                       radius: 20,
-                      backgroundColor: Colors.black54,
+                      backgroundColor: AppTheme.fill(AppTheme.muted),
                       child: Icon(
                         Icons.play_arrow_rounded,
                         color: Colors.white,
@@ -260,7 +260,7 @@ class _VideoCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
-                      fontSize: 13,
+                      fontSize: 16,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -272,7 +272,10 @@ class _VideoCard extends StatelessWidget {
                     ].join(' · '),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 11, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: AppTheme.ink(AppTheme.muted),
+                    ),
                   ),
                 ],
               ),
@@ -290,7 +293,7 @@ class _ThumbFallback extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(gradient: AppTheme.headerGradient),
+      decoration: BoxDecoration(color: AppTheme.fill(AppTheme.primary)),
       child: const Icon(
         Icons.ondemand_video_rounded,
         color: Colors.white54,

@@ -29,28 +29,27 @@ class DamMeasurementRepository {
       query = query.where('scopeId', isEqualTo: scopeId.trim());
     }
 
-    return query
-        .orderBy('measuredAt', descending: true)
-        .snapshots()
-        .map((snapshot) {
-          return snapshot.docs.map((doc) {
-            final data = Map<String, dynamic>.from(doc.data());
+    return query.orderBy('measuredAt', descending: true).snapshots().map((
+      snapshot,
+    ) {
+      return snapshot.docs.map((doc) {
+        final data = Map<String, dynamic>.from(doc.data());
 
-            data['measurementId'] = doc.id;
+        data['measurementId'] = doc.id;
 
-            final measuredAt = data['measuredAt'];
-            if (measuredAt is Timestamp) {
-              data['measuredAt'] = measuredAt.toDate().toIso8601String();
-            }
+        final measuredAt = data['measuredAt'];
+        if (measuredAt is Timestamp) {
+          data['measuredAt'] = measuredAt.toDate().toIso8601String();
+        }
 
-            final verifiedAt = data['verifiedAt'];
-            if (verifiedAt is Timestamp) {
-              data['verifiedAt'] = verifiedAt.toDate().toIso8601String();
-            }
+        final verifiedAt = data['verifiedAt'];
+        if (verifiedAt is Timestamp) {
+          data['verifiedAt'] = verifiedAt.toDate().toIso8601String();
+        }
 
-            return DamMeasurementModel.fromJson(data);
-          }).toList();
-        });
+        return DamMeasurementModel.fromJson(data);
+      }).toList();
+    });
   }
 
   Future<String> addMeasurement({

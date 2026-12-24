@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../supply_timing.dart';
+
 /// Kind of schedule an official publishes.
 enum WaterScheduleType {
   waterSupply('water_supply', 'Water supply'),
@@ -136,13 +138,50 @@ class WaterScheduleModel {
   static DateTime _startOfDay(DateTime date) =>
       DateTime(date.year, date.month, date.day);
 
+  /// Days between supplies, or null when [frequency] is written in words the
+  /// app cannot read. A one-day schedule needs no frequency.
+  int? get intervalDays {
+    final end = effectiveTo;
+    if (end != null && _startOfDay(end) == _startOfDay(effectiveFrom)) return 1;
+    return SupplyTiming.parseInterval(frequency);
+  }
+
+  /// The supply going on at [now], or the next one after it. Null when the
+  /// timing or frequency is written in words, or the schedule has ended.
+  NextSupply? nextSupply(DateTime now) {
+    final range = SupplyTiming.parseRange(timings);
+    final step = intervalDays;
+    if (range == null || step == null) return null;
+
+    final first = _startOfDay(effectiveFrom);
+    // Start one round early, so a supply that runs past midnight is found.
+    final round = _daysBetween(first, now) ~/ step - 1;
+    for (var k = round < 0 ? 0 : round; ; k++) {
+      final day = DateTime(first.year, first.month, first.day + k * step);
+      final last = effectiveTo;
+      if (last != null && day.isAfter(_startOfDay(last))) return null;
+      final next = NextSupply(day: day, range: range);
+      if (next.end.isAfter(now)) return next;
+    }
+  }
+
+  static int _daysBetween(DateTime a, DateTime b) => DateTime.utc(
+    b.year,
+    b.month,
+    b.day,
+  ).difference(DateTime.utc(a.year, a.month, a.day)).inDays;
+
   /// True when the schedule applies on [day]. An open-ended schedule applies
-  /// from its start date onwards.
+  /// from its start date onwards. When the frequency is known, such as every
+  /// 2 days, only the supply days count.
   bool appliesOn(DateTime day) {
     final date = _startOfDay(day);
     final start = _startOfDay(effectiveFrom);
 
     if (date.isBefore(start)) return false;
+
+    final step = intervalDays;
+    if (step != null && _daysBetween(start, date) % step != 0) return false;
 
     final end = effectiveTo;
     if (end == null) return true;

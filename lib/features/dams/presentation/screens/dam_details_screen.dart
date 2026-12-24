@@ -186,7 +186,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
             dam.damName,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 23,
+              fontSize: 25,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -202,16 +202,16 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
           const Divider(color: Colors.white38, height: 24),
           Text(
             'Directory status: ${dam.verificationStatus}',
-            style: const TextStyle(color: Colors.white70),
+            style: const TextStyle(color: Colors.white),
           ),
           Text(
             'Source: ${dam.dataSource}',
-            style: const TextStyle(color: Colors.white70),
+            style: const TextStyle(color: Colors.white),
           ),
           if (dam.hasCoordinates)
             Text(
               'GPS: ${dam.latitude}, ${dam.longitude}',
-              style: const TextStyle(color: Colors.white70),
+              style: const TextStyle(color: Colors.white),
             ),
         ],
       ),
@@ -223,7 +223,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
       padding: const EdgeInsets.only(top: 5),
       child: Row(
         children: [
-          Icon(icon, color: Colors.white70, size: 17),
+          Icon(icon, color: Colors.white, size: 17),
           const SizedBox(width: 8),
           Expanded(
             child: Text(value, style: const TextStyle(color: Colors.white)),
@@ -241,7 +241,11 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
         padding: const EdgeInsets.all(22),
         child: Column(
           children: [
-            const Icon(Icons.cloud_off_outlined, size: 48, color: Colors.grey),
+            Icon(
+              Icons.cloud_off_outlined,
+              size: 48,
+              color: AppTheme.ink(Colors.grey),
+            ),
             const SizedBox(height: 12),
             Text(
               tx('Measurement data currently unavailable'),
@@ -281,7 +285,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
           children: [
             Text(
               tx('Latest measurement'),
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             Text(
@@ -293,7 +297,11 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
             const SizedBox(height: 8),
             Row(
               children: [
-                Icon(Icons.verified_outlined, size: 18, color: Colors.green),
+                Icon(
+                  Icons.verified_outlined,
+                  size: 18,
+                  color: AppTheme.ink(Colors.green),
+                ),
                 SizedBox(width: 8),
                 Expanded(child: Text(tx('Verified and officially published'))),
               ],
@@ -346,9 +354,9 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
             child: LinearProgressIndicator(
               value: percentage / 100,
               minHeight: 12,
-              backgroundColor: Theme.of(context)
-                  .colorScheme
-                  .surfaceContainerHighest,
+              backgroundColor: AppTheme.fill(
+                Theme.of(context).colorScheme.surfaceContainerHighest,
+              ),
             ),
           ),
         ],
@@ -391,7 +399,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: color,
+            color: AppTheme.fill(color),
             borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
@@ -400,8 +408,8 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
               Text(
                 label,
                 style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 12,
+                  color: Colors.white,
+                  fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -418,7 +426,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
               ),
               Text(
                 note,
-                style: const TextStyle(color: Colors.white70, fontSize: 11),
+                style: const TextStyle(color: Colors.white, fontSize: 15),
               ),
             ],
           ),
@@ -448,12 +456,18 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: (difference >= 0 ? AppTheme.green : AppTheme.red)
-                  .withValues(alpha: 0.08),
+              color: AppTheme.fill(
+                (difference >= 0 ? AppTheme.green : AppTheme.red).withValues(
+                  alpha: 0.08,
+                ),
+              ),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: (difference >= 0 ? AppTheme.green : AppTheme.red)
-                    .withValues(alpha: 0.4),
+                color: AppTheme.line(
+                  (difference >= 0 ? AppTheme.green : AppTheme.red).withValues(
+                    alpha: 0.4,
+                  ),
+                ),
               ),
             ),
             child: Text(
@@ -463,14 +477,16 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
               'day last year.',
               style: TextStyle(
                 fontWeight: FontWeight.w600,
-                color: difference >= 0 ? AppTheme.green : AppTheme.red,
+                color: AppTheme.ink(
+                  difference >= 0 ? AppTheme.green : AppTheme.red,
+                ),
               ),
             ),
           )
         else
           Text(
             tx('Last year\'s figure was not published with this reading.'),
-            style: TextStyle(fontSize: 12, color: Colors.black54),
+            style: TextStyle(fontSize: 15, color: AppTheme.ink(AppTheme.muted)),
           ),
         const SizedBox(height: 10),
         _detailRow(
@@ -597,7 +613,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
         if (chartRecords.length >= 2) ...[
           Row(
             children: [
-              _ChartKey(color: AppTheme.primaryBlue, label: tx('This year')),
+              _ChartKey(color: AppTheme.primary, label: tx('This year')),
               SizedBox(width: 16),
               _ChartKey(color: AppTheme.orange, label: tx('Last year')),
             ],
@@ -612,7 +628,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
           Text(
             tx('Storage percentage from published measurements'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12),
+            style: TextStyle(fontSize: 15),
           ),
           const SizedBox(height: 16),
         ] else
@@ -679,7 +695,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
                   child: Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: 19,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -711,7 +727,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
           const SizedBox(height: 5),
           Text(
             value,
-            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
           ),
           Text(unit, style: Theme.of(context).textTheme.bodySmall),
         ],
@@ -766,12 +782,12 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 52, color: Colors.grey),
+            Icon(icon, size: 52, color: AppTheme.ink(Colors.grey)),
             const SizedBox(height: 14),
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(message, textAlign: TextAlign.center),
@@ -805,12 +821,12 @@ class _StorageChartPainter extends CustomPainter {
       ..strokeWidth = 1;
 
     final linePaint = Paint()
-      ..color = AppTheme.primaryBlue
+      ..color = AppTheme.primary
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke;
 
     final pointPaint = Paint()
-      ..color = AppTheme.primaryBlue
+      ..color = AppTheme.primary
       ..style = PaintingStyle.fill;
 
     for (var i = 0; i <= 4; i++) {
@@ -825,7 +841,7 @@ class _StorageChartPainter extends CustomPainter {
       final label = TextPainter(
         text: TextSpan(
           text: '${100 - i * 25}%',
-          style: const TextStyle(fontSize: 10, color: Colors.grey),
+          style: TextStyle(fontSize: 15, color: AppTheme.ink(AppTheme.muted)),
         ),
         textDirection: ui.TextDirection.ltr,
       )..layout();
@@ -879,7 +895,7 @@ class _StorageChartPainter extends CustomPainter {
       final label = TextPainter(
         text: TextSpan(
           text: DateFormat('d MMM').format(records[i].measuredAt),
-          style: const TextStyle(fontSize: 10, color: Colors.grey),
+          style: TextStyle(fontSize: 15, color: AppTheme.ink(AppTheme.muted)),
         ),
         textDirection: ui.TextDirection.ltr,
       )..layout();
@@ -911,9 +927,9 @@ class _ChartKey extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(width: 18, height: 3, color: color),
+        Container(width: 18, height: 3, color: AppTheme.fill(color)),
         const SizedBox(width: 6),
-        Text(label, style: const TextStyle(fontSize: 12)),
+        Text(label, style: const TextStyle(fontSize: 15)),
       ],
     );
   }

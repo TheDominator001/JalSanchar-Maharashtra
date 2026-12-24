@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_theme.dart';
+
 import '../../../../core/l10n/strings.dart';
 
 import '../../../../core/services/maharashtra_location_service.dart';
@@ -234,7 +236,10 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
           return AlertDialog(
             title: Row(
               children: [
-                Icon(Icons.check_circle_outline, color: Colors.green),
+                Icon(
+                  Icons.check_circle_outline,
+                  color: AppTheme.ink(Colors.green),
+                ),
                 SizedBox(width: 10),
                 Expanded(child: Text(tx('Import Completed'))),
               ],
@@ -293,7 +298,10 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
                         'Imported records have pending verification '
                         'and draft publication status.',
                       ),
-                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: AppTheme.ink(AppTheme.muted),
+                      ),
                     ),
                   ],
                 ),
@@ -314,7 +322,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Dam import failed: $error'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.fill(Colors.red),
           duration: const Duration(seconds: 6),
         ),
       );
@@ -665,7 +673,10 @@ class _ImportResultRow extends StatelessWidget {
           Expanded(child: Text(label)),
           Text(
             value.toString(),
-            style: TextStyle(fontWeight: FontWeight.bold, color: color),
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: color == null ? null : AppTheme.ink(color!),
+            ),
           ),
         ],
       ),

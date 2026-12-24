@@ -13,10 +13,7 @@ class AdminAuthService {
     return FirebaseService.officialAccounts.doc(uid).snapshots();
   }
 
-  Future<void> signIn({
-    required String email,
-    required String password,
-  }) async {
+  Future<void> signIn({required String email, required String password}) async {
     await FirebaseService.auth.signInWithEmailAndPassword(
       email: email.trim(),
       password: password,

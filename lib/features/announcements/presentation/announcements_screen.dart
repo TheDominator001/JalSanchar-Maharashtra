@@ -212,14 +212,14 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                   children: [
                     Icon(
                       _categoryIcon(announcement.category),
-                      color: AppTheme.primaryBlue,
+                      color: AppTheme.ink(AppTheme.primary),
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         _categoryLabel(announcement.category),
-                        style: const TextStyle(
-                          color: AppTheme.primaryBlue,
+                        style: TextStyle(
+                          color: AppTheme.ink(AppTheme.primary),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -284,14 +284,14 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppTheme.lightBlue,
+                color: AppTheme.fill(AppTheme.light),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.campaign_rounded,
-                    color: AppTheme.primaryBlue,
+                    color: AppTheme.ink(AppTheme.primary),
                     size: 34,
                   ),
                   SizedBox(width: 12),
@@ -302,9 +302,9 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                         Text(
                           tx('Water Supply Announcements'),
                           style: TextStyle(
-                            fontSize: 17,
+                            fontSize: 19,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.darkBlue,
+                            color: AppTheme.ink(AppTheme.dark),
                           ),
                         ),
                         SizedBox(height: 5),
@@ -313,7 +313,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                             'Updates, planned interruptions and important '
                             'water-related information.',
                           ),
-                          style: TextStyle(fontSize: 12),
+                          style: TextStyle(fontSize: 15),
                         ),
                       ],
                     ),
@@ -325,19 +325,24 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.amber.withValues(alpha: 0.13),
+                color: AppTheme.fill(Colors.amber.withValues(alpha: 0.13)),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.amber.withValues(alpha: 0.5)),
+                border: Border.all(
+                  color: AppTheme.line(Colors.amber.withValues(alpha: 0.5)),
+                ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline_rounded, color: Colors.orange),
+                  Icon(
+                    Icons.info_outline_rounded,
+                    color: AppTheme.ink(Colors.orange),
+                  ),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       _statusMessage,
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: 15),
                     ),
                   ),
                 ],
@@ -346,7 +351,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             const SizedBox(height: 20),
             Text(
               tx('Filter announcements'),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             SingleChildScrollView(
@@ -375,12 +380,15 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                 Expanded(
                   child: Text(
                     tx('Latest updates'),
-                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
                   ),
                 ),
                 Text(
                   '${announcements.length} items',
-                  style: const TextStyle(color: Colors.black54, fontSize: 12),
+                  style: TextStyle(
+                    color: AppTheme.ink(AppTheme.muted),
+                    fontSize: 15,
+                  ),
                 ),
               ],
             ),
@@ -448,14 +456,18 @@ class _AnnouncementCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(categoryIcon, color: AppTheme.primaryBlue, size: 19),
+                  Icon(
+                    categoryIcon,
+                    color: AppTheme.ink(AppTheme.primary),
+                    size: 19,
+                  ),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
                       categoryLabel,
-                      style: const TextStyle(
-                        color: AppTheme.primaryBlue,
-                        fontSize: 12,
+                      style: TextStyle(
+                        color: AppTheme.ink(AppTheme.primary),
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -464,8 +476,8 @@ class _AnnouncementCard extends StatelessWidget {
                     Text(
                       tx('IMPORTANT'),
                       style: TextStyle(
-                        color: Colors.deepOrange,
-                        fontSize: 10,
+                        color: AppTheme.ink(Colors.deepOrange),
+                        fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -475,7 +487,7 @@ class _AnnouncementCard extends StatelessWidget {
               Text(
                 announcement.title,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
               ),
@@ -484,30 +496,33 @@ class _AnnouncementCard extends StatelessWidget {
                 announcement.message,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.black54, fontSize: 13),
+                style: TextStyle(
+                  color: AppTheme.ink(AppTheme.muted),
+                  fontSize: 16,
+                ),
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.location_on_outlined,
                     size: 15,
-                    color: Colors.black54,
+                    color: AppTheme.ink(AppTheme.muted),
                   ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       announcement.area,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Colors.black54,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: AppTheme.ink(AppTheme.muted),
                       ),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 13,
-                    color: Colors.black54,
+                    color: AppTheme.ink(AppTheme.muted),
                   ),
                 ],
               ),
@@ -529,7 +544,7 @@ class _DetailRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 17, color: Colors.black54),
+        Icon(icon, size: 17, color: AppTheme.ink(AppTheme.muted)),
         const SizedBox(width: 9),
         Expanded(child: Text(text)),
       ],

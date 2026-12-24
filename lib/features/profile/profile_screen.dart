@@ -98,17 +98,17 @@ class _AccountViewState extends State<AccountView> {
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            gradient: AppTheme.headerGradient,
+            color: AppTheme.fill(AppTheme.primary),
             borderRadius: BorderRadius.circular(20),
           ),
           child: Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 28,
-                backgroundColor: Colors.white,
+                backgroundColor: AppTheme.fill(Colors.white),
                 child: Icon(
                   Icons.phone_iphone_rounded,
-                  color: AppTheme.primaryBlue,
+                  color: AppTheme.ink(AppTheme.primary),
                   size: 30,
                 ),
               ),
@@ -119,13 +119,13 @@ class _AccountViewState extends State<AccountView> {
                   children: [
                     Text(
                       tx('Signed in with mobile OTP'),
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                      style: TextStyle(color: Colors.white, fontSize: 15),
                     ),
                     Text(
                       phone ?? tx('Signed in'),
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 20,
+                        fontSize: 22,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -139,13 +139,16 @@ class _AccountViewState extends State<AccountView> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppTheme.lightBlue,
+            color: AppTheme.fill(AppTheme.light),
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.verified_user_rounded, color: AppTheme.green),
+              Icon(
+                Icons.verified_user_rounded,
+                color: AppTheme.ink(AppTheme.green),
+              ),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -154,7 +157,7 @@ class _AccountViewState extends State<AccountView> {
                     'details. Your mobile number is used only to sign you in, '
                     'and your area is saved only on this phone.',
                   ),
-                  style: TextStyle(fontSize: 12.5, height: 1.4),
+                  style: TextStyle(fontSize: 15, height: 1.4),
                 ),
               ),
             ],
@@ -196,8 +199,8 @@ class _AccountViewState extends State<AccountView> {
         const SizedBox(height: 18),
         OutlinedButton.icon(
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppTheme.red,
-            side: const BorderSide(color: AppTheme.red),
+            foregroundColor: AppTheme.ink(AppTheme.red),
+            side: BorderSide(color: AppTheme.line(AppTheme.red)),
             padding: const EdgeInsets.symmetric(vertical: 14),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(14),
@@ -222,27 +225,30 @@ class _AccountViewState extends State<AccountView> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.fill(Colors.white),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
+        border: Border.all(color: AppTheme.line(color.withValues(alpha: 0.35))),
       ),
       child: ListTile(
         onTap: onTap,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.12),
-          child: Icon(icon, color: color),
+          backgroundColor: AppTheme.fill(color.withValues(alpha: 0.12)),
+          child: Icon(icon, color: AppTheme.ink(color)),
         ),
         title: Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
         ),
-        subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
+        subtitle: Text(subtitle, style: const TextStyle(fontSize: 15)),
         trailing: action == null
             ? const Icon(Icons.chevron_right_rounded)
             : Text(
                 action,
-                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  color: AppTheme.ink(color),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
       ),
     );

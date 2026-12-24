@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../../../../core/scope/district_scope.dart';
 import '../../../water_schedule/data/models/water_schedule_model.dart';
 import '../../../water_schedule/data/repositories/water_schedule_repository.dart';
+import '../../../water_schedule/data/supply_timing.dart';
 import '../../data/models/managed_dam_model.dart';
 import '../../data/models/official_account_model.dart';
 import '../../data/repositories/managed_dam_repository.dart';
@@ -55,6 +56,15 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
   StreamSubscription<List<ManagedDamModel>>? _damSubscription;
   bool _saving = false;
 
+  /// Timing chosen from the clock, in minutes after midnight. Timings that
+  /// do not fit a start and an end are typed in words instead.
+  int? _startTime;
+  int? _endTime;
+  bool _timingInWords = false;
+
+  /// Days between supplies, 0 for a frequency typed in words, or null.
+  int? _interval;
+
   bool get _isEditing => widget.existing != null;
 
   List<String> get _availableScopes {
@@ -86,6 +96,17 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
     _areaController.text = existing?.areaDescription ?? '';
     _timingsController.text = existing?.timings ?? '';
     _frequencyController.text = existing?.frequency ?? '';
+
+    final range = SupplyTiming.parseRange(existing?.timings);
+    _startTime = range?.start;
+    _endTime = range?.end == null ? null : range!.end! % (24 * 60);
+    _timingInWords = existing?.timings != null && range == null;
+    final days = SupplyTiming.parseInterval(existing?.frequency);
+    _interval = days != null && days <= 7
+        ? days
+        : existing?.frequency == null
+        ? null
+        : 0;
     _notesController.text = existing?.notes ?? '';
     _sourceController.text = existing?.dataSource ?? '';
 
@@ -144,6 +165,40 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
     });
   }
 
+  Future<void> _pickTime({required bool isStart}) async {
+    final current = isStart ? _startTime : _endTime ?? _startTime;
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: current == null
+          ? const TimeOfDay(hour: 7, minute: 0)
+          : TimeOfDay(hour: current ~/ 60, minute: current % 60),
+    );
+    if (picked == null || !mounted) return;
+
+    final minutes = picked.hour * 60 + picked.minute;
+    setState(() {
+      if (isStart) {
+        _startTime = minutes;
+      } else {
+        _endTime = minutes;
+      }
+      // A supply cannot end at the minute it starts.
+      if (_endTime == _startTime) _endTime = null;
+    });
+  }
+
+  String? get _timingsText {
+    if (_timingInWords) return _optional(_timingsController);
+    final start = _startTime;
+    return start == null ? null : SupplyTiming.formatRange(start, _endTime);
+  }
+
+  String? get _frequencyText => switch (_interval) {
+    null => null,
+    0 => _optional(_frequencyController),
+    final days => SupplyTiming.formatInterval(days),
+  };
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -181,8 +236,8 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
       damName: _type == WaterScheduleType.damRelease ? _damName : null,
       effectiveFrom: _effectiveFrom!,
       effectiveTo: _effectiveTo,
-      timings: _optional(_timingsController),
-      frequency: _optional(_frequencyController),
+      timings: _timingsText,
+      frequency: _frequencyText,
       notes: _optional(_notesController),
       dataSource: _sourceController.text.trim(),
       status: widget.existing?.status ?? ScheduleStatus.draft,
@@ -378,21 +433,100 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
                 ),
               ),
             const SizedBox(height: 14),
-            TextFormField(
-              controller: _timingsController,
-              decoration: _decoration(
-                'Timings (optional)',
-                hint: tx('For example: 6:00 AM to 8:00 AM'),
+            if (_timingInWords)
+              TextFormField(
+                controller: _timingsController,
+                decoration: _decoration(
+                  'Timings (optional)',
+                  hint: tx('For example: 6:00 AM to 8:00 AM'),
+                ),
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => _pickTime(isStart: true),
+                      icon: const Icon(Icons.schedule_rounded),
+                      label: Text(
+                        _startTime == null
+                            ? tx('Start time')
+                            : SupplyTiming.formatTime(_startTime!),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _startTime == null
+                          ? null
+                          : () => _pickTime(isStart: false),
+                      icon: const Icon(Icons.timer_off_outlined),
+                      label: Text(
+                        _endTime == null
+                            ? tx('End time (optional)')
+                            : SupplyTiming.formatTime(_endTime!),
+                      ),
+                    ),
+                  ),
+                ],
               ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              children: [
+                if (!_timingInWords && _startTime != null)
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _startTime = null;
+                      _endTime = null;
+                    }),
+                    child: Text(tx('Remove timing')),
+                  ),
+                TextButton(
+                  onPressed: () =>
+                      setState(() => _timingInWords = !_timingInWords),
+                  child: Text(
+                    _timingInWords
+                        ? tx('Choose the time from a clock')
+                        : tx('Write the timing in words'),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _frequencyController,
-              decoration: _decoration(
-                'Frequency (optional)',
-                hint: tx('For example: Daily, alternate days'),
+            const SizedBox(height: 6),
+            DropdownButtonFormField<int?>(
+              initialValue: _interval,
+              isExpanded: true,
+              decoration: _decoration(tx('How often')).copyWith(
+                helperText: tx(
+                  'With a start date, a start time and how often, the app shows citizens the day and time of the next supply.',
+                ),
+                helperMaxLines: 3,
               ),
+              items: [
+                DropdownMenuItem(value: null, child: Text(tx('Not given'))),
+                for (var days = 1; days <= 7; days++)
+                  DropdownMenuItem(
+                    value: days,
+                    child: Text(SupplyTiming.formatInterval(days)),
+                  ),
+                DropdownMenuItem(
+                  value: 0,
+                  child: Text(tx('Other (write in words)')),
+                ),
+              ],
+              onChanged: (value) => setState(() => _interval = value),
             ),
+            if (_interval == 0) ...[
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _frequencyController,
+                decoration: _decoration(
+                  'Frequency (optional)',
+                  hint: tx('For example: Daily, alternate days'),
+                ),
+              ),
+            ],
             const SizedBox(height: 14),
             TextFormField(
               controller: _notesController,
