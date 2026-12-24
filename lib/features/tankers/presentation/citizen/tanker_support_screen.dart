@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../../core/scope/district_scope.dart';
 import '../../../citizen/presentation/citizen_sign_in.dart';
 import '../../data/models/tanker_models.dart';
@@ -49,7 +51,7 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
     final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No app on this phone can open that.')),
+        SnackBar(content: Text(tx('No app on this phone can open that.'))),
       );
     }
   }
@@ -67,7 +69,7 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tanker Support')),
+      appBar: AppBar(title: Text(tx('Tanker Support'))),
       body: _loadingArea
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -76,8 +78,8 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
                 DropdownButtonFormField<String>(
                   initialValue: _district,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'District',
+                  decoration: InputDecoration(
+                    labelText: tx('District'),
                     border: OutlineInputBorder(),
                   ),
                   items: DistrictScope.districts
@@ -87,9 +89,9 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
                 ),
                 const SizedBox(height: 12),
                 TextField(
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     prefixIcon: Icon(Icons.search),
-                    hintText: 'Search by name, taluka, village or ward',
+                    hintText: tx('Search by name, taluka, village or ward'),
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
@@ -97,22 +99,26 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
                       setState(() => _search = v.trim().toLowerCase()),
                 ),
                 const SizedBox(height: 12),
-                const Text(
-                  'These tanker operators are approved by your local '
-                  'administration. Contact them directly to arrange water '
-                  'and agree the price and time.',
+                Text(
+                  tx(
+                    'These tanker operators are approved by your local '
+                    'administration. Contact them directly to arrange water '
+                    'and agree the price and time.',
+                  ),
                 ),
                 const SizedBox(height: 12),
                 if (_stream == null)
-                  const Text('Choose your district to see approved sellers.')
+                  Text(tx('Choose your district to see approved sellers.'))
                 else
                   StreamBuilder<List<TankerOperator>>(
                     stream: _stream,
                     builder: (context, snapshot) {
                       if (snapshot.hasError) {
-                        return const Text(
-                          'Unable to load tanker sellers. Check your '
-                          'connection.',
+                        return Text(
+                          tx(
+                            'Unable to load tanker sellers. Check your '
+                            'connection.',
+                          ),
                         );
                       }
                       if (!snapshot.hasData) {
@@ -142,9 +148,7 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
                 const SizedBox(height: 24),
                 OutlinedButton.icon(
                   icon: const Icon(Icons.app_registration),
-                  label: const Text(
-                    'Sell water? Register as a tanker operator',
-                  ),
+                  label: Text(tx('Sell water? Register as a tanker operator')),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const OperatorApplicationScreen(),
@@ -182,7 +186,9 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
                   ),
                 ),
                 Chip(
-                  label: Text(isGovernment ? 'Government' : 'Approved private'),
+                  label: Text(
+                    isGovernment ? tx('Government') : 'Approved private',
+                  ),
                   visualDensity: VisualDensity.compact,
                 ),
               ],
@@ -204,7 +210,7 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
                 FilledButton.icon(
                   onPressed: () => _open(Uri(scheme: 'tel', path: phone)),
                   icon: const Icon(Icons.call),
-                  label: const Text('Call'),
+                  label: Text(tx('Call')),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => _open(
@@ -213,12 +219,12 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
                     ),
                   ),
                   icon: const Icon(Icons.chat),
-                  label: const Text('WhatsApp'),
+                  label: Text(tx('WhatsApp')),
                 ),
                 OutlinedButton.icon(
                   onPressed: () => _open(Uri(scheme: 'sms', path: phone)),
                   icon: const Icon(Icons.sms_outlined),
-                  label: const Text('SMS'),
+                  label: Text(tx('SMS')),
                 ),
               ],
             ),

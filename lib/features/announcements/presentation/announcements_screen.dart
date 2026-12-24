@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../core/l10n/strings.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -9,13 +11,7 @@ import '../../../shared/services/selected_area_storage.dart';
 import '../data/models/official_update_model.dart';
 import '../data/repositories/official_update_repository.dart';
 
-enum AnnouncementCategory {
-  all,
-  supply,
-  interruption,
-  emergency,
-  general,
-}
+enum AnnouncementCategory { all, supply, interruption, emergency, general }
 
 class WaterAnnouncement {
   final String id;
@@ -57,7 +53,9 @@ class WaterAnnouncement {
       effective = 'Effective until ${dateFormat.format(to)}';
     }
 
-    final region = update.isStatewide ? 'All of Maharashtra' : update.scopeId;
+    final region = update.isStatewide
+        ? tx('All of Maharashtra')
+        : update.scopeId;
     final locality = update.areaDescription;
 
     return WaterAnnouncement(
@@ -66,7 +64,7 @@ class WaterAnnouncement {
       message: update.message,
       area: locality == null ? region : '$locality, $region',
       publishedLabel: published == null
-          ? 'Published'
+          ? tx('Published')
           : 'Published ${dateFormat.format(published)}',
       effectiveLabel: effective,
       category: AnnouncementCategory.values.firstWhere(
@@ -150,8 +148,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
           'try again.';
     }
     final area = _districtScope == null
-        ? 'state-wide announcements only. Save your area in My Area to '
-              'also see announcements for your district'
+        ? tx(
+            'state-wide announcements only. Save your area in My Area to '
+            'also see announcements for your district',
+          )
         : 'announcements for $_districtScope and state-wide';
     return 'Showing official $area.';
   }
@@ -225,8 +225,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                       ),
                     ),
                     if (announcement.isImportant)
-                      const Chip(
-                        label: Text('Important'),
+                      Chip(
+                        label: Text(tx('Important')),
                         avatar: Icon(Icons.priority_high_rounded, size: 16),
                       ),
                   ],
@@ -234,9 +234,8 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                 const SizedBox(height: 12),
                 Text(
                   announcement.title,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 12),
                 Text(announcement.message),
@@ -277,9 +276,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
     final announcements = _filteredAnnouncements;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Water Announcements'),
-      ),
+      appBar: AppBar(title: Text(tx('Water Announcements'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -290,7 +287,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                 color: AppTheme.lightBlue,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Row(
+              child: Row(
                 children: [
                   Icon(
                     Icons.campaign_rounded,
@@ -303,7 +300,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Water Supply Announcements',
+                          tx('Water Supply Announcements'),
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
@@ -312,8 +309,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                         ),
                         SizedBox(height: 5),
                         Text(
-                          'Updates, planned interruptions and important '
-                          'water-related information.',
+                          tx(
+                            'Updates, planned interruptions and important '
+                            'water-related information.',
+                          ),
                           style: TextStyle(fontSize: 12),
                         ),
                       ],
@@ -328,9 +327,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               decoration: BoxDecoration(
                 color: Colors.amber.withValues(alpha: 0.13),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Colors.amber.withValues(alpha: 0.5),
-                ),
+                border: Border.all(color: Colors.amber.withValues(alpha: 0.5)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -347,12 +344,9 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
-              'Filter announcements',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+            Text(
+              tx('Filter announcements'),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             SingleChildScrollView(
@@ -378,21 +372,15 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             const SizedBox(height: 16),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Latest updates',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    tx('Latest updates'),
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                   ),
                 ),
                 Text(
                   '${announcements.length} items',
-                  style: const TextStyle(
-                    color: Colors.black54,
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: Colors.black54, fontSize: 12),
                 ),
               ],
             ),
@@ -408,8 +396,10 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                 child: Center(
                   child: Text(
                     _announcements.isEmpty
-                        ? 'No official announcements have been published '
-                              'for your area yet.'
+                        ? tx(
+                            'No official announcements have been published '
+                            'for your area yet.',
+                          )
                         : 'No announcements in this category.',
                     textAlign: TextAlign.center,
                   ),
@@ -471,8 +461,8 @@ class _AnnouncementCard extends StatelessWidget {
                     ),
                   ),
                   if (announcement.isImportant)
-                    const Text(
-                      'IMPORTANT',
+                    Text(
+                      tx('IMPORTANT'),
                       style: TextStyle(
                         color: Colors.deepOrange,
                         fontSize: 10,
@@ -494,10 +484,7 @@ class _AnnouncementCard extends StatelessWidget {
                 announcement.message,
                 maxLines: 3,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.black54,
-                  fontSize: 13,
-                ),
+                style: const TextStyle(color: Colors.black54, fontSize: 13),
               ),
               const SizedBox(height: 10),
               Row(
@@ -536,10 +523,7 @@ class _DetailRow extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const _DetailRow({
-    required this.icon,
-    required this.text,
-  });
+  const _DetailRow({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {

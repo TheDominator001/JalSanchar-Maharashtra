@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../../core/scope/district_scope.dart';
 import '../../../citizen/presentation/citizen_sign_in.dart';
 import '../../data/models/tanker_models.dart';
@@ -14,7 +16,7 @@ class OperatorApplicationScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Private operator registration')),
+      appBar: AppBar(title: Text(tx('Private operator registration'))),
       body: CitizenAuthGate(
         purpose: 'register as a tanker operator',
         builder: (context, user) => _ApplicationBody(user: user),
@@ -118,9 +120,11 @@ class _ApplicationBodyState extends State<_ApplicationBody> {
           });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Application submitted. You will be notified after verification.',
+            tx(
+              'Application submitted. You will be notified after verification.',
+            ),
           ),
           backgroundColor: Colors.green,
         ),
@@ -128,8 +132,10 @@ class _ApplicationBodyState extends State<_ApplicationBody> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not submit. Check the details and try again.'),
+          SnackBar(
+            content: Text(
+              tx('Could not submit. Check the details and try again.'),
+            ),
           ),
         );
       }
@@ -169,52 +175,54 @@ class _ApplicationBodyState extends State<_ApplicationBody> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              const Text(
-                'Once your local administration approves you, citizens in '
-                'your district will see your name and contact number and can '
-                'call you directly.',
+              Text(
+                tx(
+                  'Once your local administration approves you, citizens in '
+                  'your district will see your name and contact number and can '
+                  'call you directly.',
+                ),
               ),
               const SizedBox(height: 16),
-              _field(_name, 'Your name or operator name', min: 3),
-              _field(_business, 'Business name (optional)', min: 0),
+              _field(_name, tx('Your name or operator name'), min: 3),
+              _field(_business, tx('Business name (optional)'), min: 0),
               TextFormField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  labelText: 'Contact mobile number',
+                decoration: InputDecoration(
+                  labelText: tx('Contact mobile number'),
                   prefixText: '+91 ',
                   border: OutlineInputBorder(),
                 ),
                 validator: (v) => normaliseIndianMobile(v ?? '') == null
-                    ? 'Enter a valid mobile number.'
+                    ? tx('Enter a valid mobile number.')
                     : null,
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 initialValue: _district,
                 isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'District',
+                decoration: InputDecoration(
+                  labelText: tx('District'),
                   border: OutlineInputBorder(),
                 ),
                 items: DistrictScope.districts
                     .map((d) => DropdownMenuItem(value: d, child: Text(d)))
                     .toList(),
                 onChanged: (v) => setState(() => _district = v),
-                validator: (v) => v == null ? 'Choose a district.' : null,
+                validator: (v) => v == null ? tx('Choose a district.') : null,
               ),
               const SizedBox(height: 12),
-              _field(_areas, 'Service areas (comma separated)', min: 0),
-              _field(_licence, 'Transport or trade licence number', min: 3),
-              _field(_vehicles, 'Tanker registration numbers', min: 4),
+              _field(_areas, tx('Service areas (comma separated)'), min: 0),
+              _field(_licence, tx('Transport or trade licence number'), min: 3),
+              _field(_vehicles, tx('Tanker registration numbers'), min: 4),
               _field(
                 _source,
-                'Water source and quality certificate number',
+                tx('Water source and quality certificate number'),
                 min: 3,
               ),
               FilledButton(
                 onPressed: _saving ? null : _submit,
-                child: const Text('Submit for verification'),
+                child: Text(tx('Submit for verification')),
               ),
             ],
           ),
@@ -232,7 +240,8 @@ class _ApplicationBodyState extends State<_ApplicationBody> {
           labelText: label,
           border: const OutlineInputBorder(),
         ),
-        validator: (v) => (v?.trim().length ?? 0) < min ? 'Required.' : null,
+        validator: (v) =>
+            (v?.trim().length ?? 0) < min ? tx('Required.') : null,
       ),
     );
   }

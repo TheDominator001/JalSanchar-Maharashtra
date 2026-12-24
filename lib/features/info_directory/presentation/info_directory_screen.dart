@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/l10n/strings.dart';
+
 import '../../citizen/presentation/citizen_sign_in.dart';
 import '../data/info_entry.dart';
 
@@ -36,7 +38,7 @@ class _InfoDirectoryScreenState extends State<InfoDirectoryScreen> {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No app on this phone can open that.')),
+        SnackBar(content: Text(tx('No app on this phone can open that.'))),
       );
     }
   }
@@ -46,7 +48,7 @@ class _InfoDirectoryScreenState extends State<InfoDirectoryScreen> {
     final isScheme = widget.kind == InfoKind.scheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(isScheme ? 'Government Schemes' : 'Help and Contacts'),
+        title: Text(isScheme ? tx('Government Schemes') : 'Help and Contacts'),
       ),
       body: _stream == null
           ? const Center(child: CircularProgressIndicator())
@@ -54,8 +56,8 @@ class _InfoDirectoryScreenState extends State<InfoDirectoryScreen> {
               stream: _stream,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Center(
-                    child: Text('Unable to load. Check your connection.'),
+                  return Center(
+                    child: Text(tx('Unable to load. Check your connection.')),
                   );
                 }
                 if (!snapshot.hasData) {
@@ -67,15 +69,19 @@ class _InfoDirectoryScreenState extends State<InfoDirectoryScreen> {
                   children: [
                     Text(
                       _district == null
-                          ? 'Showing Maharashtra-wide entries. Save your area '
-                                'in My Area to also see your district.'
+                          ? tx(
+                              'Showing Maharashtra-wide entries. Save your area '
+                              'in My Area to also see your district.',
+                            )
                           : 'Maharashtra-wide and $_district district.',
                     ),
                     const SizedBox(height: 12),
                     if (entries.isEmpty)
                       Text(
                         isScheme
-                            ? 'No scheme information has been published yet.'
+                            ? tx(
+                                'No scheme information has been published yet.',
+                              )
                             : 'No help contacts have been published yet.',
                       ),
                     for (final e in entries) _card(e),
@@ -100,7 +106,7 @@ class _InfoDirectoryScreenState extends State<InfoDirectoryScreen> {
             ),
             Text(
               e.scopeId == statewideScope
-                  ? 'Maharashtra'
+                  ? tx('Maharashtra')
                   : '${e.scopeId} district',
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -135,7 +141,7 @@ class _InfoDirectoryScreenState extends State<InfoDirectoryScreen> {
                   TextButton.icon(
                     onPressed: () => _open(Uri.parse(e.website!)),
                     icon: const Icon(Icons.open_in_new),
-                    label: const Text('Official website'),
+                    label: Text(tx('Official website')),
                   ),
               ],
             ),

@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../core/l10n/strings.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -47,7 +49,9 @@ class ImportantNotice {
   factory ImportantNotice.fromOfficial(OfficialUpdateModel update) {
     final published = update.publishedAt;
     final message = update.message;
-    final region = update.isStatewide ? 'All of Maharashtra' : update.scopeId;
+    final region = update.isStatewide
+        ? tx('All of Maharashtra')
+        : update.scopeId;
     final locality = update.areaDescription;
 
     return ImportantNotice(
@@ -59,7 +63,7 @@ class ImportantNotice {
       details: message,
       area: locality == null ? region : '$locality, $region',
       publishedLabel: published == null
-          ? 'Published'
+          ? tx('Published')
           : 'Published ${DateFormat('d MMM yyyy').format(published)}',
       priority: switch (update.priority) {
         OfficialUpdatePriority.urgent => NoticePriority.urgent,
@@ -76,8 +80,7 @@ class ImportantNoticesScreen extends StatefulWidget {
   const ImportantNoticesScreen({super.key});
 
   @override
-  State<ImportantNoticesScreen> createState() =>
-      _ImportantNoticesScreenState();
+  State<ImportantNoticesScreen> createState() => _ImportantNoticesScreenState();
 }
 
 class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
@@ -140,8 +143,10 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
           'again.';
     }
     final area = _districtScope == null
-        ? 'state-wide notices only. Save your area in My Area to also see '
-              'notices for your district'
+        ? tx(
+            'state-wide notices only. Save your area in My Area to also see '
+            'notices for your district',
+          )
         : 'notices for $_districtScope and state-wide';
     return 'Showing official $area.';
   }
@@ -242,17 +247,13 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
               const SizedBox(height: 14),
               Text(
                 notice.title,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
               Text(notice.details),
               const SizedBox(height: 18),
-              _NoticeMeta(
-                icon: Icons.location_on_outlined,
-                text: notice.area,
-              ),
+              _NoticeMeta(icon: Icons.location_on_outlined, text: notice.area),
               const SizedBox(height: 8),
               _NoticeMeta(
                 icon: Icons.calendar_today_outlined,
@@ -277,9 +278,7 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
     final notices = _filteredNotices;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Important Notices'),
-      ),
+      appBar: AppBar(title: Text(tx('Important Notices'))),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -291,7 +290,7 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: const Color(0xFFE3EAF3)),
               ),
-              child: const Column(
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
@@ -303,7 +302,7 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                       ),
                       SizedBox(width: 6),
                       Text(
-                        'How to read the colours',
+                        tx('How to read the colours'),
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: AppTheme.darkBlue,
@@ -315,20 +314,20 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                   _ColourKey(
                     color: AppTheme.red,
                     icon: Icons.error_rounded,
-                    title: 'Urgent',
-                    text: 'Supply stopped, burst pipeline or unsafe water.',
+                    title: tx('Urgent'),
+                    text: tx('Supply stopped, burst pipeline or unsafe water.'),
                   ),
                   _ColourKey(
                     color: AppTheme.orange,
                     icon: Icons.notification_important_rounded,
-                    title: 'Important',
-                    text: 'Advance notice: timing change or planned work.',
+                    title: tx('Important'),
+                    text: tx('Advance notice: timing change or planned work.'),
                   ),
                   _ColourKey(
                     color: AppTheme.green,
                     icon: Icons.check_circle_rounded,
-                    title: 'Update',
-                    text: 'Supply restored or general information.',
+                    title: tx('Update'),
+                    text: tx('Supply restored or general information.'),
                   ),
                 ],
               ),
@@ -339,9 +338,7 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
               decoration: BoxDecoration(
                 color: Colors.amber.withValues(alpha: 0.13),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: Colors.amber.withValues(alpha: 0.5),
-                ),
+                border: Border.all(color: Colors.amber.withValues(alpha: 0.5)),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -358,8 +355,8 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
-              'Notice categories',
+            Text(
+              tx('Notice categories'),
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
@@ -385,21 +382,15 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
             const SizedBox(height: 18),
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Current notices',
-                    style: TextStyle(
-                      fontSize: 19,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    tx('Current notices'),
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                   ),
                 ),
                 Text(
                   '${notices.length} items',
-                  style: const TextStyle(
-                    color: Colors.black54,
-                    fontSize: 12,
-                  ),
+                  style: const TextStyle(color: Colors.black54, fontSize: 12),
                 ),
               ],
             ),
@@ -415,8 +406,10 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                 child: Center(
                   child: Text(
                     _notices.isEmpty
-                        ? 'No official notices have been published for your '
-                              'area yet.'
+                        ? tx(
+                            'No official notices have been published for your '
+                            'area yet.',
+                          )
                         : 'No notices in this category.',
                     textAlign: TextAlign.center,
                   ),
@@ -483,10 +476,7 @@ class _NoticeCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  _PriorityPill(
-                    label: priorityLabel,
-                    color: priorityColor,
-                  ),
+                  _PriorityPill(label: priorityLabel, color: priorityColor),
                 ],
               ),
               const SizedBox(height: 9),
@@ -500,10 +490,7 @@ class _NoticeCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 notice.summary,
-                style: const TextStyle(
-                  color: Colors.black54,
-                  fontSize: 13,
-                ),
+                style: const TextStyle(color: Colors.black54, fontSize: 13),
               ),
               const SizedBox(height: 10),
               Row(
@@ -542,10 +529,7 @@ class _PriorityPill extends StatelessWidget {
   final String label;
   final Color color;
 
-  const _PriorityPill({
-    required this.label,
-    required this.color,
-  });
+  const _PriorityPill({required this.label, required this.color});
 
   @override
   Widget build(BuildContext context) {
@@ -571,10 +555,7 @@ class _NoticeMeta extends StatelessWidget {
   final IconData icon;
   final String text;
 
-  const _NoticeMeta({
-    required this.icon,
-    required this.text,
-  });
+  const _NoticeMeta({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
@@ -622,10 +603,7 @@ class _ColourKey extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: '$title: ',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: color,
-                    ),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: color),
                   ),
                   TextSpan(text: text),
                 ],

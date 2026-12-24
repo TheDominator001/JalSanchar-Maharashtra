@@ -85,10 +85,32 @@ void main() {
     })!;
     expect(v.thumbnail, 'https://img.youtube.com/vi/abcDEF12345/hqdefault.jpg');
     expect(
-      GalleryVideo.fromJson('b', {'videoUrl': 'https://www.youtube.com/watch?v=XYZ123abc'})!
-          .youtubeId,
+      GalleryVideo.fromJson('b', {
+        'videoUrl': 'https://www.youtube.com/watch?v=XYZ123abc',
+      })!.youtubeId,
       'XYZ123abc',
     );
     expect(GalleryVideo.fromJson('c', {'videoUrl': 'http://x.org/v'}), isNull);
+  });
+
+  test('Every citizen-screen phrase has Hindi and Marathi', () {
+    for (final entry in allPhrases.entries) {
+      expect(entry.value, hasLength(2), reason: entry.key);
+      expect(
+        entry.value.every((t) => t.trim().isNotEmpty),
+        isTrue,
+        reason: entry.key,
+      );
+    }
+    AppSettings.language.value = 'mr';
+    expect(tx('Submit complaint'), 'तक्रार सादर करा');
+    AppSettings.language.value = 'hi';
+    expect(tx('Submit complaint'), 'शिकायत जमा करें');
+    expect(
+      tx('Some text with no translation'),
+      'Some text with no translation',
+    );
+    AppSettings.language.value = 'en';
+    expect(tx('Submit complaint'), 'Submit complaint');
   });
 }

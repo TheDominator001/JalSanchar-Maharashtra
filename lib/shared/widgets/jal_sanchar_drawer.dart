@@ -41,8 +41,8 @@ class JalSancharDrawer extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'Jal Sanchar',
+                  Text(
+                    tx('Jal Sanchar'),
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 23,
@@ -50,8 +50,8 @@ class JalSancharDrawer extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'MAHARASHTRA',
+                  Text(
+                    tx('MAHARASHTRA'),
                     style: TextStyle(
                       color: Colors.white70,
                       letterSpacing: 2,
@@ -138,10 +138,10 @@ class JalSancharDrawer extends StatelessWidget {
               ),
             ),
             const Divider(height: 1),
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(16),
               child: Text(
-                'Jal Sanchar Maharashtra',
+                tx('Jal Sanchar Maharashtra'),
                 style: TextStyle(color: Colors.black54, fontSize: 12),
               ),
             ),
@@ -198,24 +198,24 @@ class _AppearanceScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Appearance')),
+      appBar: AppBar(title: Text(tx('Appearance'))),
       body: ValueListenableBuilder<ThemeMode>(
         valueListenable: AppSettings.themeMode,
         builder: (context, mode, _) => RadioGroup<ThemeMode>(
           groupValue: mode,
           onChanged: (value) =>
               AppSettings.setDarkMode(value == ThemeMode.dark),
-          child: const Column(
+          child: Column(
             children: [
               RadioListTile<ThemeMode>(
                 value: ThemeMode.light,
-                title: Text('White'),
-                subtitle: Text('Light background'),
+                title: Text(tx('White')),
+                subtitle: Text(tx('Light background')),
               ),
               RadioListTile<ThemeMode>(
                 value: ThemeMode.dark,
-                title: Text('Black'),
-                subtitle: Text('Dark background, easier at night'),
+                title: Text(tx('Black')),
+                subtitle: Text(tx('Dark background, easier at night')),
               ),
             ],
           ),

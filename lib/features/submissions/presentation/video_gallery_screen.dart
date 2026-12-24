@@ -131,7 +131,7 @@ class _VideoGalleryScreenState extends State<VideoGalleryScreen> {
               ),
             ),
             icon: const Icon(Icons.upload_rounded),
-            label: const Text('Share'),
+            label: Text(tx('Share')),
           ),
         ],
       ),
@@ -139,7 +139,7 @@ class _VideoGalleryScreenState extends State<VideoGalleryScreen> {
         stream: _videos,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(child: Text('Videos could not be loaded.'));
+            return Center(child: Text(tx('Videos could not be loaded.')));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -158,7 +158,7 @@ class _VideoGalleryScreenState extends State<VideoGalleryScreen> {
                     spacing: 8,
                     children: [
                       ChoiceChip(
-                        label: const Text('All Maharashtra'),
+                        label: Text(tx('All Maharashtra')),
                         selected: !_mineOnly,
                         onSelected: (_) => setState(() => _mineOnly = false),
                       ),
@@ -171,11 +171,11 @@ class _VideoGalleryScreenState extends State<VideoGalleryScreen> {
                   ),
                 ),
               if (videos.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 60),
                   child: Center(
                     child: Text(
-                      'No approved videos yet.\nTap Share to send one.',
+                      tx('No approved videos yet.\nTap Share to send one.'),
                       textAlign: TextAlign.center,
                     ),
                   ),

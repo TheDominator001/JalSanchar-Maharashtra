@@ -186,20 +186,22 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
       children: [
         _areaChip(),
         if (failed)
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(top: 10),
             child: Text(
-              'Some official information could not be loaded. '
-              'Pull down or open the calendar again.',
+              tx(
+                'Some official information could not be loaded. '
+                'Pull down or open the calendar again.',
+              ),
               style: TextStyle(color: AppTheme.red, fontSize: 12),
             ),
           ),
         const SizedBox(height: 12),
         Row(
           children: [
-            _stat('Water came', '$came', 'days this month', AppTheme.green),
+            _stat(tx('Water came'), '$came', 'days this month', AppTheme.green),
             const SizedBox(width: 10),
-            _stat('No water', '$missed', 'days this month', AppTheme.red),
+            _stat(tx('No water'), '$missed', 'days this month', AppTheme.red),
           ],
         ),
         const SizedBox(height: 10),
@@ -229,8 +231,8 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
             Expanded(
               child: Text(
                 _loadingArea
-                    ? 'Loading...'
-                    : _placeName ?? 'Choose your area to see its schedule',
+                    ? tx('Loading...')
+                    : _placeName ?? tx('Choose your area to see its schedule'),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
@@ -294,13 +296,13 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Water comes every',
+                Text(
+                  tx('Water comes every'),
                   style: TextStyle(fontSize: 12, color: Colors.black54),
                 ),
                 Text(
                   gap == null
-                      ? 'Mark 2 or more water days to see'
+                      ? tx('Mark 2 or more water days to see')
                       : '${gap.toStringAsFixed(gap % 1 == 0 ? 0 : 1)} days on average',
                   style: const TextStyle(
                     fontSize: 16,
@@ -308,8 +310,8 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
                     color: AppTheme.darkBlue,
                   ),
                 ),
-                const Text(
-                  'From your own marks over the last 60 days',
+                Text(
+                  tx('From your own marks over the last 60 days'),
                   style: TextStyle(fontSize: 11, color: Colors.black45),
                 ),
               ],
@@ -346,7 +348,7 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
           Row(
             children: [
               IconButton(
-                tooltip: 'Previous month',
+                tooltip: tx('Previous month'),
                 onPressed: () => setState(
                   () => _month = DateTime(_month.year, _month.month - 1),
                 ),
@@ -364,7 +366,7 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
                 ),
               ),
               IconButton(
-                tooltip: 'Next month',
+                tooltip: tx('Next month'),
                 onPressed: () => setState(
                   () => _month = DateTime(_month.year, _month.month + 1),
                 ),
@@ -405,19 +407,26 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
               ],
             ),
           const SizedBox(height: 10),
-          const Wrap(
+          Wrap(
             spacing: 14,
             runSpacing: 6,
             children: [
-              _Legend(color: AppTheme.green, label: 'Water came (your mark)'),
-              _Legend(color: AppTheme.red, label: 'No water (your mark)'),
+              _Legend(
+                color: AppTheme.green,
+                label: tx('Water came (your mark)'),
+              ),
+              _Legend(color: AppTheme.red, label: tx('No water (your mark)')),
               _Legend(
                 color: AppTheme.primaryBlue,
-                label: 'Supply scheduled',
+                label: tx('Supply scheduled'),
                 ring: true,
               ),
-              _Legend(color: AppTheme.orange, label: 'Official notice'),
-              _Legend(color: AppTheme.purple, label: 'Dam release', ring: true),
+              _Legend(color: AppTheme.orange, label: tx('Official notice')),
+              _Legend(
+                color: AppTheme.purple,
+                label: tx('Dam release'),
+                ring: true,
+              ),
             ],
           ),
         ],
@@ -536,8 +545,8 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
           ),
           const SizedBox(height: 10),
           if (!isFuture) ...[
-            const Text(
-              'Did water come on this day?',
+            Text(
+              tx('Did water come on this day?'),
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 8),
@@ -564,10 +573,10 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
                 ),
               ],
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 6),
               child: Text(
-                'Your marks stay on this phone only.',
+                tx('Your marks stay on this phone only.'),
                 style: TextStyle(fontSize: 11, color: Colors.black45),
               ),
             ),
@@ -576,8 +585,8 @@ class _WaterCalendarScreenState extends State<WaterCalendarScreen> {
           if (info.supply.isEmpty &&
               info.releases.isEmpty &&
               info.problems.isEmpty)
-            const Text(
-              'No official schedule or notice for this day.',
+            Text(
+              tx('No official schedule or notice for this day.'),
               style: TextStyle(fontSize: 13, color: Colors.black54),
             ),
           for (final s in [...info.supply, ...info.releases]) _scheduleTile(s),

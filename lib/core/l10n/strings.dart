@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 
 import '../settings/app_settings.dart';
 
+export 'phrases.dart';
+
 /// App text in English, Hindi and Marathi (module 30). Screens call
 /// `tr('key')`; a key without a translation falls back to English, and an
 /// unknown key is shown as it is.

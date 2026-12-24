@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/l10n/strings.dart';
+
 /// In-app notifications for the signed-in user (citizen, operator or
 /// official). Notifications are written by officials alongside the change
 /// they describe; only the recipient can read them.
@@ -35,9 +37,9 @@ class NotificationsScreen extends StatelessWidget {
     final format = DateFormat('d MMM, h:mm a');
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Notifications')),
+      appBar: AppBar(title: Text(tx('Notifications'))),
       body: uid == null
-          ? const Center(child: Text('Sign in to see your notifications.'))
+          ? Center(child: Text(tx('Sign in to see your notifications.')))
           : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance
                   .collection('notifications')
@@ -45,8 +47,8 @@ class NotificationsScreen extends StatelessWidget {
                   .snapshots(),
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const Center(
-                    child: Text('Unable to load notifications.'),
+                  return Center(
+                    child: Text(tx('Unable to load notifications.')),
                   );
                 }
                 if (!snapshot.hasData) {
@@ -61,12 +63,14 @@ class NotificationsScreen extends StatelessWidget {
                     return tb.compareTo(ta);
                   });
                 if (docs.isEmpty) {
-                  return const Center(
+                  return Center(
                     child: Padding(
                       padding: EdgeInsets.all(32),
                       child: Text(
-                        'No notifications yet. Updates on your requests, '
-                        'complaints and applications will appear here.',
+                        tx(
+                          'No notifications yet. Updates on your requests, '
+                          'complaints and applications will appear here.',
+                        ),
                         textAlign: TextAlign.center,
                       ),
                     ),

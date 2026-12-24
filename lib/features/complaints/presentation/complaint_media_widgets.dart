@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import '../../../core/l10n/strings.dart';
+
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -65,8 +67,10 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     if (!await _recorder.hasPermission()) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Allow microphone access to record your complaint.'),
+        SnackBar(
+          content: Text(
+            tx('Allow microphone access to record your complaint.'),
+          ),
         ),
       );
       return;
@@ -117,7 +121,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
       child: Column(
         children: [
           Text(
-            _recording ? 'Recording... speak clearly' : 'Tap to record',
+            _recording ? tx('Recording... speak clearly') : 'Tap to record',
             style: const TextStyle(
               fontWeight: FontWeight.w600,
               color: AppTheme.brown,
@@ -206,7 +210,7 @@ class PendingMediaTile extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  media.kind.label,
+                  tx(media.kind.label),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 Text(
@@ -218,12 +222,12 @@ class PendingMediaTile extends StatelessWidget {
           ),
           if (media.kind != MediaKind.photo)
             IconButton(
-              tooltip: 'Play',
+              tooltip: tx('Play'),
               icon: Icon(Icons.play_circle_fill_rounded, color: color),
               onPressed: () => showMediaPlayer(context, media.file, media.kind),
             ),
           IconButton(
-            tooltip: 'Remove',
+            tooltip: tx('Remove'),
             icon: const Icon(Icons.delete_outline_rounded),
             onPressed: onRemove,
           ),
@@ -287,9 +291,9 @@ class _PlayerState extends State<_Player> {
   @override
   Widget build(BuildContext context) {
     if (_failed) {
-      return const Padding(
+      return Padding(
         padding: EdgeInsets.all(24),
-        child: Text('This file could not be played.'),
+        child: Text(tx('This file could not be played.')),
       );
     }
     final value = _controller.value;
@@ -378,7 +382,7 @@ class ComplaintAttachments extends StatelessWidget {
       }
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not open this attachment.')),
+        SnackBar(content: Text(tx('Could not open this attachment.'))),
       );
     }
   }
@@ -397,7 +401,7 @@ class ComplaintAttachments extends StatelessWidget {
               size: 18,
               color: mediaColor(media.kind),
             ),
-            label: Text(media.kind.label),
+            label: Text(tx(media.kind.label)),
             onPressed: () => _open(context, media),
           ),
       ],

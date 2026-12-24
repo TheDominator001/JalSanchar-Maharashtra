@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/l10n/strings.dart';
+
 import '../../app/theme/app_theme.dart';
 import '../../shared/services/selected_area_storage.dart';
 import '../../shared/widgets/jal_ui.dart';
@@ -18,7 +20,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('My Account')),
+      appBar: AppBar(title: Text(tx('My Account'))),
       body: CitizenAuthGate(
         purpose: 'use your account',
         builder: (context, user) =>
@@ -71,7 +73,7 @@ class _AccountViewState extends State<AccountView> {
         ? [_area['wardName'], _area['urbanBodyName'], _area['districtName']]
         : [_area['villageName'], _area['talukaName'], _area['districtName']];
     final text = parts.whereType<String>().join(', ');
-    return text.isEmpty ? 'Not chosen yet' : text;
+    return text.isEmpty ? tx('Not chosen yet') : text;
   }
 
   Future<void> _deleteOldProfile() async {
@@ -79,7 +81,7 @@ class _AccountViewState extends State<AccountView> {
     if (!mounted) return;
     setState(() => _hasOldProfile = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Your old saved profile was deleted.')),
+      SnackBar(content: Text(tx('Your old saved profile was deleted.'))),
     );
   }
 
@@ -115,12 +117,12 @@ class _AccountViewState extends State<AccountView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Signed in with mobile OTP',
+                    Text(
+                      tx('Signed in with mobile OTP'),
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                     Text(
-                      phone ?? 'Signed in',
+                      phone ?? tx('Signed in'),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 20,
@@ -140,40 +142,42 @@ class _AccountViewState extends State<AccountView> {
             color: AppTheme.lightBlue,
             borderRadius: BorderRadius.circular(16),
           ),
-          child: const Row(
+          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Icon(Icons.verified_user_rounded, color: AppTheme.green),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Jal Sanchar does not ask for your name or other personal '
-                  'details. Your mobile number is used only to sign you in, '
-                  'and your area is saved only on this phone.',
+                  tx(
+                    'Jal Sanchar does not ask for your name or other personal '
+                    'details. Your mobile number is used only to sign you in, '
+                    'and your area is saved only on this phone.',
+                  ),
                   style: TextStyle(fontSize: 12.5, height: 1.4),
                 ),
               ),
             ],
           ),
         ),
-        const SectionTitle('My area', icon: Icons.location_on_rounded),
+        SectionTitle(tx('My area'), icon: Icons.location_on_rounded),
         _tile(
           icon: Icons.holiday_village_rounded,
           color: AppTheme.teal,
           title: _areaText,
-          subtitle: 'Used for water timing, notices and complaints',
+          subtitle: tx('Used for water timing, notices and complaints'),
           action: 'Change',
           onTap: () {
             Navigator.of(context).pop();
             context.go('/my-area');
           },
         ),
-        const SectionTitle('Privacy', icon: Icons.shield_outlined),
+        SectionTitle(tx('Privacy'), icon: Icons.shield_outlined),
         _tile(
           icon: Icons.privacy_tip_rounded,
           color: AppTheme.purple,
-          title: 'Privacy and my data',
-          subtitle: 'See what is stored and request a copy or deletion',
+          title: tx('Privacy and my data'),
+          subtitle: tx('See what is stored and request a copy or deletion'),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const PrivacyScreen()),
           ),
@@ -182,10 +186,11 @@ class _AccountViewState extends State<AccountView> {
           _tile(
             icon: Icons.delete_sweep_rounded,
             color: AppTheme.red,
-            title: 'Delete my old saved profile',
-            subtitle:
-                'An earlier version saved your name and address. '
-                'You can delete it now.',
+            title: tx('Delete my old saved profile'),
+            subtitle: tx(
+              'An earlier version saved your name and address. '
+              'You can delete it now.',
+            ),
             onTap: _deleteOldProfile,
           ),
         const SizedBox(height: 18),
@@ -200,7 +205,7 @@ class _AccountViewState extends State<AccountView> {
           ),
           onPressed: _signOut,
           icon: const Icon(Icons.logout_rounded),
-          label: const Text('Sign out'),
+          label: Text(tx('Sign out')),
         ),
       ],
     );

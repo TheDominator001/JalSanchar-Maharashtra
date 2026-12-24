@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/strings.dart';
+
 import '../../../core/scope/district_scope.dart';
 import '../../citizen/presentation/citizen_sign_in.dart';
 import '../../../shared/services/selected_area_storage.dart';
@@ -17,11 +19,11 @@ class CitizenSubmissionsScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Share and Feedback'),
-          bottom: const TabBar(
+          title: Text(tx('Share and Feedback')),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Project video'),
-              Tab(text: 'Rate the app'),
+              Tab(text: tx('Project video')),
+              Tab(text: tx('Rate the app')),
             ],
           ),
         ),
@@ -120,30 +122,32 @@ class _VideoFormState extends State<_VideoForm> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'Share a link to a video of a rural water supply project '
-            '(for example on YouTube or Google Drive).',
+          Text(
+            tx(
+              'Share a link to a video of a rural water supply project '
+              '(for example on YouTube or Google Drive).',
+            ),
           ),
           const SizedBox(height: 12),
-          _field(_url, 'Video link (https://…)', min: 12, url: true),
+          _field(_url, tx('Video link (https://…)'), min: 12, url: true),
           DropdownButtonFormField<String>(
             initialValue: _district,
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'District',
+            decoration: InputDecoration(
+              labelText: tx('District'),
               border: OutlineInputBorder(),
             ),
             items: DistrictScope.districts
                 .map((d) => DropdownMenuItem(value: d, child: Text(d)))
                 .toList(),
             onChanged: (v) => setState(() => _district = v),
-            validator: (v) => v == null ? 'Choose a district.' : null,
+            validator: (v) => v == null ? tx('Choose a district.') : null,
           ),
           const SizedBox(height: 12),
-          _field(_taluka, 'Taluka', min: 2),
-          _field(_village, 'Village', min: 2),
-          _field(_colony, 'Colony (optional)', min: 0),
-          _field(_remarks, 'Remarks (optional)', min: 0),
+          _field(_taluka, tx('Taluka'), min: 2),
+          _field(_village, tx('Village'), min: 2),
+          _field(_colony, tx('Colony (optional)'), min: 0),
+          _field(_remarks, tx('Remarks (optional)'), min: 0),
           if (_status != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -151,7 +155,7 @@ class _VideoFormState extends State<_VideoForm> {
             ),
           FilledButton(
             onPressed: _saving ? null : _submit,
-            child: const Text('Submit video'),
+            child: Text(tx('Submit video')),
           ),
         ],
       ),
@@ -209,8 +213,10 @@ class _FeedbackFormState extends State<_FeedbackForm> {
   Future<void> _submit() async {
     if (_rating == 0 || _reason.text.trim().length < 3) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Choose a star rating and tell us the main reason.'),
+        SnackBar(
+          content: Text(
+            tx('Choose a star rating and tell us the main reason.'),
+          ),
         ),
       );
       return;
@@ -230,16 +236,16 @@ class _FeedbackFormState extends State<_FeedbackForm> {
       _reason.clear();
       setState(() => _rating = 0);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Thank you for your feedback.'),
+        SnackBar(
+          content: Text(tx('Thank you for your feedback.')),
           backgroundColor: Colors.green,
         ),
       );
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not send feedback.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(tx('Could not send feedback.'))));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -251,7 +257,7 @@ class _FeedbackFormState extends State<_FeedbackForm> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('How would you rate Jal Sanchar?'),
+        Text(tx('How would you rate Jal Sanchar?')),
         Row(
           children: [
             for (var i = 1; i <= 5; i++)
@@ -271,14 +277,14 @@ class _FeedbackFormState extends State<_FeedbackForm> {
           minLines: 3,
           maxLines: 6,
           maxLength: 2000,
-          decoration: const InputDecoration(
-            labelText: 'Main reason for your rating',
+          decoration: InputDecoration(
+            labelText: tx('Main reason for your rating'),
             border: OutlineInputBorder(),
           ),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
-          child: const Text('Send feedback'),
+          child: Text(tx('Send feedback')),
         ),
       ],
     );

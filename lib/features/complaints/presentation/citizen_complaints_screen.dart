@@ -195,7 +195,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
   void _next() {
     if (!_detailsKey.currentState!.validate()) return;
     if (_mode == _Mode.recording && !_hasVoiceNote) {
-      _snack('Record your complaint before going to the next step.');
+      _snack(tx('Record your complaint before going to the next step.'));
       return;
     }
     setState(() => _step = 1);
@@ -230,7 +230,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
       }
       setState(() => _media.add(PendingMedia(kind, file, size)));
     } catch (_) {
-      _snack('Could not open the camera or gallery.');
+      _snack(tx('Could not open the camera or gallery.'));
     }
   }
 
@@ -244,7 +244,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
   Future<void> _submit() async {
     final scopeId = DistrictScope.fromName(_district?.nameEnglish);
     if (scopeId == null) {
-      _snack('Choose your district.');
+      _snack(tx('Choose your district.'));
       return;
     }
     final details = _details.text.trim();
@@ -296,7 +296,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
     } catch (_) {
       _snack(
         _media.isEmpty
-            ? 'Could not submit the complaint. Please try again.'
+            ? tx('Could not submit the complaint. Please try again.')
             : 'Could not send the complaint with its files. Check your '
                   'internet and try again.',
       );
@@ -319,11 +319,11 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
           color: AppTheme.green,
           size: 56,
         ),
-        title: const Text('Complaint registered'),
+        title: Text(tx('Complaint registered')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('Your reference number is'),
+            Text(tx('Your reference number is')),
             const SizedBox(height: 6),
             SelectableText(
               reference,
@@ -334,8 +334,8 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               ),
             ),
             const SizedBox(height: 8),
-            const Text(
-              'You will get a notification when officials respond.',
+            Text(
+              tx('You will get a notification when officials respond.'),
               textAlign: TextAlign.center,
             ),
           ],
@@ -343,7 +343,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('OK'),
+            child: Text(tx('OK')),
           ),
         ],
       ),
@@ -391,8 +391,8 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Jal Sanchar',
+                    Text(
+                      tx('Jal Sanchar'),
                       style: TextStyle(
                         color: Colors.white70,
                         fontSize: 13,
@@ -425,19 +425,21 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                 ),
                 onPressed: _openMyComplaints,
                 icon: const Icon(Icons.track_changes_rounded, size: 18),
-                label: const Text('Track'),
+                label: Text(tx('Track')),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          const Row(
+          Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
                 child: Text(
-                  'No regular water supply, a damaged pipeline, dirty water or '
-                  'any other drinking water problem? Register it here and '
-                  'your local water office will respond.',
+                  tx(
+                    'No regular water supply, a damaged pipeline, dirty water or '
+                    'any other drinking water problem? Register it here and '
+                    'your local water office will respond.',
+                  ),
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 12.5,
@@ -541,7 +543,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
           child: dot(
             0,
             _mode == _Mode.form ? Icons.person_pin_circle_rounded : Icons.mic,
-            _mode == _Mode.form ? 'Details' : 'Voice & place',
+            _mode == _Mode.form ? tx('Details') : 'Voice & place',
           ),
         ),
         Expanded(
@@ -551,7 +553,9 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
             color: _step >= 1 ? AppTheme.teal : const Color(0xFFDCE3EC),
           ),
         ),
-        Expanded(child: dot(1, Icons.photo_camera_rounded, 'Photo & Voice')),
+        Expanded(
+          child: dot(1, Icons.photo_camera_rounded, tx('Photo & Voice')),
+        ),
       ],
     );
   }
@@ -634,7 +638,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
       isExpanded: true,
       decoration: InputDecoration(
         prefixIcon: Icon(icon, color: AppTheme.primaryBlue),
-        hintText: items.isEmpty ? 'Choose the one above first' : hint,
+        hintText: items.isEmpty ? tx('Choose the one above first') : hint,
       ),
       items: [
         for (final item in items)
@@ -649,7 +653,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
           ),
       ],
       onChanged: items.isEmpty ? null : (v) => onChanged(v!),
-      validator: (v) => required && v == null ? 'Please choose.' : null,
+      validator: (v) => required && v == null ? tx('Please choose.') : null,
     );
   }
 
@@ -663,10 +667,12 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
           children: [
             _cardTitle(
               recording ? Icons.mic_rounded : Icons.edit_note_rounded,
-              recording ? 'Record your complaint' : 'Complaint details',
+              recording ? tx('Record your complaint') : 'Complaint details',
               recording
-                  ? 'Say what the problem is and since when. Then choose '
-                        'the place.'
+                  ? tx(
+                      'Say what the problem is and since when. Then choose '
+                      'the place.',
+                    )
                   : 'Fill in the details below correctly to register '
                         'your complaint.',
             ),
@@ -681,7 +687,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                   ),
                 ),
             ],
-            _label('Type of problem'),
+            _label(tx('Type of problem')),
             DropdownButtonFormField<ComplaintCategory>(
               initialValue: _category,
               isExpanded: true,
@@ -692,92 +698,94 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                       : categoryIcon(_category!),
                   color: AppTheme.primaryBlue,
                 ),
-                hintText: 'Choose the problem',
+                hintText: tx('Choose the problem'),
               ),
               items: [
                 for (final c in ComplaintCategory.values)
-                  DropdownMenuItem(value: c, child: Text(c.label)),
+                  DropdownMenuItem(value: c, child: Text(tx(c.label))),
               ],
               onChanged: (v) => setState(() => _category = v),
-              validator: (v) => v == null ? 'Please choose.' : null,
+              validator: (v) => v == null ? tx('Please choose.') : null,
             ),
-            _label('Area type'),
+            _label(tx('Area type')),
             SegmentedButton<bool>(
-              segments: const [
+              segments: [
                 ButtonSegment(
                   value: false,
                   icon: Icon(Icons.agriculture_rounded),
-                  label: Text('Village'),
+                  label: Text(tx('Village')),
                 ),
                 ButtonSegment(
                   value: true,
                   icon: Icon(Icons.location_city_rounded),
-                  label: Text('City / Town'),
+                  label: Text(tx('City / Town')),
                 ),
               ],
               selected: {_urban},
               onSelectionChanged: (v) => setState(() => _urban = v.first),
             ),
-            _label('District'),
+            _label(tx('District')),
             _locationDropdown(
               icon: Icons.map_outlined,
-              hint: 'Choose district',
+              hint: tx('Choose district'),
               items: _districts,
               value: _district,
               onChanged: _selectDistrict,
             ),
             if (!_urban) ...[
-              _label('Taluka'),
+              _label(tx('Taluka')),
               _locationDropdown(
                 icon: Icons.account_tree_outlined,
-                hint: 'Choose taluka',
+                hint: tx('Choose taluka'),
                 items: _talukas,
                 value: _taluka,
                 onChanged: _selectTaluka,
               ),
-              _label('Village'),
+              _label(tx('Village')),
               _locationDropdown(
                 icon: Icons.home_work_outlined,
-                hint: 'Choose village',
+                hint: tx('Choose village'),
                 items: _villages,
                 value: _village,
                 onChanged: (v) => setState(() => _village = v),
               ),
             ] else ...[
-              _label('City or town'),
+              _label(tx('City or town')),
               _locationDropdown(
                 icon: Icons.location_city_outlined,
-                hint: 'Choose municipal body',
+                hint: tx('Choose municipal body'),
                 items: _urbanBodies,
                 value: _urbanBody,
                 onChanged: _selectUrbanBody,
               ),
-              _label('Ward', required: false),
+              _label(tx('Ward'), required: false),
               _locationDropdown(
                 icon: Icons.grid_view_rounded,
-                hint: 'Choose ward',
+                hint: tx('Choose ward'),
                 items: _wards,
                 value: _ward,
                 required: false,
                 onChanged: (v) => setState(() => _ward = v),
               ),
             ],
-            _label('Address or nearby landmark'),
+            _label(tx('Address or nearby landmark')),
             TextFormField(
               controller: _address,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(
                   Icons.place_outlined,
                   color: AppTheme.primaryBlue,
                 ),
-                hintText: 'Lane, locality or nearby place',
+                hintText: tx('Lane, locality or nearby place'),
               ),
               validator: (v) => (v == null || v.trim().length < 3)
-                  ? 'Enter the place of the problem.'
+                  ? tx('Enter the place of the problem.')
                   : null,
             ),
             _label(
-              recording ? 'Anything to add in writing' : 'Describe the problem',
+              recording
+                  ? tx('Anything to add in writing')
+                  : 'Describe the problem',
               required: !recording,
             ),
             TextFormField(
@@ -791,19 +799,19 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                   child: Icon(Icons.notes_rounded, color: AppTheme.primaryBlue),
                 ),
                 hintText: recording
-                    ? 'Optional'
+                    ? tx('Optional')
                     : 'What is the problem and since when?',
               ),
               validator: (v) =>
                   !recording && (v == null || v.trim().length < 10)
-                  ? 'Write at least 10 characters.'
+                  ? tx('Write at least 10 characters.')
                   : null,
             ),
             const SizedBox(height: 6),
             FilledButton.icon(
               onPressed: _next,
               icon: const Icon(Icons.arrow_forward_rounded),
-              label: const Text('Next: Photo & Voice'),
+              label: Text(tx('Next: Photo & Voice')),
             ),
           ],
         ),
@@ -874,8 +882,8 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
           ),
           if (_mode == _Mode.form) ...[
             const SizedBox(height: 14),
-            const Text(
-              'Voice note (optional)',
+            Text(
+              tx('Voice note (optional)'),
               style: TextStyle(fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 8),
@@ -913,7 +921,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                child: const Text('Back'),
+                child: Text(tx('Back')),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -923,7 +931,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                   ),
                   onPressed: _saving ? null : _submit,
                   icon: const Icon(Icons.send_rounded),
-                  label: const Text('Submit complaint'),
+                  label: Text(tx('Submit complaint')),
                 ),
               ),
             ],
@@ -987,12 +995,12 @@ class MyComplaintsScreen extends StatelessWidget {
     final repo = repository ?? ComplaintRepository();
     final format = DateFormat('d MMM yyyy, h:mm a');
     return Scaffold(
-      appBar: AppBar(title: const Text('My Complaints')),
+      appBar: AppBar(title: Text(tx('My Complaints'))),
       body: StreamBuilder<List<Complaint>>(
         stream: repo.watchMine(uid),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(child: Text('Unable to load your complaints.'));
+            return Center(child: Text(tx('Unable to load your complaints.')));
           }
           if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
@@ -1012,10 +1020,10 @@ class MyComplaintsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               if (complaints.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 40),
                   child: Center(
-                    child: Text('You have not registered any complaints.'),
+                    child: Text(tx('You have not registered any complaints.')),
                   ),
                 ),
               for (final c in complaints)
@@ -1045,14 +1053,14 @@ class MyComplaintsScreen extends StatelessWidget {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              c.category.label,
+                              tx(c.category.label),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                           StatusChip(
-                            c.status.label,
+                            tx(c.status.label),
                             color: statusColor(c.status),
                           ),
                         ],
@@ -1145,11 +1153,11 @@ class _CountRow extends StatelessWidget {
     );
     return Row(
       children: [
-        box('Total', total, AppTheme.primaryBlue),
+        box(tx('Total'), total, AppTheme.primaryBlue),
         const SizedBox(width: 8),
-        box('Pending', pending, AppTheme.orange),
+        box(tx('Pending'), pending, AppTheme.orange),
         const SizedBox(width: 8),
-        box('Resolved', resolved, AppTheme.green),
+        box(tx('Resolved'), resolved, AppTheme.green),
       ],
     );
   }

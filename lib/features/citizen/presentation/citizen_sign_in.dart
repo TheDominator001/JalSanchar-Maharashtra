@@ -2,6 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/strings.dart';
+
 import '../../../core/scope/district_scope.dart';
 import '../../../shared/services/selected_area_storage.dart';
 
@@ -105,7 +107,7 @@ class _PhoneSignInState extends State<_PhoneSignIn> {
   Future<void> _send() async {
     final mobile = _phone.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (!RegExp(r'^[6-9][0-9]{9}$').hasMatch(mobile)) {
-      _fail('Enter a valid 10-digit Indian mobile number.');
+      _fail(tx('Enter a valid 10-digit Indian mobile number.'));
       return;
     }
     setState(() {
@@ -132,7 +134,8 @@ class _PhoneSignInState extends State<_PhoneSignIn> {
         verificationCompleted: (credential) async {
           await FirebaseAuth.instance.signInWithCredential(credential);
         },
-        verificationFailed: (e) => _fail(e.message ?? 'Could not send OTP.'),
+        verificationFailed: (e) =>
+            _fail(e.message ?? tx('Could not send OTP.')),
         codeSent: (id, token) {
           if (!mounted) return;
           setState(() {
@@ -151,7 +154,7 @@ class _PhoneSignInState extends State<_PhoneSignIn> {
   Future<void> _verify() async {
     final code = _otp.text.trim();
     if (code.length != 6) {
-      _fail('Enter the 6-digit OTP.');
+      _fail(tx('Enter the 6-digit OTP.'));
       return;
     }
     setState(() {
@@ -172,7 +175,7 @@ class _PhoneSignInState extends State<_PhoneSignIn> {
     } on FirebaseAuthException catch (e) {
       _fail(
         e.code == 'invalid-verification-code'
-            ? 'The OTP is incorrect.'
+            ? tx('The OTP is incorrect.')
             : e.message ?? e.code,
       );
     }
@@ -190,7 +193,7 @@ class _PhoneSignInState extends State<_PhoneSignIn> {
             const Icon(Icons.phone_android, size: 48),
             const SizedBox(height: 12),
             Text(
-              'Sign in with your mobile number',
+              tx('Sign in with your mobile number'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge,
             ),
@@ -205,8 +208,8 @@ class _PhoneSignInState extends State<_PhoneSignIn> {
               enabled: !_otpSent && !_loading,
               keyboardType: TextInputType.phone,
               maxLength: 10,
-              decoration: const InputDecoration(
-                labelText: 'Mobile number',
+              decoration: InputDecoration(
+                labelText: tx('Mobile number'),
                 prefixText: '+91 ',
                 border: OutlineInputBorder(),
               ),
@@ -216,8 +219,8 @@ class _PhoneSignInState extends State<_PhoneSignIn> {
                 controller: _otp,
                 keyboardType: TextInputType.number,
                 maxLength: 6,
-                decoration: const InputDecoration(
-                  labelText: 'OTP',
+                decoration: InputDecoration(
+                  labelText: tx('OTP'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -237,12 +240,12 @@ class _PhoneSignInState extends State<_PhoneSignIn> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text(_otpSent ? 'Verify OTP' : 'Send OTP'),
+                  : Text(_otpSent ? tx('Verify OTP') : 'Send OTP'),
             ),
             if (_otpSent)
               TextButton(
                 onPressed: _loading ? null : _send,
-                child: const Text('Resend OTP'),
+                child: Text(tx('Resend OTP')),
               ),
           ],
         ),

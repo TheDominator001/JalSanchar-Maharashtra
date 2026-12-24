@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import '../../../../core/l10n/strings.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -53,12 +55,12 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dam Details'),
+        title: Text(tx('Dam Details')),
         actions: [
           IconButton(
             onPressed: _refresh,
             icon: const Icon(Icons.refresh),
-            tooltip: 'Refresh measurements',
+            tooltip: tx('Refresh measurements'),
           ),
         ],
       ),
@@ -72,11 +74,11 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
           if (detailsSnapshot.hasError) {
             return _messageState(
               icon: Icons.error_outline,
-              title: 'Unable to load dam details',
+              title: tx('Unable to load dam details'),
               message: detailsSnapshot.error.toString(),
               action: FilledButton(
                 onPressed: _refresh,
-                child: const Text('Try again'),
+                child: Text(tx('Try again')),
               ),
             );
           }
@@ -86,8 +88,8 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
           if (details == null) {
             return _messageState(
               icon: Icons.water_drop_outlined,
-              title: 'Dam not found',
-              message: 'No dam record was found for this ID.',
+              title: tx('Dam not found'),
+              message: tx('No dam record was found for this ID.'),
             );
           }
 
@@ -99,13 +101,14 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
               if (measurementSnapshot.hasError) {
                 return _messageState(
                   icon: Icons.error_outline,
-                  title: 'Unable to load measurements',
-                  message:
-                      'Published measurement data could not be loaded. '
-                      'Please try again.',
+                  title: tx('Unable to load measurements'),
+                  message: tx(
+                    'Published measurement data could not be loaded. '
+                    'Please try again.',
+                  ),
                   action: FilledButton(
                     onPressed: _refresh,
-                    child: const Text('Try again'),
+                    child: Text(tx('Try again')),
                   ),
                 );
               }
@@ -241,7 +244,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
             const Icon(Icons.cloud_off_outlined, size: 48, color: Colors.grey),
             const SizedBox(height: 12),
             Text(
-              'Measurement data currently unavailable',
+              tx('Measurement data currently unavailable'),
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.bold),
@@ -249,17 +252,19 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
             const SizedBox(height: 8),
             Text(
               hasPendingRecords
-                  ? 'Measurement records exist but are not verified and '
-                        'published. Water levels and storage figures will '
-                        'appear here after official publication.'
+                  ? tx(
+                      'Measurement records exist but are not verified and '
+                      'published. Water levels and storage figures will '
+                      'appear here after official publication.',
+                    )
                   : 'The dam is listed in the directory, but no published '
                         'measurement records are available yet.',
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 12),
-            const Chip(
+            Chip(
               avatar: Icon(Icons.info_outline, size: 17),
-              label: Text('No published readings available'),
+              label: Text(tx('No published readings available')),
             ),
           ],
         ),
@@ -274,8 +279,8 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Latest measurement',
+            Text(
+              tx('Latest measurement'),
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
@@ -286,11 +291,11 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            const Row(
+            Row(
               children: [
                 Icon(Icons.verified_outlined, size: 18, color: Colors.green),
                 SizedBox(width: 8),
-                Expanded(child: Text('Verified and officially published')),
+                Expanded(child: Text(tx('Verified and officially published'))),
               ],
             ),
           ],
@@ -303,7 +308,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
     final percentage = measurement.storagePercentage;
 
     return _section(
-      title: 'Water storage',
+      title: tx('Water storage'),
       icon: Icons.water_drop,
       children: [
         Row(
@@ -402,7 +407,9 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                value == null ? 'Not given' : '${value.toStringAsFixed(2)}%',
+                value == null
+                    ? tx('Not given')
+                    : '${value.toStringAsFixed(2)}%',
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: value == null ? 16 : 26,
@@ -420,15 +427,15 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
     }
 
     return _section(
-      title: 'This year and last year',
+      title: tx('This year and last year'),
       icon: Icons.compare_arrows,
       children: [
         Row(
           children: [
-            tile('Storage now', current, date, AppTheme.teal),
+            tile(tx('Storage now'), current, date, AppTheme.teal),
             const SizedBox(width: 10),
             tile(
-              'Same day last year',
+              tx('Same day last year'),
               previous,
               'As published with this reading',
               const Color(0xFF4F6D8F),
@@ -461,13 +468,13 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
             ),
           )
         else
-          const Text(
-            'Last year\'s figure was not published with this reading.',
+          Text(
+            tx('Last year\'s figure was not published with this reading.'),
             style: TextStyle(fontSize: 12, color: Colors.black54),
           ),
         const SizedBox(height: 10),
         _detailRow(
-          'Last year storage volume',
+          tx('Last year storage volume'),
           measurement.previousYearStorageMcm,
           'MCM',
         ),
@@ -477,7 +484,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
 
   Widget _buildWaterConditionsSection(DamMeasurementModel measurement) {
     return _section(
-      title: 'Rainfall and evaporation',
+      title: tx('Rainfall and evaporation'),
       icon: Icons.cloud_outlined,
       children: [
         Row(
@@ -514,7 +521,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
 
   Widget _buildFlowSection(DamMeasurementModel measurement) {
     return _section(
-      title: 'Water inflow and discharge',
+      title: tx('Water inflow and discharge'),
       icon: Icons.swap_vert,
       children: [
         _metricCard(
@@ -546,27 +553,31 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
           ],
         ),
         const SizedBox(height: 12),
-        const Text(
-          'Discharge details',
+        Text(
+          tx('Discharge details'),
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         _detailRow(
-          'Right canal',
+          tx('Right canal'),
           measurement.rightCanalDischargeCusecs,
           'cusecs',
         ),
         _detailRow(
-          'Left canal',
+          tx('Left canal'),
           measurement.leftCanalDischargeCusecs,
           'cusecs',
         ),
         _detailRow(
-          'Hydropower',
+          tx('Hydropower'),
           measurement.hydropowerDischargeCusecs,
           'cusecs',
         ),
-        _detailRow('Spillway', measurement.spillwayDischargeCusecs, 'cusecs'),
+        _detailRow(
+          tx('Spillway'),
+          measurement.spillwayDischargeCusecs,
+          'cusecs',
+        ),
       ],
     );
   }
@@ -580,15 +591,15 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
         .toList();
 
     return _section(
-      title: 'Storage graph',
+      title: tx('Storage graph'),
       icon: Icons.show_chart,
       children: [
         if (chartRecords.length >= 2) ...[
-          const Row(
+          Row(
             children: [
-              _ChartKey(color: AppTheme.primaryBlue, label: 'This year'),
+              _ChartKey(color: AppTheme.primaryBlue, label: tx('This year')),
               SizedBox(width: 16),
-              _ChartKey(color: AppTheme.orange, label: 'Last year'),
+              _ChartKey(color: AppTheme.orange, label: tx('Last year')),
             ],
           ),
           const SizedBox(height: 8),
@@ -598,17 +609,19 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
             child: CustomPaint(painter: _StorageChartPainter(chartRecords)),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Storage percentage from published measurements',
+          Text(
+            tx('Storage percentage from published measurements'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12),
           ),
           const SizedBox(height: 16),
         ] else
-          const Text(
-            'Not enough published storage records to draw a historical '
-            'graph. At least two dated readings with storage percentages '
-            'are required.',
+          Text(
+            tx(
+              'Not enough published storage records to draw a historical '
+              'graph. At least two dated readings with storage percentages '
+              'are required.',
+            ),
           ),
         const Divider(),
         ...history.reversed.take(10).map((item) {
@@ -628,16 +641,19 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
 
   Widget _buildSourceSection(DamMeasurementModel measurement) {
     return _section(
-      title: 'Measurement source',
+      title: tx('Measurement source'),
       icon: Icons.fact_check_outlined,
       children: [
-        _detailText('Data source', measurement.dataSource),
-        _detailText('Verification status', measurement.verificationStatus),
-        _detailText('Recorded by', measurement.recordedBy ?? 'Unavailable'),
+        _detailText(tx('Data source'), measurement.dataSource),
+        _detailText(tx('Verification status'), measurement.verificationStatus),
         _detailText(
-          'Verified at',
+          tx('Recorded by'),
+          measurement.recordedBy ?? tx('Unavailable'),
+        ),
+        _detailText(
+          tx('Verified at'),
           measurement.verifiedAt == null
-              ? 'Unavailable'
+              ? tx('Unavailable')
               : _date(measurement.verifiedAt!),
         ),
       ],
@@ -710,7 +726,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
         children: [
           Expanded(child: Text(label)),
           Text(
-            value == null ? 'Unavailable' : '${_value(value)} $unit',
+            value == null ? tx('Unavailable') : '${_value(value)} $unit',
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ],

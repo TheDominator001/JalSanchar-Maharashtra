@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/l10n/strings.dart';
+
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -50,8 +52,8 @@ class WelcomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        const Text(
-                          'JAL SANCHAR',
+                        Text(
+                          tx('JAL SANCHAR'),
                           style: TextStyle(
                             fontSize: 25,
                             fontWeight: FontWeight.bold,
@@ -60,8 +62,8 @@ class WelcomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 5),
-                        const Text(
-                          'MAHARASHTRA',
+                        Text(
+                          tx('MAHARASHTRA'),
                           style: TextStyle(
                             fontSize: 13,
                             letterSpacing: 3,
@@ -74,8 +76,8 @@ class WelcomeScreen extends StatelessWidget {
 
                   const SizedBox(height: 38),
 
-                  const Text(
-                    'Welcome to Jal Sanchar',
+                  Text(
+                    tx('Welcome to Jal Sanchar'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 23,
@@ -86,8 +88,8 @@ class WelcomeScreen extends StatelessWidget {
 
                   const SizedBox(height: 10),
 
-                  const Text(
-                    'Water Information and Services\nfor Maharashtra',
+                  Text(
+                    tx('Water Information and Services\nfor Maharashtra'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 15,
@@ -104,8 +106,8 @@ class WelcomeScreen extends StatelessWidget {
                       Expanded(
                         child: _RoleCard(
                           icon: Icons.groups_rounded,
-                          title: 'Citizen',
-                          subtitle: 'Public User',
+                          title: tx('Citizen'),
+                          subtitle: tx('Public User'),
                           onTap: () => context.go('/home'),
                         ),
                       ),
@@ -113,8 +115,8 @@ class WelcomeScreen extends StatelessWidget {
                       Expanded(
                         child: _RoleCard(
                           icon: Icons.admin_panel_settings_rounded,
-                          title: 'Official',
-                          subtitle: 'Administrator',
+                          title: tx('Official'),
+                          subtitle: tx('Administrator'),
                           onTap: () => context.push('/admin-login'),
                         ),
                       ),
@@ -139,7 +141,7 @@ class WelcomeScreen extends StatelessWidget {
                         );
                       },
                       icon: const Icon(Icons.info_outline_rounded),
-                      label: const Text('About Jal Sanchar'),
+                      label: Text(tx('About Jal Sanchar')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: darkBlue,
                         side: const BorderSide(color: primaryBlue),
@@ -166,7 +168,7 @@ class WelcomeScreen extends StatelessWidget {
                         );
                       },
                       icon: const Icon(Icons.support_agent_rounded),
-                      label: const Text('Contact Us'),
+                      label: Text(tx('Contact Us')),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: darkBlue,
@@ -180,15 +182,15 @@ class WelcomeScreen extends StatelessWidget {
 
                   const SizedBox(height: 35),
 
-                  const Text(
-                    'Jal Sanchar Maharashtra',
+                  Text(
+                    tx('Jal Sanchar Maharashtra'),
                     style: TextStyle(fontSize: 12, color: Colors.black45),
                   ),
 
                   const SizedBox(height: 5),
 
-                  const Text(
-                    'Version 1.0.0',
+                  Text(
+                    tx('Version 1.0.0'),
                     style: TextStyle(fontSize: 11, color: Colors.black38),
                   ),
                 ],
@@ -209,7 +211,7 @@ class WelcomeScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: Text(tx('Close')),
           ),
         ],
       ),

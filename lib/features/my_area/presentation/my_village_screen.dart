@@ -157,7 +157,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                 ),
                 onPressed: _change,
                 icon: const Icon(Icons.edit_location_alt_rounded, size: 18),
-                label: const Text('Change'),
+                label: Text(tx('Change')),
               ),
             ],
           ),
@@ -301,7 +301,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                     ),
                     TextButton(
                       onPressed: () => context.push('/water-calendar'),
-                      child: const Text('Calendar'),
+                      child: Text(tx('Calendar')),
                     ),
                   ],
                 ),
@@ -344,7 +344,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                 Icons.check_circle_rounded,
                 AppTheme.green,
                 snapshot.hasData
-                    ? 'No disruption notices for your district today.'
+                    ? tx('No disruption notices for your district today.')
                     : 'Loading...',
               )
             else
@@ -436,9 +436,9 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
       );
       return Column(
         children: [
-          row('My complaints from here', total, AppTheme.primaryBlue),
-          row('Pending', pending, AppTheme.orange),
-          row('Resolved', resolved, AppTheme.green),
+          row(tx('My complaints from here'), total, AppTheme.primaryBlue),
+          row(tx('Pending'), pending, AppTheme.orange),
+          row(tx('Resolved'), resolved, AppTheme.green),
         ],
       );
     }
@@ -447,7 +447,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
       style: FilledButton.styleFrom(backgroundColor: AppTheme.brown),
       onPressed: () => context.go('/complaints'),
       icon: const Icon(Icons.edit_note_rounded),
-      label: const Text('Register a complaint'),
+      label: Text(tx('Register a complaint')),
     );
 
     return Column(
@@ -514,7 +514,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                 Icons.contact_phone_outlined,
                 AppTheme.teal,
                 snapshot.hasData
-                    ? 'No contacts published for your district yet.'
+                    ? tx('No contacts published for your district yet.')
                     : 'Loading...',
               ),
             for (final c in contacts)
@@ -534,8 +534,8 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Office',
+                          Text(
+                            tx('Office'),
                             style: TextStyle(
                               fontSize: 11,
                               color: Colors.black45,
@@ -569,7 +569,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                       style: IconButton.styleFrom(
                         backgroundColor: AppTheme.green,
                       ),
-                      tooltip: 'Call',
+                      tooltip: tx('Call'),
                       icon: const Icon(Icons.call_rounded, color: Colors.white),
                       onPressed: () =>
                           launchUrl(Uri(scheme: 'tel', path: c.phone)),

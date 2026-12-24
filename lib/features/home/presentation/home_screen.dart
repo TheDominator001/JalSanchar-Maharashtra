@@ -162,17 +162,17 @@ class _HomeScreenState extends State<HomeScreen> {
               Builder(
                 builder: (context) => IconButton(
                   icon: const Icon(Icons.menu_rounded, color: Colors.white),
-                  tooltip: 'Menu',
+                  tooltip: tx('Menu'),
                   onPressed: () => Scaffold.of(context).openDrawer(),
                 ),
               ),
               const SizedBox(width: 4),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Jal Sanchar',
+                      tx('Jal Sanchar'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 21,
@@ -180,7 +180,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     Text(
-                      'जल संचार · Maharashtra',
+                      tx('जल संचार · Maharashtra'),
                       style: TextStyle(color: Colors.white70, fontSize: 12),
                     ),
                   ],
@@ -274,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_schedules == null) {
       return _supplyShell(
         icon: Icons.add_location_alt_rounded,
-        title: _loadingArea ? 'Loading...' : tr('home.chooseArea'),
+        title: _loadingArea ? tx('Loading...') : tr('home.chooseArea'),
         body: tr('home.chooseAreaBody'),
         action: _loadingArea
             ? null
@@ -291,14 +291,14 @@ class _HomeScreenState extends State<HomeScreen> {
         if (snapshot.hasError) {
           return _supplyShell(
             icon: Icons.cloud_off_rounded,
-            title: 'Could not load the schedule',
-            body: 'Pull down to try again.',
+            title: tx('Could not load the schedule'),
+            body: tx('Pull down to try again.'),
           );
         }
         if (!snapshot.hasData) {
           return _supplyShell(
             icon: Icons.schedule_rounded,
-            title: 'Loading water timing...',
+            title: tx('Loading water timing...'),
             body: '',
           );
         }
@@ -442,7 +442,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               TextButton(
                 onPressed: () => context.push('/water-calendar'),
-                child: const Text('Calendar'),
+                child: Text(tx('Calendar')),
               ),
             ],
           ),
@@ -645,9 +645,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             if (snapshot.hasError)
-              const _EmptyLine('Notices could not be loaded.')
+              _EmptyLine(tx('Notices could not be loaded.'))
             else if (!snapshot.hasData)
-              const _EmptyLine('Loading notices...')
+              _EmptyLine(tx('Loading notices...'))
             else if (notices.isEmpty)
               _EmptyLine(tr('home.noNotices'))
             else
@@ -680,13 +680,13 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             if (snapshot.hasError)
-              const _EmptyLine('Contacts could not be loaded.')
+              _EmptyLine(tx('Contacts could not be loaded.'))
             else if (!snapshot.hasData)
-              const _EmptyLine('Loading contacts...')
+              _EmptyLine(tx('Loading contacts...'))
             else if (contacts.isEmpty)
               _EmptyLine(
                 _scopeId == null
-                    ? 'Choose your area to see local help contacts.'
+                    ? tx('Choose your area to see local help contacts.')
                     : 'No help contacts published for your district yet.',
               )
             else
@@ -788,7 +788,7 @@ class _ContactTile extends StatelessWidget {
           ),
           IconButton.filled(
             style: IconButton.styleFrom(backgroundColor: AppTheme.green),
-            tooltip: 'Call',
+            tooltip: tx('Call'),
             icon: const Icon(Icons.call_rounded, color: Colors.white),
             onPressed: () => launchUrl(Uri(scheme: 'tel', path: entry.phone)),
           ),

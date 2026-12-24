@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/l10n/strings.dart';
+
 import '../profile/citizen_profile_repository.dart';
 import '../profile/profile_screen.dart';
 
@@ -36,11 +38,11 @@ class PrivacyScreen extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Privacy'),
-          bottom: const TabBar(
+          title: Text(tx('Privacy')),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Privacy policy'),
-              Tab(text: 'My data'),
+              Tab(text: tx('Privacy policy')),
+              Tab(text: tx('My data')),
             ],
           ),
         ),
@@ -57,10 +59,12 @@ class PrivacyScreen extends StatelessWidget {
                   padding: const EdgeInsets.all(16),
                   children: [
                     if (text.isEmpty)
-                      const Text(
-                        'The Jal Sanchar privacy policy has not been published '
-                        'in this version of the app yet. Please check again '
-                        'after the next update.',
+                      Text(
+                        tx(
+                          'The Jal Sanchar privacy policy has not been published '
+                          'in this version of the app yet. Please check again '
+                          'after the next update.',
+                        ),
                       )
                     else
                       SelectableText(text),
@@ -133,19 +137,19 @@ class _MyDataState extends State<_MyData> {
           controller: details,
           maxLength: 1000,
           maxLines: 4,
-          decoration: const InputDecoration(
-            labelText: 'Details (optional)',
+          decoration: InputDecoration(
+            labelText: tx('Details (optional)'),
             border: OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tx('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Send request'),
+            child: Text(tx('Send request')),
           ),
         ],
       ),
@@ -164,8 +168,8 @@ class _MyDataState extends State<_MyData> {
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Request sent to the Jal Sanchar administrator.'),
+          SnackBar(
+            content: Text(tx('Request sent to the Jal Sanchar administrator.')),
             backgroundColor: Colors.green,
           ),
         );
@@ -173,10 +177,12 @@ class _MyDataState extends State<_MyData> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'You already have a request in progress. Please wait for it '
-              'to be completed.',
+              tx(
+                'You already have a request in progress. Please wait for it '
+                'to be completed.',
+              ),
             ),
           ),
         );
@@ -188,20 +194,22 @@ class _MyDataState extends State<_MyData> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete your profile?'),
-        content: const Text(
-          'Your saved name and address are deleted now. Complaints and other '
-          'records you submitted are kept for official records; ask for their '
-          'deletion with a deletion request.',
+        title: Text(tx('Delete your profile?')),
+        content: Text(
+          tx(
+            'Your saved name and address are deleted now. Complaints and other '
+            'records you submitted are kept for official records; ask for their '
+            'deletion with a deletion request.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tx('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete profile'),
+            child: Text(tx('Delete profile')),
           ),
         ],
       ),
@@ -210,7 +218,7 @@ class _MyDataState extends State<_MyData> {
     await CitizenProfileRepository().delete(_user!.uid);
     if (mounted) {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Profile deleted.')));
+          .showSnackBar(SnackBar(content: Text(tx('Profile deleted.'))));
     }
   }
 
@@ -218,12 +226,14 @@ class _MyDataState extends State<_MyData> {
   Widget build(BuildContext context) {
     final user = _user;
     if (user == null) {
-      return const Center(
+      return Center(
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Text(
-            'You are not signed in, so Jal Sanchar holds no account data for '
-            'you. Your selected area is stored only on this phone.',
+            tx(
+              'You are not signed in, so Jal Sanchar holds no account data for '
+              'you. Your selected area is stored only on this phone.',
+            ),
             textAlign: TextAlign.center,
           ),
         ),
@@ -275,29 +285,29 @@ class _MyDataState extends State<_MyData> {
         const SizedBox(height: 12),
         ListTile(
           leading: const Icon(Icons.edit_outlined),
-          title: const Text('My account'),
+          title: Text(tx('My account')),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
           ),
         ),
         ListTile(
           leading: const Icon(Icons.download_outlined),
-          title: const Text('Request a copy of my data'),
+          title: Text(tx('Request a copy of my data')),
           onTap: () => _request('access'),
         ),
         ListTile(
           leading: const Icon(Icons.fact_check_outlined),
-          title: const Text('Request a correction'),
+          title: Text(tx('Request a correction')),
           onTap: () => _request('correction'),
         ),
         ListTile(
           leading: const Icon(Icons.delete_outline),
-          title: const Text('Request deletion of my data'),
+          title: Text(tx('Request deletion of my data')),
           onTap: () => _request('deletion'),
         ),
         ListTile(
           leading: const Icon(Icons.person_remove_outlined),
-          title: const Text('Delete any saved profile now'),
+          title: Text(tx('Delete any saved profile now')),
           onTap: _deleteProfile,
         ),
       ],

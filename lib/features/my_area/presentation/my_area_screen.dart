@@ -1,7 +1,8 @@
-
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
+
+import '../../../core/l10n/strings.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../core/services/maharashtra_location_service.dart';
@@ -75,9 +76,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       final talukaCode = saved['talukaCode'];
       final villageCode = saved['villageCode'];
 
-      if (districtCode == null ||
-          talukaCode == null ||
-          villageCode == null) {
+      if (districtCode == null || talukaCode == null || villageCode == null) {
         return;
       }
 
@@ -86,13 +85,13 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
         loadingDistricts = true;
       });
 
-      final districtResult =
-          await MaharashtraLocationService.getDistricts();
+      final districtResult = await MaharashtraLocationService.getDistricts();
 
       if (!mounted) return;
 
-      final districtExists =
-          districtResult.any((item) => item.code == districtCode);
+      final districtExists = districtResult.any(
+        (item) => item.code == districtCode,
+      );
 
       setState(() {
         districts = districtResult;
@@ -106,13 +105,13 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
         loadingTalukas = true;
       });
 
-      final talukaResult =
-          await MaharashtraLocationService.getTalukas(districtCode);
+      final talukaResult = await MaharashtraLocationService.getTalukas(
+        districtCode,
+      );
 
       if (!mounted) return;
 
-      final talukaExists =
-          talukaResult.any((item) => item.code == talukaCode);
+      final talukaExists = talukaResult.any((item) => item.code == talukaCode);
 
       setState(() {
         talukas = talukaResult;
@@ -126,16 +125,16 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
         loadingVillages = true;
       });
 
-      final villageResult =
-          await MaharashtraLocationService.getVillages(
+      final villageResult = await MaharashtraLocationService.getVillages(
         districtCode: districtCode,
         talukaCode: talukaCode,
       );
 
       if (!mounted) return;
 
-      final villageExists =
-          villageResult.any((item) => item.code == villageCode);
+      final villageExists = villageResult.any(
+        (item) => item.code == villageCode,
+      );
 
       setState(() {
         villages = villageResult;
@@ -164,9 +163,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
     }
   }
 
-  Future<void> _restoreUrbanArea(
-    Map<String, String?> saved,
-  ) async {
+  Future<void> _restoreUrbanArea(Map<String, String?> saved) async {
     final districtCode = saved['districtCode'];
     final urbanBodyCode = saved['urbanBodyCode'];
 
@@ -177,13 +174,13 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       loadingDistricts = true;
     });
 
-    final districtResult =
-        await MaharashtraLocationService.getDistricts();
+    final districtResult = await MaharashtraLocationService.getDistricts();
 
     if (!mounted) return;
 
-    final districtExists =
-        districtResult.any((item) => item.code == districtCode);
+    final districtExists = districtResult.any(
+      (item) => item.code == districtCode,
+    );
 
     setState(() {
       districts = districtResult;
@@ -197,25 +194,23 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       loadingUrbanBodies = true;
     });
 
-    final urbanResult =
-        await MaharashtraLocationService.getUrbanLocalBodies(
+    final urbanResult = await MaharashtraLocationService.getUrbanLocalBodies(
       districtCode: districtCode,
     );
 
     if (!mounted) return;
 
-    final urbanBodyExists =
-        urbanResult.any((item) => item.code == urbanBodyCode);
+    final urbanBodyExists = urbanResult.any(
+      (item) => item.code == urbanBodyCode,
+    );
 
     setState(() {
       urbanBodies = urbanResult;
-      selectedUrbanBodyCode =
-          urbanBodyExists ? urbanBodyCode : null;
+      selectedUrbanBodyCode = urbanBodyExists ? urbanBodyCode : null;
       loadingUrbanBodies = false;
 
       if (!urbanBodyExists) {
-        urbanBodyError =
-            'The previously saved Urban Local Body is no longer available. Please select it again.';
+        urbanBodyError = 'The previously saved Urban Local Body is no longer available. Please select it again.';
       }
     });
 
@@ -227,14 +222,12 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Area'),
-      ),
+      appBar: AppBar(title: Text(tx('My Area'))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
-            'Select Your Area',
+          Text(
+            tx('Select Your Area'),
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
@@ -242,15 +235,17 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Choose your location to view water supply '
-            'information and services.',
+          Text(
+            tx(
+              'Choose your location to view water supply '
+              'information and services.',
+            ),
           ),
           const SizedBox(height: 20),
           _buildCurrentLocationSection(),
           const SizedBox(height: 24),
-          const Text(
-            'Select Area Type',
+          Text(
+            tx('Select Area Type'),
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
@@ -258,8 +253,8 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
             children: [
               Expanded(
                 child: _AreaTypeCard(
-                  title: 'Rural',
-                  subtitle: 'Village / Gram Panchayat',
+                  title: tx('Rural'),
+                  subtitle: tx('Village / Gram Panchayat'),
                   icon: Icons.agriculture_rounded,
                   selected: selectedType == 'Rural',
                   onTap: () => _selectType('Rural'),
@@ -268,8 +263,8 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: _AreaTypeCard(
-                  title: 'Urban',
-                  subtitle: 'City / Municipal Ward',
+                  title: tx('Urban'),
+                  subtitle: tx('City / Municipal Ward'),
                   icon: Icons.location_city_rounded,
                   selected: selectedType == 'Urban',
                   onTap: () => _selectType('Urban'),
@@ -279,12 +274,9 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
           ),
           if (selectedType != null) ...[
             const SizedBox(height: 28),
-            const Text(
-              'Location Details',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-              ),
+            Text(
+              tx('Location Details'),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
 
@@ -298,26 +290,21 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
               const SizedBox(height: 14),
               _buildGramPanchayatDropdown(),
               const SizedBox(height: 14),
-              _buildPendingDropdown('Habitation'),
-              const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: selectedVillageCode != null &&
-                          !savingArea
+                  onPressed: selectedVillageCode != null && !savingArea
                       ? _saveSelectedArea
                       : null,
                   icon: savingArea
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.save_rounded),
                   label: Text(
-                    savingArea ? 'Saving Area...' : 'Save My Area',
+                    savingArea ? tx('Saving Area...') : tx('Save My Area'),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryBlue,
@@ -330,7 +317,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
               _buildUrbanBodyDropdown(),
               const SizedBox(height: 14),
               _buildDropdown(
-                label: 'Ward (optional)',
+                label: tx('Ward (optional)'),
                 value: selectedWardCode,
                 locations: wards,
                 loading: loadingWards,
@@ -339,14 +326,11 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
                 onChanged: (code) => setState(() => selectedWardCode = code),
               ),
               const SizedBox(height: 14),
-              _buildPendingDropdown('Locality'),
-              const SizedBox(height: 14),
-              _buildPendingDropdown('Water Zone'),
-              const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: selectedDistrictCode != null &&
+                  onPressed:
+                      selectedDistrictCode != null &&
                           selectedUrbanBodyCode != null &&
                           !savingArea
                       ? _saveSelectedUrbanArea
@@ -355,13 +339,11 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
                       ? const SizedBox(
                           width: 18,
                           height: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
+                          child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.save_rounded),
                   label: Text(
-                    savingArea ? 'Saving Area...' : 'Save My Area',
+                    savingArea ? tx('Saving Area...') : tx('Save My Area'),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primaryBlue,
@@ -379,19 +361,17 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
                 color: AppTheme.lightBlue,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Row(
+              child: Row(
                 children: [
-                  Icon(
-                    Icons.info_outline,
-                    color: AppTheme.primaryBlue,
-                  ),
+                  Icon(Icons.info_outline, color: AppTheme.primaryBlue),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Location records are being connected '
-                      'from verified Maharashtra sources. '
-                      'Some fields will be enabled in the '
-                      'next development stages.',
+                      tx(
+                        'Districts, talukas, villages, Gram Panchayats, '
+                        'cities and wards come from the Government of '
+                        'India\'s Local Government Directory (LGD).',
+                      ),
                     ),
                   ),
                 ],
@@ -409,29 +389,29 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppTheme.primaryBlue.withValues(alpha: 0.25),
-        ),
+        border: Border.all(color: AppTheme.primaryBlue.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(Icons.my_location_rounded, color: AppTheme.primaryBlue),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'Use your current location',
+                  tx('Use your current location'),
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Allow GPS access to detect your current coordinates. '
-            'You can still select your area manually below.',
+          Text(
+            tx(
+              'Allow GPS access to detect your current coordinates. '
+              'You can still select your area manually below.',
+            ),
           ),
           const SizedBox(height: 12),
           SizedBox(
@@ -449,7 +429,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
                   : const Icon(Icons.gps_fixed_rounded),
               label: Text(
                 detectingCurrentLocation
-                    ? 'Detecting location...'
+                    ? tx('Detecting location...')
                     : 'Use My Current Location',
               ),
               style: ElevatedButton.styleFrom(
@@ -471,8 +451,8 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'GPS location detected',
+                  Text(
+                    tx('GPS location detected'),
                     style: TextStyle(fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
@@ -499,7 +479,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
             TextButton.icon(
               onPressed: GpsLocationService.openAppSettings,
               icon: const Icon(Icons.settings),
-              label: const Text('Open App Settings'),
+              label: Text(tx('Open App Settings')),
             ),
           ],
         ],
@@ -515,8 +495,9 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
     try {
       final position = await GpsLocationService.getCurrentLocation();
-      final address =
-          await GpsLocationService.getAddressFromCoordinates(position);
+      final address = await GpsLocationService.getAddressFromCoordinates(
+        position,
+      );
 
       if (!mounted) return;
 
@@ -589,8 +570,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       address.subAdministrativeArea ?? '',
     ].where((value) => value.trim().isNotEmpty).toList();
 
-    final districtResult =
-        await MaharashtraLocationService.getDistricts();
+    final districtResult = await MaharashtraLocationService.getDistricts();
 
     MaharashtraLocation? matchedDistrict;
 
@@ -598,10 +578,8 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       final normalizedCandidate = _normalizeGpsPlaceName(candidate);
 
       for (final district in districtResult) {
-        final englishName =
-            _normalizeGpsPlaceName(district.nameEnglish);
-        final localName =
-            _normalizeGpsPlaceName(district.nameLocal);
+        final englishName = _normalizeGpsPlaceName(district.nameEnglish);
+        final localName = _normalizeGpsPlaceName(district.nameLocal);
 
         if (normalizedCandidate.isNotEmpty &&
             (normalizedCandidate == englishName ||
@@ -618,8 +596,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       return 'GPS found ${address.locality ?? 'your location'}, but its district could not be matched. Please select your area manually.';
     }
 
-    final urbanResult =
-        await MaharashtraLocationService.getUrbanLocalBodies(
+    final urbanResult = await MaharashtraLocationService.getUrbanLocalBodies(
       districtCode: matchedDistrict.code,
     );
 
@@ -629,12 +606,9 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       final normalizedCandidate = _normalizeGpsPlaceName(candidate);
 
       for (final urbanBody in urbanResult) {
-        final bodyBaseName =
-            urbanBody.nameEnglish.split(' - ').first;
-        final normalizedBody =
-            _normalizeGpsPlaceName(bodyBaseName);
-        final normalizedBodyLocal =
-            _normalizeGpsPlaceName(urbanBody.nameLocal);
+        final bodyBaseName = urbanBody.nameEnglish.split(' - ').first;
+        final normalizedBody = _normalizeGpsPlaceName(bodyBaseName);
+        final normalizedBodyLocal = _normalizeGpsPlaceName(urbanBody.nameLocal);
 
         if (normalizedCandidate.isNotEmpty &&
             (normalizedCandidate == normalizedBody ||
@@ -689,7 +663,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
   Widget _buildDistrictDropdown() {
     return _buildDropdown(
-      label: 'District',
+      label: tx('District'),
       value: selectedDistrictCode,
       locations: districts,
       loading: loadingDistricts,
@@ -705,7 +679,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
   Widget _buildTalukaDropdown() {
     return _buildDropdown(
-      label: 'Taluka',
+      label: tx('Taluka'),
       value: selectedTalukaCode,
       locations: talukas,
       loading: loadingTalukas,
@@ -721,7 +695,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
   Widget _buildVillageDropdown() {
     return _buildDropdown(
-      label: 'Village',
+      label: tx('Village'),
       value: selectedVillageCode,
       locations: villages,
       loading: loadingVillages,
@@ -744,7 +718,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
   Widget _buildGramPanchayatDropdown() {
     return _buildDropdown(
-      label: 'Gram Panchayat',
+      label: tx('Gram Panchayat'),
       value: selectedGramPanchayatCode,
       locations: gramPanchayats,
       loading: loadingGramPanchayats,
@@ -760,7 +734,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
   Widget _buildUrbanBodyDropdown() {
     return _buildDropdown(
-      label: 'Municipal Corporation / Council / Nagar Panchayat',
+      label: tx('Municipal Corporation / Council / Nagar Panchayat'),
       value: selectedUrbanBodyCode,
       locations: urbanBodies,
       loading: loadingUrbanBodies,
@@ -802,9 +776,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
     required bool enabled,
     required ValueChanged<String?> onChanged,
   }) {
-    final validValue = locations.any(
-      (location) => location.code == value,
-    )
+    final validValue = locations.any((location) => location.code == value)
         ? value
         : null;
 
@@ -819,13 +791,9 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
             labelText: label,
             filled: true,
             fillColor: Colors.white,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
-          hint: Text(
-            loading ? 'Loading $label...' : 'Select $label',
-          ),
+          hint: Text(loading ? 'Loading $label...' : 'Select $label'),
           items: locations.map((location) {
             final displayName = location.nameLocal.isEmpty
                 ? location.nameEnglish
@@ -833,15 +801,10 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
             return DropdownMenuItem<String>(
               value: location.code,
-              child: Text(
-                displayName,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: Text(displayName, overflow: TextOverflow.ellipsis),
             );
           }).toList(),
-          onChanged: enabled && !loading && error == null
-              ? onChanged
-              : null,
+          onChanged: enabled && !loading && error == null ? onChanged : null,
         ),
         if (loading) ...[
           const SizedBox(height: 8),
@@ -849,37 +812,14 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
         ],
         if (error != null) ...[
           const SizedBox(height: 8),
-          Text(
-            error,
-            style: const TextStyle(
-              color: Colors.red,
-              fontSize: 12,
-            ),
-          ),
+          Text(error, style: const TextStyle(color: Colors.red, fontSize: 12)),
           TextButton.icon(
             onPressed: () => _retryLoading(label),
             icon: const Icon(Icons.refresh),
-            label: const Text('Retry'),
+            label: Text(tx('Retry')),
           ),
         ],
       ],
-    );
-  }
-
-  Widget _buildPendingDropdown(String label) {
-    return DropdownButtonFormField<String>(
-      key: ValueKey('pending-$label'),
-      decoration: InputDecoration(
-        labelText: label,
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
-      ),
-      hint: const Text('Data source verification pending'),
-      items: const [],
-      onChanged: null,
     );
   }
 
@@ -922,8 +862,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
     });
 
     try {
-      final result =
-          await MaharashtraLocationService.getDistricts();
+      final result = await MaharashtraLocationService.getDistricts();
 
       if (!mounted || selectedType == null) return;
 
@@ -936,8 +875,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
       setState(() {
         loadingDistricts = false;
-        districtError =
-            'Could not load districts. Check internet and retry.';
+        districtError = 'Could not load districts. Check internet and retry.';
       });
 
       debugPrint('District API error: $error');
@@ -977,8 +915,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
     }
 
     try {
-      final result =
-          await MaharashtraLocationService.getTalukas(districtCode);
+      final result = await MaharashtraLocationService.getTalukas(districtCode);
 
       if (!mounted ||
           selectedType != 'Rural' ||
@@ -1004,8 +941,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
   Future<void> _loadUrbanBodies(String districtCode) async {
     try {
-      final result =
-          await MaharashtraLocationService.getUrbanLocalBodies(
+      final result = await MaharashtraLocationService.getUrbanLocalBodies(
         districtCode: districtCode,
       );
 
@@ -1020,8 +956,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
         loadingUrbanBodies = false;
 
         if (result.isEmpty) {
-          urbanBodyError =
-              'No urban local bodies found for this district.';
+          urbanBodyError = 'No urban local bodies found for this district.';
         }
       });
     } catch (error) {
@@ -1029,8 +964,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
       setState(() {
         loadingUrbanBodies = false;
-        urbanBodyError =
-            'Could not load urban local bodies. Please retry.';
+        urbanBodyError = 'Could not load urban local bodies. Please retry.';
       });
 
       debugPrint('Urban local body API error: $error');
@@ -1102,8 +1036,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
     });
 
     try {
-      final result =
-          await MaharashtraLocationService.getGramPanchayats(
+      final result = await MaharashtraLocationService.getGramPanchayats(
         districtCode: districtCode,
         talukaCode: talukaCode,
         villageCode: villageCode,
@@ -1116,8 +1049,8 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
         return;
       }
 
-      final savedExists = restoreCode != null &&
-          result.any((item) => item.code == restoreCode);
+      final savedExists =
+          restoreCode != null && result.any((item) => item.code == restoreCode);
 
       setState(() {
         gramPanchayats = result;
@@ -1128,8 +1061,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
         loadingGramPanchayats = false;
 
         if (result.isEmpty) {
-          gramPanchayatError =
-              'No matching Gram Panchayat record found.';
+          gramPanchayatError = 'No matching Gram Panchayat record found.';
         }
       });
     } catch (error) {
@@ -1137,8 +1069,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
       setState(() {
         loadingGramPanchayats = false;
-        gramPanchayatError =
-            'Could not load Gram Panchayat. Please retry.';
+        gramPanchayatError = 'Could not load Gram Panchayat. Please retry.';
       });
 
       debugPrint('Gram Panchayat API error: $error');
@@ -1150,21 +1081,13 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
     final talukaCode = selectedTalukaCode;
     final villageCode = selectedVillageCode;
 
-    if (districtCode == null ||
-        talukaCode == null ||
-        villageCode == null) {
+    if (districtCode == null || talukaCode == null || villageCode == null) {
       return;
     }
 
-    final district = districts.where(
-      (item) => item.code == districtCode,
-    );
-    final taluka = talukas.where(
-      (item) => item.code == talukaCode,
-    );
-    final village = villages.where(
-      (item) => item.code == villageCode,
-    );
+    final district = districts.where((item) => item.code == districtCode);
+    final taluka = talukas.where((item) => item.code == talukaCode);
+    final village = villages.where((item) => item.code == villageCode);
     final gramPanchayat = gramPanchayats.where(
       (item) => item.code == selectedGramPanchayatCode,
     );
@@ -1185,19 +1108,22 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
         talukaName: taluka.first.nameEnglish,
         villageCode: village.first.code,
         villageName: village.first.nameEnglish,
-        gramPanchayatCode:
-            gramPanchayat.isNotEmpty ? gramPanchayat.first.code : null,
-        gramPanchayatName:
-            gramPanchayat.isNotEmpty ? gramPanchayat.first.nameEnglish : null,
-        gramPanchayatLocalName:
-            gramPanchayat.isNotEmpty ? gramPanchayat.first.nameLocal : null,
+        gramPanchayatCode: gramPanchayat.isNotEmpty
+            ? gramPanchayat.first.code
+            : null,
+        gramPanchayatName: gramPanchayat.isNotEmpty
+            ? gramPanchayat.first.nameEnglish
+            : null,
+        gramPanchayatLocalName: gramPanchayat.isNotEmpty
+            ? gramPanchayat.first.nameLocal
+            : null,
       );
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your area has been saved successfully.'),
+        SnackBar(
+          content: Text(tx('Your area has been saved successfully.')),
           backgroundColor: Colors.green,
         ),
       );
@@ -1206,8 +1132,8 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not save your area. Please try again.'),
+        SnackBar(
+          content: Text(tx('Could not save your area. Please try again.')),
           backgroundColor: Colors.red,
         ),
       );
@@ -1228,12 +1154,8 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
 
     if (districtCode == null || urbanBodyCode == null) return;
 
-    final district = districts.where(
-      (item) => item.code == districtCode,
-    );
-    final urbanBody = urbanBodies.where(
-      (item) => item.code == urbanBodyCode,
-    );
+    final district = districts.where((item) => item.code == districtCode);
+    final urbanBody = urbanBodies.where((item) => item.code == urbanBodyCode);
 
     if (district.isEmpty || urbanBody.isEmpty) return;
 
@@ -1257,8 +1179,8 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Your Urban area has been saved successfully.'),
+        SnackBar(
+          content: Text(tx('Your Urban area has been saved successfully.')),
           backgroundColor: Colors.green,
         ),
       );
@@ -1267,8 +1189,10 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not save your Urban area. Please try again.'),
+        SnackBar(
+          content: Text(
+            tx('Could not save your Urban area. Please try again.'),
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -1284,19 +1208,16 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
   }
 
   void _retryLoading(String label) {
-    if (label == 'District') {
+    if (label == tx('District')) {
       _loadDistricts();
-    } else if (label == 'Taluka' &&
-        selectedDistrictCode != null) {
+    } else if (label == tx('Taluka') && selectedDistrictCode != null) {
       _selectDistrict(selectedDistrictCode!);
-    } else if (label == 'Village' &&
-        selectedTalukaCode != null) {
+    } else if (label == tx('Village') && selectedTalukaCode != null) {
       _selectTaluka(selectedTalukaCode!);
-    } else if (label == 'Gram Panchayat' &&
-        selectedVillageCode != null) {
+    } else if (label == tx('Gram Panchayat') && selectedVillageCode != null) {
       _loadGramPanchayat(selectedVillageCode!);
     } else if (label ==
-            'Municipal Corporation / Council / Nagar Panchayat' &&
+            tx('Municipal Corporation / Council / Nagar Panchayat') &&
         selectedDistrictCode != null) {
       _loadUrbanBodies(selectedDistrictCode!);
     }
@@ -1329,26 +1250,17 @@ class _AreaTypeCard extends StatelessWidget {
           color: selected ? AppTheme.lightBlue : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected
-                ? AppTheme.primaryBlue
-                : Colors.black12,
+            color: selected ? AppTheme.primaryBlue : Colors.black12,
             width: selected ? 2 : 1,
           ),
         ),
         child: Column(
           children: [
-            Icon(
-              icon,
-              size: 34,
-              color: AppTheme.primaryBlue,
-            ),
+            Icon(icon, size: 34, color: AppTheme.primaryBlue),
             const SizedBox(height: 10),
             Text(
               title,
-              style: const TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 16,
-              ),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
             const SizedBox(height: 5),
             Text(
