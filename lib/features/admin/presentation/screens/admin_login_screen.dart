@@ -3,6 +3,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../../core/firebase/firebase_service.dart';
 import '../../data/models/official_account_model.dart';
 import '../admin_dashboard_screen.dart';
@@ -128,7 +130,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   Future<void> _emailLogin() async {
     if (_emailController.text.trim().isEmpty ||
         _passwordController.text.isEmpty) {
-      _showError('Enter your email address and password.');
+      _showError(tx('Enter your email address and password.'));
       return;
     }
 
@@ -145,7 +147,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
       await _verifyOfficial(result.user);
     } on FirebaseAuthException catch (e) {
-      _showError(e.message ?? 'Email login failed.');
+      _showError(e.message ?? tx('Email login failed.'));
     } on FirebaseException catch (e) {
       _showError('Verification failed: ${e.message ?? e.code}');
     } catch (e) {
@@ -165,7 +167,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     final mobile = _phoneController.text.trim();
 
     if (!RegExp(r'^[0-9]{10}$').hasMatch(mobile)) {
-      _showError('Enter a valid 10-digit mobile number.');
+      _showError(tx('Enter a valid 10-digit mobile number.'));
       return;
     }
 
@@ -197,7 +199,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             }
           },
           verificationFailed: (exception) {
-            _showError(exception.message ?? 'OTP sending failed.');
+            _showError(exception.message ?? tx('OTP sending failed.'));
           },
           codeSent: (verificationId, resendToken) {
             if (!mounted) return;
@@ -232,7 +234,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
   Future<void> _verifyOtp() async {
     if (_otpController.text.trim().length != 6) {
-      _showError('Enter the six-digit OTP.');
+      _showError(tx('Enter the six-digit OTP.'));
       return;
     }
 
@@ -269,7 +271,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
       await _verifyOfficial(result.user);
     } on FirebaseAuthException catch (e) {
-      _showError(e.message ?? 'OTP verification failed.');
+      _showError(e.message ?? tx('OTP verification failed.'));
     } on FirebaseException catch (e) {
       _showError('Verification failed: ${e.message ?? e.code}');
     } catch (e) {
@@ -316,7 +318,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF1F5FB),
       appBar: AppBar(
-        title: const Text('Official Administrator'),
+        title: Text(tx('Official Administrator')),
         backgroundColor: const Color(0xFF064B7A),
         foregroundColor: Colors.white,
       ),
@@ -342,8 +344,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       color: Color(0xFF0877C9),
                     ),
                     const SizedBox(height: 12),
-                    const Text(
-                      'JAL SANCHAR',
+                    Text(
+                      tx('JAL SANCHAR'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 26,
@@ -353,14 +355,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
-                      'Official Administration Portal',
+                    Text(
+                      tx('Official Administration Portal'),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.grey),
                     ),
                     const SizedBox(height: 30),
-                    const Text(
-                      'Official Login',
+                    Text(
+                      tx('Official Login'),
                       style: TextStyle(
                         fontSize: 23,
                         fontWeight: FontWeight.bold,
@@ -400,8 +402,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       TextField(
                         controller: _emailController,
                         keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
-                          labelText: 'Official Email',
+                        decoration: InputDecoration(
+                          labelText: tx('Official Email'),
                           prefixIcon: Icon(Icons.email_outlined),
                           border: OutlineInputBorder(),
                         ),
@@ -411,7 +413,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         controller: _passwordController,
                         obscureText: _obscurePassword,
                         decoration: InputDecoration(
-                          labelText: 'Password',
+                          labelText: tx('Password'),
                           prefixIcon: const Icon(Icons.lock_outline),
                           suffixIcon: IconButton(
                             onPressed: () {
@@ -435,8 +437,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         controller: _phoneController,
                         keyboardType: TextInputType.phone,
                         maxLength: 10,
-                        decoration: const InputDecoration(
-                          labelText: 'Mobile Number',
+                        decoration: InputDecoration(
+                          labelText: tx('Mobile Number'),
                           prefixText: '+91  ',
                           prefixIcon: Icon(Icons.phone_android),
                           border: OutlineInputBorder(),
@@ -449,15 +451,15 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           controller: _otpController,
                           keyboardType: TextInputType.number,
                           maxLength: 6,
-                          decoration: const InputDecoration(
-                            labelText: 'Enter SMS OTP',
+                          decoration: InputDecoration(
+                            labelText: tx('Enter SMS OTP'),
                             prefixIcon: Icon(Icons.password),
                             border: OutlineInputBorder(),
                           ),
                         ),
                       const SizedBox(height: 18),
                       _primaryButton(
-                        _otpSent ? 'Verify OTP & Sign In' : 'Send OTP',
+                        _otpSent ? tx('Verify OTP & Sign In') : tx('Send OTP'),
                         _otpSent ? _verifyOtp : _sendOtp,
                       ),
                     ],
@@ -482,8 +484,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
                     const SizedBox(height: 12),
 
-                    const Text(
-                      'Are you a government official?',
+                    Text(
+                      tx('Are you a government official?'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
@@ -496,7 +498,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     OutlinedButton.icon(
                       onPressed: _loading ? null : _openRegistration,
                       icon: const Icon(Icons.person_add_alt_1),
-                      label: const Text('Register as Government Official'),
+                      label: Text(tx('Register as Government Official')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF0877C9),
                         side: const BorderSide(color: Color(0xFF0877C9)),
@@ -509,9 +511,11 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
                     const SizedBox(height: 18),
 
-                    const Text(
-                      'Restricted access for authorized government '
-                      'officials only.',
+                    Text(
+                      tx(
+                        'Restricted access for authorized government '
+                        'officials only.',
+                      ),
                       textAlign: TextAlign.center,
                       style: TextStyle(color: Colors.grey, fontSize: 12),
                     ),

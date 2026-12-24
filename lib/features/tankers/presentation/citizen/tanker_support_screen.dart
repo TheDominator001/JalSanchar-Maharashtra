@@ -187,7 +187,7 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
                 ),
                 Chip(
                   label: Text(
-                    isGovernment ? tx('Government') : 'Approved private',
+                    isGovernment ? tx('Government') : tx('Approved private'),
                   ),
                   visualDensity: VisualDensity.compact,
                 ),

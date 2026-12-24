@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../data/models/official_account_model.dart';
 import '../../data/models/managed_dam_model.dart';
 import '../../data/repositories/managed_dam_repository.dart';
@@ -123,16 +125,16 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
     final dam = _selectedDam;
 
     if (dam == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a dam first.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(tx('Please select a dam first.'))));
       return;
     }
 
     if (!widget.account.canAccessScope(dam.scopeId)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You do not have access to this dam scope.'),
+        SnackBar(
+          content: Text(tx('You do not have access to this dam scope.')),
         ),
       );
       return;
@@ -140,8 +142,8 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
 
     if (dam.scopeId.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('This dam has no administrative scope assigned.'),
+        SnackBar(
+          content: Text(tx('This dam has no administrative scope assigned.')),
         ),
       );
       return;
@@ -186,8 +188,8 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Measurement saved. It is pending verification.'),
+        SnackBar(
+          content: Text(tx('Measurement saved. It is pending verification.')),
         ),
       );
 
@@ -242,7 +244,7 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
     final hasGlobalAccess = widget.account.isPersonalAdministrator;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Add Dam Measurement')),
+      appBar: AppBar(title: Text(tx('Add Dam Measurement'))),
       body: StreamBuilder<List<ManagedDamModel>>(
         stream: _damRepository.watchDams(
           scopeIds: widget.account.scopeIds,
@@ -266,10 +268,12 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
             child: ListView(
               padding: const EdgeInsets.all(20),
               children: [
-                const Text(
-                  'Record official reservoir measurements. '
-                  'Saved records remain unpublished until verified '
-                  'and approved.',
+                Text(
+                  tx(
+                    'Record official reservoir measurements. '
+                    'Saved records remain unpublished until verified '
+                    'and approved.',
+                  ),
                   style: TextStyle(fontSize: 14, height: 1.5),
                 ),
 
@@ -278,8 +282,8 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
                 DropdownButtonFormField<ManagedDamModel>(
                   initialValue: _selectedDam,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Dam',
+                  decoration: InputDecoration(
+                    labelText: tx('Dam'),
                     border: OutlineInputBorder(),
                   ),
                   items: dams.map((dam) {
@@ -295,7 +299,7 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
                     setState(() => _selectedDam = dam);
                   },
                   validator: (value) =>
-                      value == null ? 'Please select a dam' : null,
+                      value == null ? tx('Please select a dam') : null,
                 ),
 
                 _sectionTitle('Measurement Date', Icons.calendar_month),
@@ -349,17 +353,19 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
                       color: Colors.orange.withValues(alpha: 0.4),
                     ),
                   ),
-                  child: const Row(
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Icon(Icons.info_outline, color: Colors.orange),
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'This record will be saved as Pending Verification '
-                          'and Draft. It will not appear in the citizen app '
-                          'until the official verification and publication '
-                          'process is completed.',
+                          tx(
+                            'This record will be saved as Pending Verification '
+                            'and Draft. It will not appear in the citizen app '
+                            'until the official verification and publication '
+                            'process is completed.',
+                          ),
                         ),
                       ),
                     ],
@@ -379,7 +385,9 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.save),
-                    label: Text(_saving ? 'Saving...' : 'Save Measurement'),
+                    label: Text(
+                      _saving ? tx('Saving...') : tx('Save Measurement'),
+                    ),
                   ),
                 ),
 

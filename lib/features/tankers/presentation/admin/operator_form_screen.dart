@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../../core/scope/district_scope.dart';
 import '../../../admin/data/models/official_account_model.dart';
 import '../../../admin/presentation/widgets/admin_dialogs.dart';
@@ -130,9 +132,9 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
       AdminDialogs.showMessage(
         context,
         _isEdit
-            ? 'Operator updated.'
+            ? tx('Operator updated.')
             : _type == OperatorType.government
-            ? 'Government operator added.'
+            ? tx('Government operator added.')
             : 'Private operator added. Approve it to list it for citizens.',
         success: true,
       );
@@ -150,7 +152,7 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'Edit operator' : 'Add tanker operator'),
+        title: Text(_isEdit ? tx('Edit operator') : tx('Add tanker operator')),
       ),
       body: Form(
         key: _formKey,
@@ -159,15 +161,15 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
           children: [
             if (!_isEdit) ...[
               SegmentedButton<OperatorType>(
-                segments: const [
+                segments: [
                   ButtonSegment(
                     value: OperatorType.government,
-                    label: Text('Government'),
+                    label: Text(tx('Government')),
                     icon: Icon(Icons.account_balance),
                   ),
                   ButtonSegment(
                     value: OperatorType.private,
-                    label: Text('Private'),
+                    label: Text(tx('Private')),
                     icon: Icon(Icons.storefront),
                   ),
                 ],
@@ -178,8 +180,10 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
               const SizedBox(height: 8),
               Text(
                 _type == OperatorType.government
-                    ? 'Government operators you add are authorised '
-                          'immediately.'
+                    ? tx(
+                        'Government operators you add are authorised '
+                        'immediately.',
+                      )
                     : 'Private operators start as pending and must be '
                           'approved before citizens can see their contact number.',
                 style: Theme.of(context).textTheme.bodySmall,
@@ -188,12 +192,12 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
             ],
             TextFormField(
               controller: _name,
-              decoration: const InputDecoration(
-                labelText: 'Operator name',
+              decoration: InputDecoration(
+                labelText: tx('Operator name'),
                 border: OutlineInputBorder(),
               ),
               validator: (v) => (v == null || v.trim().length < 3)
-                  ? 'Enter at least 3 characters.'
+                  ? tx('Enter at least 3 characters.')
                   : null,
             ),
             const SizedBox(height: 12),
@@ -201,7 +205,7 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
               controller: _organisation,
               decoration: InputDecoration(
                 labelText: _type == OperatorType.government
-                    ? 'Department or office'
+                    ? tx('Department or office')
                     : 'Business name (optional)',
                 border: const OutlineInputBorder(),
               ),
@@ -210,21 +214,21 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
             TextFormField(
               controller: _phone,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Contact mobile number',
+              decoration: InputDecoration(
+                labelText: tx('Contact mobile number'),
                 prefixText: '+91 ',
                 border: OutlineInputBorder(),
               ),
               validator: (v) => normaliseIndianMobile(v ?? '') == null
-                  ? 'Enter a valid 10-digit Indian mobile number.'
+                  ? tx('Enter a valid 10-digit Indian mobile number.')
                   : null,
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _district,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'District',
+              decoration: InputDecoration(
+                labelText: tx('District'),
                 border: OutlineInputBorder(),
               ),
               items:
@@ -236,28 +240,32 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
               onChanged: _isEdit
                   ? null
                   : (value) => setState(() => _district = value),
-              validator: (v) => v == null ? 'Choose a district.' : null,
+              validator: (v) => v == null ? tx('Choose a district.') : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _areas,
-              decoration: const InputDecoration(
-                labelText: 'Service areas',
-                helperText: 'Talukas, villages or wards, separated by commas',
+              decoration: InputDecoration(
+                labelText: tx('Service areas'),
+                helperText: tx(
+                  'Talukas, villages or wards, separated by commas',
+                ),
                 border: OutlineInputBorder(),
               ),
             ),
             if (_isEdit) ...[
               const SizedBox(height: 24),
               Text(
-                'Verification documents',
+                tx('Verification documents'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 4),
               Text(
-                'Record licence, permit or water source certificate numbers '
-                'you checked. These are visible only to officials and the '
-                'operator.',
+                tx(
+                  'Record licence, permit or water source certificate numbers '
+                  'you checked. These are visible only to officials and the '
+                  'operator.',
+                ),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 8),
@@ -270,8 +278,8 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
                       Expanded(
                         child: TextField(
                           controller: row.label,
-                          decoration: const InputDecoration(
-                            labelText: 'Document',
+                          decoration: InputDecoration(
+                            labelText: tx('Document'),
                           ),
                         ),
                       ),
@@ -279,9 +287,7 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
                       Expanded(
                         child: TextField(
                           controller: row.reference,
-                          decoration: const InputDecoration(
-                            labelText: 'Number',
-                          ),
+                          decoration: InputDecoration(labelText: tx('Number')),
                         ),
                       ),
                       IconButton(
@@ -301,7 +307,7 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
                     onPressed: () =>
                         setState(() => _documents.add(_DocumentRow('', ''))),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add document'),
+                    label: Text(tx('Add document')),
                   ),
                 ),
             ],
@@ -314,7 +320,7 @@ class _OperatorFormScreenState extends State<OperatorFormScreen> {
                       width: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text(_isEdit ? 'Save changes' : 'Add operator'),
+                  : Text(_isEdit ? tx('Save changes') : tx('Add operator')),
             ),
           ],
         ),

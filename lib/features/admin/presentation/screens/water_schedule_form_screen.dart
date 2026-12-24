@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../../../../core/l10n/strings.dart';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -150,7 +152,7 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
 
     if (_effectiveFrom == null) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Select a start date.')),
+        SnackBar(content: Text(tx('Select a start date.'))),
       );
       return;
     }
@@ -162,8 +164,8 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
       scopeId,
     )) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('You are not authorized for this district.'),
+        SnackBar(
+          content: Text(tx('You are not authorized for this district.')),
         ),
       );
       return;
@@ -207,7 +209,9 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            _isEditing ? 'Schedule updated.' : 'Schedule saved as a draft.',
+            _isEditing
+                ? tx('Schedule updated.')
+                : tx('Schedule saved as a draft.'),
           ),
         ),
       );
@@ -239,7 +243,7 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit Schedule' : 'Add Schedule'),
+        title: Text(_isEditing ? tx('Edit Schedule') : tx('Add Schedule')),
       ),
       body: Form(
         key: _formKey,
@@ -251,11 +255,13 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Card(
                   color: Theme.of(context).colorScheme.secondaryContainer,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(12),
                     child: Text(
-                      'This schedule is published. Changes are visible to '
-                      'citizens as soon as you save.',
+                      tx(
+                        'This schedule is published. Changes are visible to '
+                        'citizens as soon as you save.',
+                      ),
                     ),
                   ),
                 ),
@@ -280,7 +286,8 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
                 for (final scope in _availableScopes)
                   DropdownMenuItem(value: scope, child: Text(scope)),
               ],
-              validator: (value) => value == null ? 'Select a district.' : null,
+              validator: (value) =>
+                  value == null ? tx('Select a district.') : null,
               onChanged: _isEditing
                   ? null
                   : (value) => setState(() {
@@ -294,10 +301,10 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
               controller: _titleController,
               decoration: _decoration(
                 'Title',
-                hint: 'For example: Alternate-day supply, Ward 5',
+                hint: tx('For example: Alternate-day supply, Ward 5'),
               ),
               validator: (value) => (value ?? '').trim().length < 3
-                  ? 'Enter a title of at least 3 characters.'
+                  ? tx('Enter a title of at least 3 characters.')
                   : null,
             ),
             const SizedBox(height: 14),
@@ -305,7 +312,7 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
               controller: _areaController,
               decoration: _decoration(
                 'Area covered (optional)',
-                hint: 'Taluka, village, ward or locality',
+                hint: tx('Taluka, village, ward or locality'),
               ),
             ),
             if (_type == WaterScheduleType.damRelease) ...[
@@ -343,7 +350,7 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
                     icon: const Icon(Icons.event_rounded),
                     label: Text(
                       _effectiveFrom == null
-                          ? 'Start date'
+                          ? tx('Start date')
                           : 'From ${_dateFormat.format(_effectiveFrom!)}',
                     ),
                   ),
@@ -355,7 +362,7 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
                     icon: const Icon(Icons.event_available_rounded),
                     label: Text(
                       _effectiveTo == null
-                          ? 'End date (optional)'
+                          ? tx('End date (optional)')
                           : 'To ${_dateFormat.format(_effectiveTo!)}',
                     ),
                   ),
@@ -367,7 +374,7 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => setState(() => _effectiveTo = null),
-                  child: const Text('Remove end date'),
+                  child: Text(tx('Remove end date')),
                 ),
               ),
             const SizedBox(height: 14),
@@ -375,7 +382,7 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
               controller: _timingsController,
               decoration: _decoration(
                 'Timings (optional)',
-                hint: 'For example: 6:00 AM to 8:00 AM',
+                hint: tx('For example: 6:00 AM to 8:00 AM'),
               ),
             ),
             const SizedBox(height: 14),
@@ -383,7 +390,7 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
               controller: _frequencyController,
               decoration: _decoration(
                 'Frequency (optional)',
-                hint: 'For example: Daily, alternate days',
+                hint: tx('For example: Daily, alternate days'),
               ),
             ),
             const SizedBox(height: 14),
@@ -397,10 +404,10 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
               controller: _sourceController,
               decoration: _decoration(
                 'Official source',
-                hint: 'Issuing office, order number or notice reference',
+                hint: tx('Issuing office, order number or notice reference'),
               ),
               validator: (value) => (value ?? '').trim().isEmpty
-                  ? 'Enter the official source of this schedule.'
+                  ? tx('Enter the official source of this schedule.')
                   : null,
             ),
             const SizedBox(height: 24),
@@ -413,7 +420,7 @@ class _WaterScheduleFormScreenState extends State<WaterScheduleFormScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save_rounded),
-              label: Text(_saving ? 'Saving...' : 'Save'),
+              label: Text(_saving ? tx('Saving...') : tx('Save')),
             ),
           ],
         ),

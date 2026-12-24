@@ -240,7 +240,7 @@ class _PhoneSignInState extends State<_PhoneSignIn> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : Text(_otpSent ? tx('Verify OTP') : 'Send OTP'),
+                  : Text(_otpSent ? tx('Verify OTP') : tx('Send OTP')),
             ),
             if (_otpSent)
               TextButton(

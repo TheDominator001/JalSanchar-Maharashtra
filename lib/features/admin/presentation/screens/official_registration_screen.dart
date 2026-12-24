@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../data/models/official_account_model.dart';
 import '../widgets/official_area_picker.dart';
 import 'official_application_status_screen.dart';
@@ -67,17 +69,17 @@ class _OfficialRegistrationScreenState
         _emailController.text.trim().isEmpty ||
         _passwordController.text.isEmpty ||
         _confirmPasswordController.text.isEmpty) {
-      _showMessage('Please complete all account information fields.');
+      _showMessage(tx('Please complete all account information fields.'));
       return;
     }
 
     if (_passwordController.text.length < 6) {
-      _showMessage('Password must contain at least 6 characters.');
+      _showMessage(tx('Password must contain at least 6 characters.'));
       return;
     }
 
     if (_passwordController.text != _confirmPasswordController.text) {
-      _showMessage('Passwords do not match.');
+      _showMessage(tx('Passwords do not match.'));
       return;
     }
 
@@ -99,7 +101,7 @@ class _OfficialRegistrationScreenState
       setState(() {});
 
       _showMessage(
-        'Account created successfully. Complete your official details.',
+        tx('Account created successfully. Complete your official details.'),
       );
     } on FirebaseAuthException catch (e) {
       String message;
@@ -120,7 +122,7 @@ class _OfficialRegistrationScreenState
 
       _showMessage(message);
     } catch (e) {
-      _showMessage('Something went wrong while creating your account.');
+      _showMessage(tx('Something went wrong while creating your account.'));
     } finally {
       if (mounted) {
         setState(() => _isCreatingAccount = false);
@@ -138,18 +140,18 @@ class _OfficialRegistrationScreenState
     final user = _user;
 
     if (user == null) {
-      _showMessage('Please create your account first.');
+      _showMessage(tx('Please create your account first.'));
       return;
     }
 
     if (_selectedRole == null) {
-      _showMessage('Please select your requested role.');
+      _showMessage(tx('Please select your requested role.'));
       return;
     }
 
     if (!_place.completeFor(_selectedRole)) {
       _showMessage(
-        'Please choose your district and, for your role, your area.',
+        tx('Please choose your district and, for your role, your area.'),
       );
       return;
     }
@@ -167,18 +169,20 @@ class _OfficialRegistrationScreenState
         final status = existingApplication.data()?['status']?.toString() ?? '';
 
         if (status == 'pending') {
-          _showMessage('Your application is already pending.');
+          _showMessage(tx('Your application is already pending.'));
           return;
         }
 
         if (status == 'approved') {
-          _showMessage('Your application has already been approved.');
+          _showMessage(tx('Your application has already been approved.'));
           return;
         }
 
         if (status == 'rejected') {
           _showMessage(
-            'Your previous application was rejected. Contact the administrator.',
+            tx(
+              'Your previous application was rejected. Contact the administrator.',
+            ),
           );
           return;
         }
@@ -217,18 +221,20 @@ class _OfficialRegistrationScreenState
             color: Colors.green,
             size: 48,
           ),
-          title: const Text('Application Submitted'),
-          content: const Text(
-            'Your official registration application has been submitted. '
-            'You can access the administrator portal after your application '
-            'is approved by the office above yours (for example the taluka '
-            'office for a Gram Panchayat officer) or by the State '
-            'Administrator.',
+          title: Text(tx('Application Submitted')),
+          content: Text(
+            tx(
+              'Your official registration application has been submitted. '
+              'You can access the administrator portal after your application '
+              'is approved by the office above yours (for example the taluka '
+              'office for a Gram Panchayat officer) or by the State '
+              'Administrator.',
+            ),
           ),
           actions: [
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Continue'),
+              child: Text(tx('Continue')),
             ),
           ],
         ),
@@ -244,7 +250,7 @@ class _OfficialRegistrationScreenState
     } on FirebaseException catch (e) {
       _showMessage('Submission failed: ${e.message ?? e.code}');
     } catch (e) {
-      _showMessage('Something went wrong. Please try again.');
+      _showMessage(tx('Something went wrong. Please try again.'));
     } finally {
       if (mounted) {
         setState(() => _isSubmitting = false);
@@ -322,8 +328,8 @@ class _OfficialRegistrationScreenState
           color: Color(0xFF0877C9),
         ),
         const SizedBox(height: 12),
-        const Text(
-          'JAL SANCHAR',
+        Text(
+          tx('JAL SANCHAR'),
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 25,
@@ -333,8 +339,8 @@ class _OfficialRegistrationScreenState
           ),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Create your Government Official Account',
+        Text(
+          tx('Create your Government Official Account'),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 28),
@@ -342,16 +348,16 @@ class _OfficialRegistrationScreenState
         _sectionTitle('Account Information'),
 
         _buildTextField(
-          label: 'Full Name',
+          label: tx('Full Name'),
           controller: _nameController,
           icon: Icons.person_outline,
         ),
 
         _buildTextField(
-          label: 'Email Address',
+          label: tx('Email Address'),
           controller: _emailController,
           icon: Icons.email_outlined,
-          hint: 'Enter your email address',
+          hint: tx('Enter your email address'),
         ),
 
         Padding(
@@ -360,7 +366,7 @@ class _OfficialRegistrationScreenState
             controller: _passwordController,
             obscureText: _obscurePassword,
             decoration: InputDecoration(
-              labelText: 'Password',
+              labelText: tx('Password'),
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
                 onPressed: () {
@@ -387,7 +393,7 @@ class _OfficialRegistrationScreenState
             controller: _confirmPasswordController,
             obscureText: _obscureConfirmPassword,
             decoration: InputDecoration(
-              labelText: 'Confirm Password',
+              labelText: tx('Confirm Password'),
               prefixIcon: const Icon(Icons.lock_reset),
               suffixIcon: IconButton(
                 onPressed: () {
@@ -423,16 +429,20 @@ class _OfficialRegistrationScreenState
                   )
                 : const Icon(Icons.person_add_alt_1),
             label: Text(
-              _isCreatingAccount ? 'Creating Account...' : 'Create Account',
+              _isCreatingAccount
+                  ? tx('Creating Account...')
+                  : tx('Create Account'),
             ),
           ),
         ),
 
         const SizedBox(height: 20),
 
-        const Text(
-          'Creating an account does not grant administrator access. '
-          'You must submit an application and receive approval.',
+        Text(
+          tx(
+            'Creating an account does not grant administrator access. '
+            'You must submit an application and receive approval.',
+          ),
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.grey, fontSize: 12),
         ),
@@ -456,15 +466,17 @@ class _OfficialRegistrationScreenState
             color: Color(0xFF0877C9),
           ),
           const SizedBox(height: 12),
-          const Text(
-            'Government Official Registration',
+          Text(
+            tx('Government Official Registration'),
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Submit your details for verification by the Jal Sanchar '
-            'State Administrator.',
+          Text(
+            tx(
+              'Submit your details for verification by the Jal Sanchar '
+              'State Administrator.',
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
@@ -474,15 +486,15 @@ class _OfficialRegistrationScreenState
           Card(
             child: ListTile(
               leading: const Icon(Icons.email_outlined),
-              title: const Text('Registered Email'),
-              subtitle: Text(user.email ?? 'Not available'),
+              title: Text(tx('Registered Email')),
+              subtitle: Text(user.email ?? tx('Not available')),
             ),
           ),
 
           const SizedBox(height: 8),
 
           _buildTextField(
-            label: 'Contact Phone Number',
+            label: tx('Contact Phone Number'),
             controller: _phoneController,
             icon: Icons.phone_outlined,
             required: false,
@@ -491,21 +503,21 @@ class _OfficialRegistrationScreenState
           _sectionTitle('Department Information'),
 
           _buildTextField(
-            label: 'Department',
+            label: tx('Department'),
             controller: _departmentController,
             icon: Icons.account_balance_outlined,
-            hint: 'Example: Water Resources Department',
+            hint: tx('Example: Water Resources Department'),
           ),
 
           _buildTextField(
-            label: 'Designation',
+            label: tx('Designation'),
             controller: _designationController,
             icon: Icons.badge_outlined,
-            hint: 'Example: Executive Engineer',
+            hint: tx('Example: Executive Engineer'),
           ),
 
           _buildTextField(
-            label: 'Employee ID',
+            label: tx('Employee ID'),
             controller: _employeeIdController,
             icon: Icons.credit_card_outlined,
             required: false,
@@ -516,7 +528,7 @@ class _OfficialRegistrationScreenState
           DropdownButtonFormField<AdminRole>(
             value: _selectedRole,
             decoration: InputDecoration(
-              labelText: 'Select requested role',
+              labelText: tx('Select requested role'),
               prefixIcon: const Icon(Icons.admin_panel_settings),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -549,24 +561,27 @@ class _OfficialRegistrationScreenState
           DropdownButtonFormField<String>(
             value: _scopeType,
             decoration: InputDecoration(
-              labelText: 'Jurisdiction type',
+              labelText: tx('Jurisdiction type'),
               prefixIcon: const Icon(Icons.location_on_outlined),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
-            items: const [
-              DropdownMenuItem(value: 'District', child: Text('District')),
-              DropdownMenuItem(value: 'Taluka', child: Text('Taluka')),
+            items: [
+              DropdownMenuItem(value: 'District', child: Text(tx('District'))),
+              DropdownMenuItem(value: 'Taluka', child: Text(tx('Taluka'))),
               DropdownMenuItem(
                 value: 'Municipal Corporation',
-                child: Text('Municipal Corporation'),
+                child: Text(tx('Municipal Corporation')),
               ),
               DropdownMenuItem(
                 value: 'Municipal Council',
-                child: Text('Municipal Council'),
+                child: Text(tx('Municipal Council')),
               ),
-              DropdownMenuItem(value: 'Dam', child: Text('Dam / Reservoir')),
+              DropdownMenuItem(
+                value: 'Dam',
+                child: Text(tx('Dam / Reservoir')),
+              ),
             ],
             onChanged: (value) {
               if (value != null) {
@@ -583,10 +598,10 @@ class _OfficialRegistrationScreenState
           ),
 
           _buildTextField(
-            label: 'Additional Information',
+            label: tx('Additional Information'),
             controller: _additionalInfoController,
             icon: Icons.description_outlined,
-            hint: 'Additional information for verification',
+            hint: tx('Additional information for verification'),
             required: false,
             maxLines: 3,
           ),
@@ -600,16 +615,18 @@ class _OfficialRegistrationScreenState
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
             ),
-            child: const Row(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(Icons.info_outline, color: Colors.orange),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Submitting this form does not grant administrator '
-                    'access. The office above yours, or the State '
-                    'Administrator, must approve your application.',
+                    tx(
+                      'Submitting this form does not grant administrator '
+                      'access. The office above yours, or the State '
+                      'Administrator, must approve your application.',
+                    ),
                   ),
                 ),
               ],
@@ -633,7 +650,7 @@ class _OfficialRegistrationScreenState
                     )
                   : const Icon(Icons.send_rounded),
               label: Text(
-                _isSubmitting ? 'Submitting...' : 'Submit Registration',
+                _isSubmitting ? tx('Submitting...') : tx('Submit Registration'),
               ),
             ),
           ),
@@ -654,7 +671,9 @@ class _OfficialRegistrationScreenState
       backgroundColor: const Color(0xFFF1F5FB),
       appBar: AppBar(
         title: Text(
-          user == null ? 'Create Official Account' : 'Official Registration',
+          user == null
+              ? tx('Create Official Account')
+              : 'Official Registration',
         ),
         backgroundColor: const Color(0xFF064B7A),
         foregroundColor: Colors.white,

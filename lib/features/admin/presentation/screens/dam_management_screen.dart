@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../../core/services/maharashtra_location_service.dart';
 
 import '../../data/models/official_account_model.dart';
@@ -81,7 +83,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tx('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -99,14 +101,14 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
     required bool publish,
   }) async {
     final ok = await _confirm(
-      publish ? 'Verify and publish dam?' : 'Unpublish dam?',
+      publish ? tx('Verify and publish dam?') : tx('Unpublish dam?'),
       publish
           ? 'Confirm that the details of "${dam.damName}" have been checked '
                 'against an official source. Citizens will then see this '
                 'record.'
           : 'Citizens will no longer see the Firestore record for '
                 '"${dam.damName}".',
-      publish ? 'Publish' : 'Unpublish',
+      publish ? tx('Publish') : tx('Unpublish'),
     );
     if (!ok || !mounted) return;
 
@@ -120,7 +122,9 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
       );
       messenger.showSnackBar(
         SnackBar(
-          content: Text(publish ? 'Dam published.' : 'Dam unpublished.'),
+          content: Text(
+            publish ? tx('Dam published.') : tx('Dam unpublished.'),
+          ),
         ),
       );
     } catch (error) {
@@ -141,7 +145,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
 
     try {
       await _repository.deleteDam(dam.damId);
-      messenger.showSnackBar(const SnackBar(content: Text('Dam deleted.')));
+      messenger.showSnackBar(SnackBar(content: Text(tx('Dam deleted.'))));
     } catch (error) {
       messenger.showSnackBar(SnackBar(content: Text('Delete failed: $error')));
     }
@@ -157,7 +161,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
 
     if (result == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Dam list updated successfully.')),
+        SnackBar(content: Text(tx('Dam list updated successfully.'))),
       );
     }
   }
@@ -181,23 +185,25 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Import Dam Database'),
-          content: const Text(
-            'This will import the Maharashtra dam database '
-            'from the local JSON asset into Firestore.\n\n'
-            'Existing dam IDs will be skipped.\n\n'
-            'New records will remain pending verification '
-            'and unpublished.',
+          title: Text(tx('Import Dam Database')),
+          content: Text(
+            tx(
+              'This will import the Maharashtra dam database '
+              'from the local JSON asset into Firestore.\n\n'
+              'Existing dam IDs will be skipped.\n\n'
+              'New records will remain pending verification '
+              'and unpublished.',
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
+              child: Text(tx('Cancel')),
             ),
             FilledButton.icon(
               onPressed: () => Navigator.pop(dialogContext, true),
               icon: const Icon(Icons.cloud_upload),
-              label: const Text('Start Import'),
+              label: Text(tx('Start Import')),
             ),
           ],
         );
@@ -226,11 +232,11 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
           );
 
           return AlertDialog(
-            title: const Row(
+            title: Row(
               children: [
                 Icon(Icons.check_circle_outline, color: Colors.green),
                 SizedBox(width: 10),
-                Expanded(child: Text('Import Completed')),
+                Expanded(child: Text(tx('Import Completed'))),
               ],
             ),
             content: SizedBox(
@@ -241,33 +247,33 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _ImportResultRow(
-                      label: 'Total records',
+                      label: tx('Total records'),
                       value: result.total,
                     ),
                     _ImportResultRow(
-                      label: 'Successfully imported',
+                      label: tx('Successfully imported'),
                       value: result.imported,
                       color: Colors.green,
                     ),
                     _ImportResultRow(
-                      label: 'Already existing',
+                      label: tx('Already existing'),
                       value: result.skipped,
                     ),
                     _ImportResultRow(
-                      label: 'Invalid records',
+                      label: tx('Invalid records'),
                       value: result.invalid,
                       color: Colors.red,
                     ),
                     _ImportResultRow(
-                      label: 'Unmapped records',
+                      label: tx('Unmapped records'),
                       value: unmappedCount,
                       color: unmappedCount > 0 ? Colors.orange : Colors.green,
                     ),
 
                     if (result.unmappedLocations.isNotEmpty) ...[
                       const Divider(height: 28),
-                      const Text(
-                        'Unmapped locations',
+                      Text(
+                        tx('Unmapped locations'),
                         style: TextStyle(fontWeight: FontWeight.bold),
                       ),
                       const SizedBox(height: 8),
@@ -282,9 +288,11 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
 
                     const SizedBox(height: 12),
 
-                    const Text(
-                      'Imported records have pending verification '
-                      'and draft publication status.',
+                    Text(
+                      tx(
+                        'Imported records have pending verification '
+                        'and draft publication status.',
+                      ),
                       style: TextStyle(fontSize: 12, color: Colors.grey),
                     ),
                   ],
@@ -294,7 +302,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
             actions: [
               FilledButton(
                 onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('Close'),
+                child: Text(tx('Close')),
               ),
             ],
           );
@@ -321,7 +329,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
 
   Widget _buildDistrictDropdown() {
     if (_isLoadingDistricts) {
-      return const Card(
+      return Card(
         child: Padding(
           padding: EdgeInsets.all(16),
           child: Row(
@@ -332,7 +340,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
               SizedBox(width: 12),
-              Text('Loading Maharashtra districts...'),
+              Text(tx('Loading Maharashtra districts...')),
             ],
           ),
         ),
@@ -346,7 +354,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Unable to load districts.'),
+              Text(tx('Unable to load districts.')),
               const SizedBox(height: 8),
               Text(
                 _districtError!,
@@ -356,7 +364,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
               TextButton.icon(
                 onPressed: _loadDistricts,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+                label: Text(tx('Retry')),
               ),
             ],
           ),
@@ -367,12 +375,12 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
     return DropdownButtonFormField<String>(
       initialValue: _selectedDistrict ?? '',
       isExpanded: true,
-      decoration: const InputDecoration(
-        labelText: 'Filter by district',
+      decoration: InputDecoration(
+        labelText: tx('Filter by district'),
         border: OutlineInputBorder(),
       ),
       items: [
-        const DropdownMenuItem(value: '', child: Text('All districts')),
+        DropdownMenuItem(value: '', child: Text(tx('All districts'))),
         ..._districts.map(
           (district) => DropdownMenuItem(
             value: district.nameEnglish,
@@ -441,26 +449,26 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
     final account = widget.account;
 
     if (!account.canAccess(AdminSection.dams)) {
-      return const Scaffold(
+      return Scaffold(
         body: Center(
-          child: Text('You are not authorized to access Dam Management.'),
+          child: Text(tx('You are not authorized to access Dam Management.')),
         ),
       );
     }
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Dam Management'),
+        title: Text(tx('Dam Management')),
         actions: [
           if (account.isPersonalAdministrator)
             IconButton(
-              tooltip: 'Import Dam Database',
+              tooltip: tx('Import Dam Database'),
               onPressed: _isImporting ? null : _importDamDatabase,
               icon: const Icon(Icons.cloud_upload_outlined),
             ),
 
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: tx('Refresh'),
             onPressed: () {
               _clearFilters();
               _loadDistricts();
@@ -473,7 +481,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isImporting ? null : () => _openDamForm(),
         icon: const Icon(Icons.add),
-        label: const Text('Add Dam'),
+        label: Text(tx('Add Dam')),
       ),
 
       body: StreamBuilder<List<ManagedDamModel>>(
@@ -522,21 +530,21 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
             padding: const EdgeInsets.fromLTRB(16, 20, 16, 100),
             children: [
               Text(
-                'Maharashtra Dam Directory',
+                tx('Maharashtra Dam Directory'),
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
 
               const SizedBox(height: 6),
 
-              const Text(
-                'Manage dam records within your authorized jurisdiction.',
+              Text(
+                tx('Manage dam records within your authorized jurisdiction.'),
               ),
 
               const SizedBox(height: 20),
 
               if (_isImporting)
-                const Card(
+                Card(
                   child: Padding(
                     padding: EdgeInsets.all(16),
                     child: Row(
@@ -549,7 +557,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
                         SizedBox(width: 14),
                         Expanded(
                           child: Text(
-                            'Importing dam records into Firestore...',
+                            tx('Importing dam records into Firestore...'),
                           ),
                         ),
                       ],
@@ -565,7 +573,7 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
                 controller: _searchController,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  hintText: 'Search dam name, ID, district or river',
+                  hintText: tx('Search dam name, ID, district or river'),
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: IconButton(
                     onPressed: () {
@@ -602,11 +610,13 @@ class _DamManagementScreenState extends State<DamManagementScreen> {
                       children: [
                         const Icon(Icons.water_drop_outlined, size: 44),
                         const SizedBox(height: 12),
-                        const Text('No dam records found'),
+                        Text(tx('No dam records found')),
                         const SizedBox(height: 6),
                         Text(
                           dams.isEmpty
-                              ? 'No managed dam records are available in Firestore for this account scope yet.'
+                              ? tx(
+                                  'No managed dam records are available in Firestore for this account scope yet.',
+                                )
                               : 'Try changing your search or district filter.',
                           textAlign: TextAlign.center,
                         ),
@@ -697,13 +707,13 @@ class _DamCard extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Edit dam',
+                  tooltip: tx('Edit dam'),
                   onPressed: onEdit,
                   icon: const Icon(Icons.edit_outlined),
                 ),
                 if (onPublish != null || onDelete != null)
                   PopupMenuButton<String>(
-                    tooltip: 'Dam actions',
+                    tooltip: tx('Dam actions'),
                     onSelected: (value) {
                       if (value == 'publish') onPublish?.call();
                       if (value == 'delete') onDelete?.call();
@@ -714,14 +724,14 @@ class _DamCard extends StatelessWidget {
                           value: 'publish',
                           child: Text(
                             dam.isPublished
-                                ? 'Unpublish'
+                                ? tx('Unpublish')
                                 : 'Verify and publish',
                           ),
                         ),
                       if (onDelete != null)
-                        const PopupMenuItem(
+                        PopupMenuItem(
                           value: 'delete',
-                          child: Text('Delete'),
+                          child: Text(tx('Delete')),
                         ),
                     ],
                   ),

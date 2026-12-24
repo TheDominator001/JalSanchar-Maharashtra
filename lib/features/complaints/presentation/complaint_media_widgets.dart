@@ -121,7 +121,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
       child: Column(
         children: [
           Text(
-            _recording ? tx('Recording... speak clearly') : 'Tap to record',
+            _recording ? tx('Recording... speak clearly') : tx('Tap to record'),
             style: const TextStyle(
               fontWeight: FontWeight.w600,
               color: AppTheme.brown,

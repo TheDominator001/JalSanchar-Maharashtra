@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../../core/scope/district_scope.dart';
 import '../../data/models/official_account_model.dart';
 import '../../data/services/application_approvals.dart';
@@ -18,7 +20,7 @@ class OfficialApplicationReviewScreen extends StatelessWidget {
         const Stream<QuerySnapshot<Map<String, dynamic>>>.empty();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Official Applications')),
+      appBar: AppBar(title: Text(tx('Official Applications'))),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: applications,
         builder: (context, snapshot) {
@@ -41,19 +43,19 @@ class OfficialApplicationReviewScreen extends StatelessWidget {
           final documents = snapshot.data?.docs ?? [];
 
           if (documents.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.inbox_outlined, size: 70, color: Colors.grey),
                   SizedBox(height: 16),
                   Text(
-                    'No Pending Applications',
+                    tx('No Pending Applications'),
                     style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 8),
                   Text(
-                    'New official applications will appear here.',
+                    tx('New official applications will appear here.'),
                     style: TextStyle(color: Colors.grey),
                   ),
                 ],
@@ -77,7 +79,7 @@ class OfficialApplicationReviewScreen extends StatelessWidget {
                     child: const Icon(Icons.person_outline, color: Colors.blue),
                   ),
                   title: Text(
-                    data['displayName']?.toString() ?? 'Unknown Applicant',
+                    data['displayName']?.toString() ?? tx('Unknown Applicant'),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   subtitle: Padding(
@@ -87,11 +89,11 @@ class OfficialApplicationReviewScreen extends StatelessWidget {
                       children: [
                         Text(
                           data['designation']?.toString() ??
-                              'Designation unavailable',
+                              tx('Designation unavailable'),
                         ),
                         Text(
                           data['department']?.toString() ??
-                              'Department unavailable',
+                              tx('Department unavailable'),
                         ),
                         Text(
                           '${AdminRole.fromCode(data['requestedRole']?.toString() ?? '')?.label ?? 'Role not given'}'
@@ -99,8 +101,8 @@ class OfficialApplicationReviewScreen extends StatelessWidget {
                           '${(data['talukaOrMunicipalArea'] ?? '').toString().isEmpty ? '' : ', ${data['talukaOrMunicipalArea']}'}',
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          '● Pending Review',
+                        Text(
+                          tx('● Pending Review'),
                           style: TextStyle(
                             color: Colors.orange,
                             fontWeight: FontWeight.w600,
@@ -215,19 +217,19 @@ class _ApplicationReviewDetailScreenState
 
   Future<void> _approveApplication() async {
     if (_selectedRole == null) {
-      _showMessage('Please select an administrator role.');
+      _showMessage(tx('Please select an administrator role.'));
       return;
     }
 
     if (_selectedDistrict == null) {
-      _showMessage('Please select the assigned district.');
+      _showMessage(tx('Please select the assigned district.'));
       return;
     }
 
     final reviewer = FirebaseAuth.instance.currentUser;
 
     if (reviewer == null) {
-      _showMessage('Please sign in again.');
+      _showMessage(tx('Please sign in again.'));
       return;
     }
 
@@ -235,7 +237,7 @@ class _ApplicationReviewDetailScreenState
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Approve Application?'),
+          title: Text(tx('Approve Application?')),
           content: Text(
             'You are assigning ${_roleLabel(_selectedRole)} '
             'to ${widget.application['displayName'] ?? 'this applicant'}.',
@@ -243,11 +245,11 @@ class _ApplicationReviewDetailScreenState
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
+              child: Text(tx('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Confirm Approval'),
+              child: Text(tx('Confirm Approval')),
             ),
           ],
         );
@@ -281,7 +283,8 @@ class _ApplicationReviewDetailScreenState
       final batch = firestore.batch();
 
       batch.set(officialRef, {
-        'displayName': applicationData['displayName'] ?? 'Authorized official',
+        'displayName':
+            applicationData['displayName'] ?? tx('Authorized official'),
         'designation': applicationData['designation'],
         'status': 'active',
         'roles': [role.code],
@@ -339,8 +342,8 @@ class _ApplicationReviewDetailScreenState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Application approved successfully.'),
+        SnackBar(
+          content: Text(tx('Application approved successfully.')),
           backgroundColor: Colors.green,
         ),
       );
@@ -361,14 +364,14 @@ class _ApplicationReviewDetailScreenState
 
   Future<void> _rejectApplication() async {
     if (_remarksController.text.trim().isEmpty) {
-      _showMessage('Please enter a reason for rejection.');
+      _showMessage(tx('Please enter a reason for rejection.'));
       return;
     }
 
     final reviewer = FirebaseAuth.instance.currentUser;
 
     if (reviewer == null) {
-      _showMessage('Please sign in again.');
+      _showMessage(tx('Please sign in again.'));
       return;
     }
 
@@ -376,19 +379,19 @@ class _ApplicationReviewDetailScreenState
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Reject Application?'),
-          content: const Text(
-            'Are you sure you want to reject this application?',
+          title: Text(tx('Reject Application?')),
+          content: Text(
+            tx('Are you sure you want to reject this application?'),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
+              child: Text(tx('Cancel')),
             ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Reject'),
+              child: Text(tx('Reject')),
             ),
           ],
         );
@@ -443,8 +446,8 @@ class _ApplicationReviewDetailScreenState
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Application rejected successfully.'),
+        SnackBar(
+          content: Text(tx('Application rejected successfully.')),
           backgroundColor: Colors.red,
         ),
       );
@@ -484,7 +487,7 @@ class _ApplicationReviewDetailScreenState
           ),
           Expanded(
             child: Text(
-              displayValue.isEmpty ? 'Not provided' : displayValue,
+              displayValue.isEmpty ? tx('Not provided') : displayValue,
               style: const TextStyle(fontWeight: FontWeight.w500),
             ),
           ),
@@ -502,12 +505,12 @@ class _ApplicationReviewDetailScreenState
     final application = widget.application;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Review Application')),
+      appBar: AppBar(title: Text(tx('Review Application'))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          const Text(
-            'Applicant Information',
+          Text(
+            tx('Applicant Information'),
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
@@ -542,8 +545,8 @@ class _ApplicationReviewDetailScreenState
 
           const SizedBox(height: 24),
 
-          const Text(
-            'Administrator Approval',
+          Text(
+            tx('Administrator Approval'),
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
           ),
 
@@ -551,8 +554,10 @@ class _ApplicationReviewDetailScreenState
 
           Text(
             _canEdit
-                ? 'If you change the role, set the area afterwards in '
-                      'Official Accounts.'
+                ? tx(
+                    'If you change the role, set the area afterwards in '
+                    'Official Accounts.',
+                  )
                 : 'You approve the role, district and area the applicant '
                       'asked for. Only the State Administrator can change them.',
             style: const TextStyle(color: Colors.grey),
@@ -562,8 +567,8 @@ class _ApplicationReviewDetailScreenState
 
           DropdownButtonFormField<AdminRole>(
             value: _selectedRole,
-            decoration: const InputDecoration(
-              labelText: 'Assign Official Role',
+            decoration: InputDecoration(
+              labelText: tx('Assign Official Role'),
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.admin_panel_settings),
             ),
@@ -587,8 +592,8 @@ class _ApplicationReviewDetailScreenState
           DropdownButtonFormField<String>(
             initialValue: _selectedDistrict,
             isExpanded: true,
-            decoration: const InputDecoration(
-              labelText: 'Assigned District',
+            decoration: InputDecoration(
+              labelText: tx('Assigned District'),
               border: OutlineInputBorder(),
               prefixIcon: Icon(Icons.location_on_outlined),
             ),
@@ -611,9 +616,9 @@ class _ApplicationReviewDetailScreenState
             controller: _remarksController,
             enabled: !_processing,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Review Remarks',
-              hintText: 'Enter approval or rejection remarks',
+            decoration: InputDecoration(
+              labelText: tx('Review Remarks'),
+              hintText: tx('Enter approval or rejection remarks'),
               border: OutlineInputBorder(),
             ),
           ),
@@ -625,7 +630,7 @@ class _ApplicationReviewDetailScreenState
             child: ElevatedButton.icon(
               onPressed: _processing ? null : _approveApplication,
               icon: const Icon(Icons.check_circle_outline),
-              label: const Text('Approve Application'),
+              label: Text(tx('Approve Application')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.green,
                 foregroundColor: Colors.white,
@@ -640,7 +645,7 @@ class _ApplicationReviewDetailScreenState
             child: OutlinedButton.icon(
               onPressed: _processing ? null : _rejectApplication,
               icon: const Icon(Icons.cancel_outlined),
-              label: const Text('Reject Application'),
+              label: Text(tx('Reject Application')),
               style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
             ),
           ),

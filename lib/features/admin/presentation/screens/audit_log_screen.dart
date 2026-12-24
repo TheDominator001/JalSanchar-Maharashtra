@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../widgets/admin_feedback_state.dart';
 
 /// Read-only list of recorded administrative actions, newest first.
@@ -61,7 +63,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Audit History')),
+      appBar: AppBar(title: Text(tx('Audit History'))),
       body: Column(
         children: [
           SizedBox(
@@ -73,7 +75,7 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
                   child: ChoiceChip(
-                    label: const Text('All'),
+                    label: Text(tx('All')),
                     selected: _entityFilter == null,
                     onSelected: (_) => setState(() => _entityFilter = null),
                   ),
@@ -96,10 +98,12 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
               stream: _stream,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const AdminFeedbackState(
+                  return AdminFeedbackState(
                     icon: Icons.lock_outline,
-                    title: 'Unable to load audit history',
-                    message: 'Only the administrators can view audit history.',
+                    title: tx('Unable to load audit history'),
+                    message: tx(
+                      'Only the administrators can view audit history.',
+                    ),
                   );
                 }
                 if (!snapshot.hasData) {
@@ -116,12 +120,13 @@ class _AuditLogScreenState extends State<AuditLogScreen> {
                     .toList();
 
                 if (entries.isEmpty) {
-                  return const AdminFeedbackState(
+                  return AdminFeedbackState(
                     icon: Icons.history,
-                    title: 'No recorded actions',
-                    message:
-                        'Approvals, verifications, edits and other official '
-                        'actions will be listed here.',
+                    title: tx('No recorded actions'),
+                    message: tx(
+                      'Approvals, verifications, edits and other official '
+                      'actions will be listed here.',
+                    ),
                   );
                 }
 

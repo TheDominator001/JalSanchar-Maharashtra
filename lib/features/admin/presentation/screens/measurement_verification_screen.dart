@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../data/models/official_account_model.dart';
 import '../../data/services/measurement_workflow_service.dart';
 
@@ -57,15 +59,15 @@ class _MeasurementVerificationScreenState
   Widget build(BuildContext context) {
     if (!_canReview) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Measurement Verification')),
-        body: const Center(
-          child: Text('You do not have permission to review measurements.'),
+        appBar: AppBar(title: Text(tx('Measurement Verification'))),
+        body: Center(
+          child: Text(tx('You do not have permission to review measurements.')),
         ),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Measurement Verification')),
+      appBar: AppBar(title: Text(tx('Measurement Verification'))),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: _recordsStream(),
         builder: (context, snapshot) {
@@ -89,18 +91,18 @@ class _MeasurementVerificationScreenState
           final records = snapshot.data?.docs ?? [];
 
           if (records.isEmpty) {
-            return const Center(
+            return Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(Icons.verified_outlined, size: 56),
                   SizedBox(height: 16),
                   Text(
-                    'No pending measurements.',
+                    tx('No pending measurements.'),
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                   ),
                   SizedBox(height: 8),
-                  Text('New submissions will appear here.'),
+                  Text(tx('New submissions will appear here.')),
                 ],
               ),
             );
@@ -130,8 +132,10 @@ class _MeasurementVerificationScreenState
 
   Future<void> _verify(String measurementId) async {
     final confirmed = await _confirm(
-      title: 'Verify measurement?',
-      message: 'Confirm that you have checked this measurement and its source.',
+      title: tx('Verify measurement?'),
+      message: tx(
+        'Confirm that you have checked this measurement and its source.',
+      ),
       action: 'Verify',
     );
 
@@ -150,29 +154,29 @@ class _MeasurementVerificationScreenState
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Reject measurement'),
+          title: Text(tx('Reject measurement')),
           content: TextField(
             controller: controller,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Reason for rejection',
-              hintText: 'Explain why this measurement is incorrect.',
+            decoration: InputDecoration(
+              labelText: tx('Reason for rejection'),
+              hintText: tx('Explain why this measurement is incorrect.'),
               border: OutlineInputBorder(),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Cancel'),
+              child: Text(tx('Cancel')),
             ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () {
                 if (controller.text.trim().length < 5) {
                   ScaffoldMessenger.of(dialogContext).showSnackBar(
-                    const SnackBar(
+                    SnackBar(
                       content: Text(
-                        'Please enter a reason of at least 5 characters.',
+                        tx('Please enter a reason of at least 5 characters.'),
                       ),
                     ),
                   );
@@ -181,7 +185,7 @@ class _MeasurementVerificationScreenState
 
                 Navigator.pop(dialogContext, controller.text.trim());
               },
-              child: const Text('Reject'),
+              child: Text(tx('Reject')),
             ),
           ],
         );
@@ -203,8 +207,8 @@ class _MeasurementVerificationScreenState
 
   Future<void> _publish(String measurementId) async {
     final confirmed = await _confirm(
-      title: 'Publish measurement?',
-      message: 'This verified reading will become available to citizens.',
+      title: tx('Publish measurement?'),
+      message: tx('This verified reading will become available to citizens.'),
       action: 'Publish',
     );
 
@@ -230,7 +234,7 @@ class _MeasurementVerificationScreenState
               actions: [
                 TextButton(
                   onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Cancel'),
+                  child: Text(tx('Cancel')),
                 ),
                 FilledButton(
                   onPressed: () => Navigator.pop(dialogContext, true),
@@ -382,8 +386,8 @@ class _MeasurementReviewCard extends StatelessWidget {
             const SizedBox(height: 16),
 
             if (isDraft) ...[
-              const Text(
-                'Review this submission before verifying or rejecting it.',
+              Text(
+                tx('Review this submission before verifying or rejecting it.'),
                 style: TextStyle(color: Colors.grey),
               ),
               const SizedBox(height: 12),
@@ -393,7 +397,7 @@ class _MeasurementReviewCard extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: onReject,
                       icon: const Icon(Icons.close),
-                      label: const Text('Reject'),
+                      label: Text(tx('Reject')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.red,
                       ),
@@ -404,7 +408,7 @@ class _MeasurementReviewCard extends StatelessWidget {
                     child: FilledButton.icon(
                       onPressed: onVerify,
                       icon: const Icon(Icons.verified),
-                      label: const Text('Verify'),
+                      label: Text(tx('Verify')),
                     ),
                   ),
                 ],
@@ -419,8 +423,10 @@ class _MeasurementReviewCard extends StatelessWidget {
                   color: Colors.green.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Text(
-                  'Verified successfully. Awaiting state-level publication.',
+                child: Text(
+                  tx(
+                    'Verified successfully. Awaiting state-level publication.',
+                  ),
                 ),
               ),
               if (canPublish) ...[
@@ -430,7 +436,7 @@ class _MeasurementReviewCard extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: onPublish,
                     icon: const Icon(Icons.publish),
-                    label: const Text('Publish for Citizens'),
+                    label: Text(tx('Publish for Citizens')),
                   ),
                 ),
               ],
@@ -475,7 +481,7 @@ class _StatusChip extends StatelessWidget {
 
     return Chip(
       label: Text(
-        isVerified ? 'Verified' : 'Draft',
+        isVerified ? tx('Verified') : tx('Draft'),
         style: const TextStyle(fontSize: 12),
       ),
       backgroundColor: isVerified

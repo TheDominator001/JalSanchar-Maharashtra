@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../../core/scope/district_scope.dart';
 import '../../../announcements/data/models/official_update_model.dart';
 import '../../../announcements/data/repositories/official_update_repository.dart';
@@ -88,7 +90,7 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
   }
 
   String _scopeLabel(String scope) =>
-      scope == OfficialUpdateModel.statewideScope ? 'State-wide' : scope;
+      scope == OfficialUpdateModel.statewideScope ? tx('State-wide') : scope;
 
   Future<void> _pickDate({required bool isStart}) async {
     final initial = isStart
@@ -130,7 +132,7 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
 
     if (!canUseScope) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('You are not authorized for this area.')),
+        SnackBar(content: Text(tx('You are not authorized for this area.'))),
       );
       return;
     }
@@ -168,7 +170,9 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
       }
 
       messenger.showSnackBar(
-        SnackBar(content: Text(_isEditing ? 'Saved.' : 'Saved as a draft.')),
+        SnackBar(
+          content: Text(_isEditing ? tx('Saved.') : tx('Saved as a draft.')),
+        ),
       );
       navigator.pop();
     } catch (error) {
@@ -191,7 +195,7 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          _isEditing ? 'Edit ${_kind.label}' : 'Add Announcement or Notice',
+          _isEditing ? 'Edit ${_kind.label}' : tx('Add Announcement or Notice'),
         ),
       ),
       body: Form(
@@ -204,11 +208,13 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
                 padding: const EdgeInsets.only(bottom: 16),
                 child: Card(
                   color: Theme.of(context).colorScheme.secondaryContainer,
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(12),
                     child: Text(
-                      'This is published. Changes are visible to citizens as '
-                      'soon as you save.',
+                      tx(
+                        'This is published. Changes are visible to citizens as '
+                        'soon as you save.',
+                      ),
                     ),
                   ),
                 ),
@@ -238,7 +244,8 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
                     child: Text(_scopeLabel(scope)),
                   ),
               ],
-              validator: (value) => value == null ? 'Select an area.' : null,
+              validator: (value) =>
+                  value == null ? tx('Select an area.') : null,
               onChanged: _isEditing
                   ? null
                   : (value) => setState(() => _scopeId = value),
@@ -276,7 +283,7 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
               controller: _titleController,
               decoration: _decoration('Title'),
               validator: (value) => (value ?? '').trim().length < 3
-                  ? 'Enter a title of at least 3 characters.'
+                  ? tx('Enter a title of at least 3 characters.')
                   : null,
             ),
             const SizedBox(height: 14),
@@ -285,7 +292,7 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
               decoration: _decoration('Message'),
               maxLines: 6,
               validator: (value) => (value ?? '').trim().length < 10
-                  ? 'Enter a message of at least 10 characters.'
+                  ? tx('Enter a message of at least 10 characters.')
                   : null,
             ),
             const SizedBox(height: 14),
@@ -293,7 +300,7 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
               controller: _areaController,
               decoration: _decoration(
                 'Affected locality (optional)',
-                hint: 'Taluka, village, ward or locality',
+                hint: tx('Taluka, village, ward or locality'),
               ),
             ),
             const SizedBox(height: 14),
@@ -305,7 +312,7 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
                     icon: const Icon(Icons.event_rounded),
                     label: Text(
                       _effectiveFrom == null
-                          ? 'Effective from (optional)'
+                          ? tx('Effective from (optional)')
                           : 'From ${_dateFormat.format(_effectiveFrom!)}',
                     ),
                   ),
@@ -317,7 +324,7 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
                     icon: const Icon(Icons.event_available_rounded),
                     label: Text(
                       _effectiveTo == null
-                          ? 'Until (optional)'
+                          ? tx('Until (optional)')
                           : 'To ${_dateFormat.format(_effectiveTo!)}',
                     ),
                   ),
@@ -332,7 +339,7 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
                     _effectiveFrom = null;
                     _effectiveTo = null;
                   }),
-                  child: const Text('Clear dates'),
+                  child: Text(tx('Clear dates')),
                 ),
               ),
             const SizedBox(height: 14),
@@ -340,10 +347,10 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
               controller: _sourceController,
               decoration: _decoration(
                 'Issued by',
-                hint: 'Issuing office, order number or notice reference',
+                hint: tx('Issuing office, order number or notice reference'),
               ),
               validator: (value) => (value ?? '').trim().isEmpty
-                  ? 'Enter the issuing office or reference.'
+                  ? tx('Enter the issuing office or reference.')
                   : null,
             ),
             const SizedBox(height: 24),
@@ -356,7 +363,7 @@ class _OfficialUpdateFormScreenState extends State<OfficialUpdateFormScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save_rounded),
-              label: Text(_saving ? 'Saving...' : 'Save'),
+              label: Text(_saving ? tx('Saving...') : tx('Save')),
             ),
           ],
         ),

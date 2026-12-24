@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/l10n/strings.dart';
+
 import '../../admin/data/models/official_account_model.dart';
 import '../../admin/data/services/audited_write_service.dart';
 import '../../admin/presentation/widgets/admin_dialogs.dart';
@@ -53,9 +55,11 @@ class _SubmissionsReviewScreenState extends State<SubmissionsReviewScreen> {
     final data = doc.data();
     final note = await AdminDialogs.askText(
       context,
-      title: approve ? 'Approve video' : 'Reject video',
-      label: approve ? 'Note (optional)' : 'Reason shown to the citizen',
-      action: approve ? 'Approve' : 'Reject',
+      title: approve ? tx('Approve video') : tx('Reject video'),
+      label: approve
+          ? tx('Note (optional)')
+          : tx('Reason shown to the citizen'),
+      action: approve ? tx('Approve') : tx('Reject'),
       optional: approve,
     );
     if (note == null || !mounted) return;
@@ -83,7 +87,7 @@ class _SubmissionsReviewScreenState extends State<SubmissionsReviewScreen> {
           refId: doc.id,
         ),
       ),
-      approve ? 'Video approved.' : 'Video rejected.',
+      approve ? tx('Video approved.') : tx('Video rejected.'),
     );
   }
 
@@ -92,8 +96,8 @@ class _SubmissionsReviewScreenState extends State<SubmissionsReviewScreen> {
   ) async {
     final note = await AdminDialogs.askText(
       context,
-      title: 'Mark feedback reviewed',
-      label: 'Internal note (optional)',
+      title: tx('Mark feedback reviewed'),
+      label: tx('Internal note (optional)'),
       action: 'Mark reviewed',
       optional: true,
     );
@@ -140,10 +144,10 @@ class _SubmissionsReviewScreenState extends State<SubmissionsReviewScreen> {
             return pa.compareTo(pb);
           });
         if (docs.isEmpty) {
-          return const AdminFeedbackState(
+          return AdminFeedbackState(
             icon: Icons.video_library_outlined,
-            title: 'No project videos',
-            message: 'Videos submitted by citizens will appear here.',
+            title: tx('No project videos'),
+            message: tx('Videos submitted by citizens will appear here.'),
           );
         }
         return ListView.builder(
@@ -193,11 +197,11 @@ class _SubmissionsReviewScreenState extends State<SubmissionsReviewScreen> {
                         children: [
                           TextButton(
                             onPressed: () => _reviewVideo(doc, false),
-                            child: const Text('Reject'),
+                            child: Text(tx('Reject')),
                           ),
                           FilledButton.tonal(
                             onPressed: () => _reviewVideo(doc, true),
-                            child: const Text('Approve'),
+                            child: Text(tx('Approve')),
                           ),
                         ],
                       ),
@@ -221,10 +225,10 @@ class _SubmissionsReviewScreenState extends State<SubmissionsReviewScreen> {
         }
         final docs = snapshot.data!.docs;
         if (docs.isEmpty) {
-          return const AdminFeedbackState(
+          return AdminFeedbackState(
             icon: Icons.star_outline,
-            title: 'No feedback yet',
-            message: 'Ratings and comments from citizens will appear here.',
+            title: tx('No feedback yet'),
+            message: tx('Ratings and comments from citizens will appear here.'),
           );
         }
         final ratings = docs
@@ -253,13 +257,13 @@ class _SubmissionsReviewScreenState extends State<SubmissionsReviewScreen> {
                   title: Text(doc.data()['reason']?.toString() ?? ''),
                   subtitle: Text(
                     '${_date(doc.data()['createdAt'])} · '
-                    '${doc.data()['reviewStatus'] == 'reviewed' ? 'Reviewed' : 'New'}',
+                    '${doc.data()['reviewStatus'] == 'reviewed' ? tx('Reviewed') : 'New'}',
                   ),
                   trailing: doc.data()['reviewStatus'] == 'reviewed'
                       ? const Icon(Icons.check, color: Colors.green)
                       : TextButton(
                           onPressed: () => _reviewFeedback(doc),
-                          child: const Text('Reviewed'),
+                          child: Text(tx('Reviewed')),
                         ),
                 ),
               ),
@@ -269,17 +273,17 @@ class _SubmissionsReviewScreenState extends State<SubmissionsReviewScreen> {
     );
   }
 
-  Widget _error() => const AdminFeedbackState(
+  Widget _error() => AdminFeedbackState(
     icon: Icons.lock_outline,
-    title: 'Unable to load',
-    message: 'Check your connection and permissions.',
+    title: tx('Unable to load'),
+    message: tx('Check your connection and permissions.'),
   );
 
   @override
   Widget build(BuildContext context) {
     if (!_canSeeFeedback) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Project Videos')),
+        appBar: AppBar(title: Text(tx('Project Videos'))),
         body: _videosTab(),
       );
     }
@@ -287,11 +291,11 @@ class _SubmissionsReviewScreenState extends State<SubmissionsReviewScreen> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Videos and Feedback'),
-          bottom: const TabBar(
+          title: Text(tx('Videos and Feedback')),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Project videos'),
-              Tab(text: 'Feedback'),
+              Tab(text: tx('Project videos')),
+              Tab(text: tx('Feedback')),
             ],
           ),
         ),

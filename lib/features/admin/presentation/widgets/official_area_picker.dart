@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../../core/scope/district_scope.dart';
 import '../../../../core/services/maharashtra_location_service.dart';
 import '../../data/models/official_account_model.dart';
@@ -178,7 +180,7 @@ class _OfficialAreaPickerState extends State<OfficialAreaPicker> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _dropdown(
-          label: 'District',
+          label: tx('District'),
           value: _district,
           icon: Icons.map_outlined,
           items: [
@@ -195,7 +197,7 @@ class _OfficialAreaPickerState extends State<OfficialAreaPicker> {
           if (_needsParent)
             _dropdown(
               label: type == OfficialArea.ward
-                  ? 'City (urban local body)'
+                  ? tx('City (urban local body)')
                   : 'Taluka',
               value: _parentCode,
               icon: Icons.location_city_outlined,
@@ -220,9 +222,9 @@ class _OfficialAreaPickerState extends State<OfficialAreaPicker> {
               icon: Icons.place_outlined,
               items: [
                 if (!_needsParent)
-                  const DropdownMenuItem<String?>(
+                  DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('Whole district'),
+                    child: Text(tx('Whole district')),
                   ),
                 for (final a in _areas)
                   DropdownMenuItem(

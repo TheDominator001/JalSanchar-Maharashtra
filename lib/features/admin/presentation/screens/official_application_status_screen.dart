@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 class OfficialApplicationStatusScreen extends StatelessWidget {
   const OfficialApplicationStatusScreen({super.key});
 
@@ -32,9 +34,7 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
 
     if (user == null) {
-      return const Scaffold(
-        body: Center(child: Text('Please sign in again.')),
-      );
+      return Scaffold(body: Center(child: Text(tx('Please sign in again.'))));
     }
 
     final applicationStream = FirebaseFirestore.instance
@@ -44,11 +44,11 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Application Status'),
+        title: Text(tx('Application Status')),
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
-            tooltip: 'Sign out',
+            tooltip: tx('Sign out'),
             icon: const Icon(Icons.logout),
             onPressed: () async {
               await FirebaseAuth.instance.signOut();
@@ -67,14 +67,14 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
           }
 
           if (snapshot.hasError) {
-            return const Center(
-              child: Text('Unable to load your application status.'),
+            return Center(
+              child: Text(tx('Unable to load your application status.')),
             );
           }
 
           if (!snapshot.hasData || !snapshot.data!.exists) {
-            return const Center(
-              child: Text('No registration application was found.'),
+            return Center(
+              child: Text(tx('No registration application was found.')),
             );
           }
 
@@ -98,11 +98,7 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             children: [
               const SizedBox(height: 30),
-              Icon(
-                _statusIcon(status),
-                size: 76,
-                color: color,
-              ),
+              Icon(_statusIcon(status), size: 76, color: color),
               const SizedBox(height: 20),
               Text(
                 status.toUpperCase(),
@@ -116,10 +112,14 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 status.toLowerCase() == 'pending'
-                    ? 'Your official registration application is awaiting approval by the office above yours or the State Administrator.'
+                    ? tx(
+                        'Your official registration application is awaiting approval by the office above yours or the State Administrator.',
+                      )
                     : status.toLowerCase() == 'approved'
-                        ? 'Your application has been approved. Please sign in again to access the administrator portal.'
-                        : 'Your application was not approved. Please contact the State Administrator for further information.',
+                    ? tx(
+                        'Your application has been approved. Please sign in again to access the administrator portal.',
+                      )
+                    : 'Your application was not approved. Please contact the State Administrator for further information.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(fontSize: 16),
               ),
@@ -130,8 +130,8 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Application Details',
+                      Text(
+                        tx('Application Details'),
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
@@ -152,8 +152,10 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               if (status.toLowerCase() == 'pending')
-                const Text(
-                  'You can keep this screen open. The status will update automatically when the application is reviewed.',
+                Text(
+                  tx(
+                    'You can keep this screen open. The status will update automatically when the application is reviewed.',
+                  ),
                   textAlign: TextAlign.center,
                 ),
             ],
@@ -171,10 +173,7 @@ class OfficialApplicationStatusScreen extends StatelessWidget {
         children: [
           SizedBox(
             width: 125,
-            child: Text(
-              label,
-              style: const TextStyle(color: Colors.grey),
-            ),
+            child: Text(label, style: const TextStyle(color: Colors.grey)),
           ),
           Expanded(
             child: Text(

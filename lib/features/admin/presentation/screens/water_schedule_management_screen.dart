@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../water_schedule/data/models/water_schedule_model.dart';
 import '../../../water_schedule/data/repositories/water_schedule_repository.dart';
 import '../../data/models/official_account_model.dart';
@@ -56,7 +58,7 @@ class _WaterScheduleManagementScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tx('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -142,23 +144,24 @@ class _WaterScheduleManagementScreenState
   Widget build(BuildContext context) {
     if (!widget.account.canAccess(AdminSection.schedules)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Water Schedules')),
-        body: const AdminFeedbackState(
+        appBar: AppBar(title: Text(tx('Water Schedules'))),
+        body: AdminFeedbackState(
           icon: Icons.lock_outline_rounded,
-          title: 'Permission required',
-          message:
-              'Your assigned role does not permit access to water '
-              'schedules.',
+          title: tx('Permission required'),
+          message: tx(
+            'Your assigned role does not permit access to water '
+            'schedules.',
+          ),
         ),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Water Schedules')),
+      appBar: AppBar(title: Text(tx('Water Schedules'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
-        label: const Text('Add Schedule'),
+        label: Text(tx('Add Schedule')),
       ),
       body: Column(
         children: [
@@ -168,7 +171,7 @@ class _WaterScheduleManagementScreenState
             child: Row(
               children: [
                 ChoiceChip(
-                  label: const Text('All'),
+                  label: Text(tx('All')),
                   selected: _statusFilter == null,
                   onSelected: (_) => setState(() => _statusFilter = null),
                 ),
@@ -190,7 +193,7 @@ class _WaterScheduleManagementScreenState
                 if (snapshot.hasError) {
                   return AdminFeedbackState(
                     icon: Icons.error_outline_rounded,
-                    title: 'Unable to load schedules',
+                    title: tx('Unable to load schedules'),
                     message: '${snapshot.error}',
                   );
                 }
@@ -208,12 +211,13 @@ class _WaterScheduleManagementScreenState
                     .toList();
 
                 if (schedules.isEmpty) {
-                  return const AdminFeedbackState(
+                  return AdminFeedbackState(
                     icon: Icons.event_busy_rounded,
-                    title: 'No schedules',
-                    message:
-                        'No water schedules match this view. Use Add '
-                        'Schedule to enter one from an official order.',
+                    title: tx('No schedules'),
+                    message: tx(
+                      'No water schedules match this view. Use Add '
+                      'Schedule to enter one from an official order.',
+                    ),
                   );
                 }
 
@@ -239,7 +243,7 @@ class _WaterScheduleManagementScreenState
                         ),
                         isThreeLine: true,
                         trailing: PopupMenuButton<String>(
-                          tooltip: 'Schedule actions',
+                          tooltip: tx('Schedule actions'),
                           onSelected: (value) {
                             switch (value) {
                               case 'edit':
@@ -253,24 +257,24 @@ class _WaterScheduleManagementScreenState
                             }
                           },
                           itemBuilder: (context) => [
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'edit',
-                              child: Text('Edit'),
+                              child: Text(tx('Edit')),
                             ),
                             if (schedule.status != ScheduleStatus.published)
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'publish',
-                                child: Text('Publish'),
+                                child: Text(tx('Publish')),
                               ),
                             if (schedule.status == ScheduleStatus.published)
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'withdraw',
-                                child: Text('Withdraw'),
+                                child: Text(tx('Withdraw')),
                               ),
                             if (schedule.status == ScheduleStatus.draft)
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'delete',
-                                child: Text('Delete draft'),
+                                child: Text(tx('Delete draft')),
                               ),
                           ],
                         ),

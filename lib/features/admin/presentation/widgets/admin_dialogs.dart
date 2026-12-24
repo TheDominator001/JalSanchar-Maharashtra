@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 /// Shared confirmation, reason and message helpers for admin screens.
 abstract final class AdminDialogs {
   static Future<bool> confirm(
@@ -16,7 +18,7 @@ abstract final class AdminDialogs {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tx('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -133,7 +135,7 @@ class _TextDialogState extends State<_TextDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tx('Cancel')),
         ),
         FilledButton(onPressed: _submit, child: Text(widget.action)),
       ],

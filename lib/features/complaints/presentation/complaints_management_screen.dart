@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/l10n/strings.dart';
+
 import '../../../core/scope/district_scope.dart';
 import '../../admin/data/models/official_account_model.dart';
 import '../../admin/presentation/widgets/admin_dialogs.dart';
@@ -95,9 +97,9 @@ class _ComplaintsManagementScreenState
       final ok = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Send older complaints to districts?'),
+          title: Text(tx('Send older complaints to districts?')),
           content: Text(
-            '${old.length} complaint${old.length == 1 ? ' was' : 's were'} '
+            '${old.length} complaint${old.length == 1 ? tx(' was') : 's were'} '
             'filed before complaints went to the Gram Panchayat or ward '
             'first. Officials cannot see them yet.\n\n'
             'Each will go to its district office now, and to you after '
@@ -108,11 +110,11 @@ class _ComplaintsManagementScreenState
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
+              child: Text(tx('Cancel')),
             ),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: const Text('Send'),
+              child: Text(tx('Send')),
             ),
           ],
         ),
@@ -142,11 +144,11 @@ class _ComplaintsManagementScreenState
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Complaints'),
+        title: Text(tx('Complaints')),
         actions: [
           if (widget.account.isStateAdministrator)
             IconButton(
-              tooltip: 'Send older complaints to districts',
+              tooltip: tx('Send older complaints to districts'),
               icon: const Icon(Icons.move_up_rounded),
               onPressed: _routeOldComplaints,
             ),
@@ -163,15 +165,15 @@ class _ComplaintsManagementScreenState
                     child: DropdownButtonFormField<String?>(
                       initialValue: _districtFilter,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'District',
+                      decoration: InputDecoration(
+                        labelText: tx('District'),
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
                       items: [
-                        const DropdownMenuItem<String?>(
+                        DropdownMenuItem<String?>(
                           value: null,
-                          child: Text('All districts'),
+                          child: Text(tx('All districts')),
                         ),
                         ...DistrictScope.districts.map(
                           (d) => DropdownMenuItem<String?>(
@@ -197,15 +199,15 @@ class _ComplaintsManagementScreenState
                   child: DropdownButtonFormField<ComplaintStatus?>(
                     initialValue: _statusFilter,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Status',
+                    decoration: InputDecoration(
+                      labelText: tx('Status'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
                     items: [
-                      const DropdownMenuItem<ComplaintStatus?>(
+                      DropdownMenuItem<ComplaintStatus?>(
                         value: null,
-                        child: Text('All'),
+                        child: Text(tx('All')),
                       ),
                       ...ComplaintStatus.values.map(
                         (s) => DropdownMenuItem<ComplaintStatus?>(
@@ -260,10 +262,10 @@ class _ComplaintsManagementScreenState
                           c.status.isOpen &&
                           !complaintHasHandler(c, officials);
                       if (snapshot.hasError) {
-                        return const AdminFeedbackState(
+                        return AdminFeedbackState(
                           icon: Icons.lock_outline,
-                          title: 'Unable to load complaints',
-                          message: 'Check your connection and permissions.',
+                          title: tx('Unable to load complaints'),
+                          message: tx('Check your connection and permissions.'),
                         );
                       }
                       if (!snapshot.hasData) {
@@ -289,12 +291,13 @@ class _ComplaintsManagementScreenState
                           .toList();
 
                       if (complaints.isEmpty) {
-                        return const AdminFeedbackState(
+                        return AdminFeedbackState(
                           icon: Icons.inbox_outlined,
-                          title: 'No complaints',
-                          message:
-                              'Complaints submitted by citizens in this area will '
-                              'appear here.',
+                          title: tx('No complaints'),
+                          message: tx(
+                            'Complaints submitted by citizens in this area will '
+                            'appear here.',
+                          ),
                         );
                       }
 
@@ -452,7 +455,7 @@ class _ComplaintsManagementScreenState
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => _update(complaint),
-                  child: const Text('Update or reply'),
+                  child: Text(tx('Update or reply')),
                 ),
               ),
             ],
@@ -505,7 +508,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             DropdownButtonFormField<ComplaintStatus>(
               initialValue: _status,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Status'),
+              decoration: InputDecoration(labelText: tx('Status')),
               items: ComplaintStatus.values
                   .map((s) => DropdownMenuItem(value: s, child: Text(s.label)))
                   .toList(),
@@ -518,7 +521,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               maxLines: 6,
               maxLength: 2000,
               decoration: InputDecoration(
-                labelText: 'Response to the citizen',
+                labelText: tx('Response to the citizen'),
                 errorText: _error,
                 border: const OutlineInputBorder(),
               ),
@@ -529,9 +532,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tx('Cancel')),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Save')),
+        FilledButton(onPressed: _submit, child: Text(tx('Save'))),
       ],
     );
   }

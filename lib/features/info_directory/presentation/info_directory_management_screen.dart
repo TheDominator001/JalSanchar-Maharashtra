@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/strings.dart';
+
 import '../../../core/scope/district_scope.dart';
 import '../../admin/data/models/official_account_model.dart';
 import '../../admin/presentation/widgets/admin_dialogs.dart';
@@ -41,7 +43,7 @@ class _InfoDirectoryManagementScreenState
     final ok = await AdminDialogs.confirm(
       context,
       title: 'Withdraw "${entry.title}"?',
-      message: 'Citizens will no longer see this entry.',
+      message: tx('Citizens will no longer see this entry.'),
       action: 'Withdraw',
     );
     if (!ok) return;
@@ -58,20 +60,20 @@ class _InfoDirectoryManagementScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Schemes and Help Contacts')),
+      appBar: AppBar(title: Text(tx('Schemes and Help Contacts'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _edit(),
         icon: const Icon(Icons.add),
-        label: const Text('Add entry'),
+        label: Text(tx('Add entry')),
       ),
       body: StreamBuilder<List<InfoEntry>>(
         stream: _stream,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const AdminFeedbackState(
+            return AdminFeedbackState(
               icon: Icons.lock_outline,
-              title: 'Unable to load',
-              message: 'Check your connection and permissions.',
+              title: tx('Unable to load'),
+              message: tx('Check your connection and permissions.'),
             );
           }
           if (!snapshot.hasData) {
@@ -79,12 +81,13 @@ class _InfoDirectoryManagementScreenState
           }
           final entries = snapshot.data!;
           if (entries.isEmpty) {
-            return const AdminFeedbackState(
+            return AdminFeedbackState(
               icon: Icons.menu_book_outlined,
-              title: 'No entries yet',
-              message:
-                  'Add scheme information and help contacts from official '
-                  'sources. Citizens see published entries.',
+              title: tx('No entries yet'),
+              message: tx(
+                'Add scheme information and help contacts from official '
+                'sources. Citizens see published entries.',
+              ),
             );
           }
           return ListView(
@@ -105,7 +108,7 @@ class _InfoDirectoryManagementScreenState
                     onTap: () => _edit(e),
                     trailing: e.isPublished
                         ? IconButton(
-                            tooltip: 'Withdraw',
+                            tooltip: tx('Withdraw'),
                             icon: const Icon(Icons.unpublished_outlined),
                             onPressed: () => _withdraw(e),
                           )
@@ -191,7 +194,7 @@ class _InfoFormState extends State<_InfoForm> {
       if (!mounted) return;
       AdminDialogs.showMessage(
         context,
-        publish ? 'Published.' : 'Saved as draft.',
+        publish ? tx('Published.') : tx('Saved as draft.'),
         success: true,
       );
       Navigator.of(context).pop();
@@ -210,7 +213,9 @@ class _InfoFormState extends State<_InfoForm> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.existing == null ? 'Add entry' : 'Edit entry'),
+        title: Text(
+          widget.existing == null ? tx('Add entry') : tx('Edit entry'),
+        ),
       ),
       body: Form(
         key: _formKey,
@@ -218,9 +223,15 @@ class _InfoFormState extends State<_InfoForm> {
           padding: const EdgeInsets.all(16),
           children: [
             SegmentedButton<InfoKind>(
-              segments: const [
-                ButtonSegment(value: InfoKind.scheme, label: Text('Scheme')),
-                ButtonSegment(value: InfoKind.contact, label: Text('Contact')),
+              segments: [
+                ButtonSegment(
+                  value: InfoKind.scheme,
+                  label: Text(tx('Scheme')),
+                ),
+                ButtonSegment(
+                  value: InfoKind.contact,
+                  label: Text(tx('Contact')),
+                ),
               ],
               selected: {_kind},
               onSelectionChanged: (v) => setState(() => _kind = v.first),
@@ -229,8 +240,8 @@ class _InfoFormState extends State<_InfoForm> {
             DropdownButtonFormField<String>(
               initialValue: scopes.contains(_scope) ? _scope : scopes.first,
               isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Applies to',
+              decoration: InputDecoration(
+                labelText: tx('Applies to'),
                 border: OutlineInputBorder(),
               ),
               items: scopes
@@ -238,7 +249,7 @@ class _InfoFormState extends State<_InfoForm> {
                     (s) => DropdownMenuItem(
                       value: s,
                       child: Text(
-                        s == statewideScope ? 'All of Maharashtra' : s,
+                        s == statewideScope ? tx('All of Maharashtra') : s,
                       ),
                     ),
                   )
@@ -249,22 +260,26 @@ class _InfoFormState extends State<_InfoForm> {
             _field(
               _title,
               _kind == InfoKind.scheme
-                  ? 'Scheme name'
+                  ? tx('Scheme name')
                   : 'Office or service name',
               min: 3,
             ),
-            _field(_description, 'Description', min: 10, lines: 4),
+            _field(_description, tx('Description'), min: 10, lines: 4),
             if (_kind == InfoKind.scheme)
-              _field(_eligibility, 'Eligibility (optional)', lines: 3),
-            _field(_phone, 'Phone (optional)', keyboard: TextInputType.phone),
+              _field(_eligibility, tx('Eligibility (optional)'), lines: 3),
+            _field(
+              _phone,
+              tx('Phone (optional)'),
+              keyboard: TextInputType.phone,
+            ),
             _field(
               _email,
-              'Email (optional)',
+              tx('Email (optional)'),
               keyboard: TextInputType.emailAddress,
             ),
             _field(
               _website,
-              'Official website (https://, optional)',
+              tx('Official website (https://, optional)'),
               keyboard: TextInputType.url,
               validator: (v) {
                 final value = v?.trim() ?? '';
@@ -276,7 +291,7 @@ class _InfoFormState extends State<_InfoForm> {
             ),
             _field(
               _source,
-              'Official source (department, notification or GR number)',
+              tx('Official source (department, notification or GR number)'),
               min: 3,
             ),
             const SizedBox(height: 8),
@@ -285,14 +300,14 @@ class _InfoFormState extends State<_InfoForm> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: _saving ? null : () => _save(false),
-                    child: const Text('Save draft'),
+                    child: Text(tx('Save draft')),
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
                     onPressed: _saving ? null : () => _save(true),
-                    child: const Text('Publish'),
+                    child: Text(tx('Publish')),
                   ),
                 ),
               ],

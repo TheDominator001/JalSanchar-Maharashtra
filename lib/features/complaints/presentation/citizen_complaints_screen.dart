@@ -543,7 +543,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
           child: dot(
             0,
             _mode == _Mode.form ? Icons.person_pin_circle_rounded : Icons.mic,
-            _mode == _Mode.form ? tx('Details') : 'Voice & place',
+            _mode == _Mode.form ? tx('Details') : tx('Voice & place'),
           ),
         ),
         Expanded(
@@ -667,7 +667,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
           children: [
             _cardTitle(
               recording ? Icons.mic_rounded : Icons.edit_note_rounded,
-              recording ? tx('Record your complaint') : 'Complaint details',
+              recording ? tx('Record your complaint') : tx('Complaint details'),
               recording
                   ? tx(
                       'Say what the problem is and since when. Then choose '

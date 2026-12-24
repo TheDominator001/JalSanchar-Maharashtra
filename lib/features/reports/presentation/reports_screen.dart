@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/strings.dart';
+
 import '../../admin/data/models/official_account_model.dart';
 import '../../admin/presentation/widgets/admin_feedback_state.dart';
 import '../data/report_summary.dart';
@@ -51,10 +53,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reports and Statistics'),
+        title: Text(tx('Reports and Statistics')),
         actions: [
           IconButton(
-            tooltip: 'Refresh',
+            tooltip: tx('Refresh'),
             icon: const Icon(Icons.refresh),
             onPressed: () => setState(() => _future = _load()),
           ),
@@ -64,10 +66,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const AdminFeedbackState(
+            return AdminFeedbackState(
               icon: Icons.lock_outline,
-              title: 'Unable to load reports',
-              message: 'Check your connection and permissions.',
+              title: tx('Unable to load reports'),
+              message: tx('Check your connection and permissions.'),
             );
           }
           if (!snapshot.hasData) {
@@ -79,7 +81,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             children: [
               Text(
                 _district == null
-                    ? 'All of Maharashtra'
+                    ? tx('All of Maharashtra')
                     : '$_district district',
                 style: Theme.of(context).textTheme.titleLarge,
               ),
@@ -90,9 +92,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ),
               const SizedBox(height: 16),
               _section('Complaints', [
-                _stat('Total', r.complaintsTotal),
-                _stat('Open', r.complaintsOpen),
-                _stat('Resolved', r.complaintsResolved),
+                _stat(tx('Total'), r.complaintsTotal),
+                _stat(tx('Open'), r.complaintsOpen),
+                _stat(tx('Resolved'), r.complaintsResolved),
               ]),
               if (r.complaintsTotal > 0)
                 _progress('Resolved', r.complaintsResolved, r.complaintsTotal),
@@ -103,11 +105,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
               ],
               const SizedBox(height: 20),
               _section('Tanker sellers and vehicles', [
-                _stat('Government', r.operatorsGovernment),
-                _stat('Approved private', r.operatorsPrivateVerified),
-                _stat('Awaiting approval', r.operatorsPending),
-                _stat('Suspended', r.operatorsSuspended),
-                _stat('Active tankers', r.tankersActive),
+                _stat(tx('Government'), r.operatorsGovernment),
+                _stat(tx('Approved private'), r.operatorsPrivateVerified),
+                _stat(tx('Awaiting approval'), r.operatorsPending),
+                _stat(tx('Suspended'), r.operatorsSuspended),
+                _stat(tx('Active tankers'), r.tankersActive),
               ]),
               if (r.tankerCapacityLitres > 0)
                 Padding(
@@ -120,25 +122,25 @@ class _ReportsScreenState extends State<ReportsScreen> {
               if (_district == null && r.byDistrict.isNotEmpty) ...[
                 const SizedBox(height: 20),
                 Text(
-                  'By district',
+                  tx('By district'),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 8),
                 Table(
                   columnWidths: const {0: FlexColumnWidth(2)},
                   children: [
-                    const TableRow(
+                    TableRow(
                       children: [
                         Text(
-                          'District',
+                          tx('District'),
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          'Approved sellers',
+                          tx('Approved sellers'),
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                         Text(
-                          'Open complaints',
+                          tx('Open complaints'),
                           style: TextStyle(fontWeight: FontWeight.bold),
                         ),
                       ],

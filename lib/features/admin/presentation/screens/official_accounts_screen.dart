@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../../core/services/maharashtra_location_service.dart';
 
 import '../../../../core/scope/district_scope.dart';
@@ -42,8 +44,8 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
       title: suspend
           ? 'Suspend ${official.displayName}?'
           : 'Reactivate account?',
-      label: suspend ? 'Reason for suspension' : 'Note (optional)',
-      action: suspend ? 'Suspend' : 'Reactivate',
+      label: suspend ? tx('Reason for suspension') : tx('Note (optional)'),
+      action: suspend ? tx('Suspend') : tx('Reactivate'),
       optional: !suspend,
     );
     if (reason == null || !mounted) return;
@@ -69,7 +71,7 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
           category: 'account',
         ),
       ),
-      suspend ? 'Account suspended.' : 'Account reactivated.',
+      suspend ? tx('Account suspended.') : tx('Account reactivated.'),
     );
   }
 
@@ -126,10 +128,10 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Official Accounts'),
+        title: Text(tx('Official Accounts')),
         actions: [
           IconButton(
-            tooltip: 'Refresh which areas have an official',
+            tooltip: tx('Refresh which areas have an official'),
             icon: const Icon(Icons.sync),
             onPressed: () =>
                 _run(() async {}, 'Complaint routing updated for all areas.'),
@@ -141,9 +143,9 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
             child: TextField(
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 prefixIcon: Icon(Icons.search),
-                hintText: 'Search by name',
+                hintText: tx('Search by name'),
                 border: OutlineInputBorder(),
                 isDense: true,
               ),
@@ -159,15 +161,15 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
                   child: DropdownButtonFormField<String?>(
                     initialValue: _districtFilter,
                     isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'District',
+                    decoration: InputDecoration(
+                      labelText: tx('District'),
                       isDense: true,
                       border: OutlineInputBorder(),
                     ),
                     items: [
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('All districts'),
+                        child: Text(tx('All districts')),
                       ),
                       ...DistrictScope.districts.map(
                         (d) =>
@@ -180,7 +182,7 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
                 ),
                 const SizedBox(width: 8),
                 FilterChip(
-                  label: const Text('Suspended'),
+                  label: Text(tx('Suspended')),
                   selected: _showSuspendedOnly,
                   onSelected: (value) =>
                       setState(() => _showSuspendedOnly = value),
@@ -193,10 +195,10 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
               stream: _stream,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
-                  return const AdminFeedbackState(
+                  return AdminFeedbackState(
                     icon: Icons.lock_outline,
-                    title: 'Unable to load accounts',
-                    message: 'Check your connection and permissions.',
+                    title: tx('Unable to load accounts'),
+                    message: tx('Check your connection and permissions.'),
                   );
                 }
                 if (!snapshot.hasData) {
@@ -224,10 +226,10 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
                       ..sort((a, b) => a.displayName.compareTo(b.displayName));
 
                 if (accounts.isEmpty) {
-                  return const AdminFeedbackState(
+                  return AdminFeedbackState(
                     icon: Icons.people_outline,
-                    title: 'No officials found',
-                    message: 'Approved officials will appear here.',
+                    title: tx('No officials found'),
+                    message: tx('Approved officials will appear here.'),
                   );
                 }
 
@@ -269,7 +271,7 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
           '${official.primaryRoleLabel}'
           '${scope.isEmpty ? '' : ' · $scope'}'
           '${official.isActive ? '' : ' · Suspended'}'
-          '${reserved ? '\nManaged in the Firebase console' : ''}',
+          '${reserved ? tx('\nManaged in the Firebase console') : ''}',
         ),
         isThreeLine: reserved,
         trailing: reserved
@@ -287,18 +289,18 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
                 },
                 itemBuilder: (_) => [
                   if (official.isActive)
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'suspend',
-                      child: Text('Suspend access'),
+                      child: Text(tx('Suspend access')),
                     )
                   else
-                    const PopupMenuItem(
+                    PopupMenuItem(
                       value: 'reactivate',
-                      child: Text('Reactivate access'),
+                      child: Text(tx('Reactivate access')),
                     ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'reassign',
-                    child: Text('Change role, district or area'),
+                    child: Text(tx('Change role, district or area')),
                   ),
                 ],
               ),
@@ -476,7 +478,7 @@ class _ReassignDialogState extends State<_ReassignDialog> {
             DropdownButtonFormField<AdminRole>(
               initialValue: _roles.contains(_role) ? _role : null,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Role'),
+              decoration: InputDecoration(labelText: tx('Role')),
               items: _roles
                   .map((r) => DropdownMenuItem(value: r, child: Text(r.label)))
                   .toList(),
@@ -489,7 +491,7 @@ class _ReassignDialogState extends State<_ReassignDialog> {
             DropdownButtonFormField<String>(
               initialValue: _district,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'District'),
+              decoration: InputDecoration(labelText: tx('District')),
               items: DistrictScope.districts
                   .map((d) => DropdownMenuItem(value: d, child: Text(d)))
                   .toList(),
@@ -507,7 +509,7 @@ class _ReassignDialogState extends State<_ReassignDialog> {
                   isExpanded: true,
                   decoration: InputDecoration(
                     labelText: type == OfficialArea.ward
-                        ? 'City (urban local body)'
+                        ? tx('City (urban local body)')
                         : 'Taluka',
                   ),
                   items: [
@@ -534,14 +536,16 @@ class _ReassignDialogState extends State<_ReassignDialog> {
                   decoration: InputDecoration(
                     labelText: _areaLabel(type),
                     helperText: _needsParent
-                        ? 'Complaints from here come to this official first.'
+                        ? tx(
+                            'Complaints from here come to this official first.',
+                          )
                         : 'Complaints from this area go to this official.',
                   ),
                   items: [
                     if (!_areaRequired)
-                      const DropdownMenuItem<String?>(
+                      DropdownMenuItem<String?>(
                         value: null,
-                        child: Text('Whole district'),
+                        child: Text(tx('Whole district')),
                       ),
                     for (final o in _areaOptions)
                       DropdownMenuItem<String?>(
@@ -570,7 +574,7 @@ class _ReassignDialogState extends State<_ReassignDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tx('Cancel')),
         ),
         FilledButton(
           onPressed:
@@ -582,7 +586,7 @@ class _ReassignDialogState extends State<_ReassignDialog> {
               : () =>
                     Navigator.of(context)
                         .pop((_role!, _district!, type == null ? null : _area)),
-          child: const Text('Save'),
+          child: Text(tx('Save')),
         ),
       ],
     );

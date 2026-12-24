@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../../core/scope/district_scope.dart';
 import '../../../admin/data/models/official_account_model.dart';
 import '../../../admin/presentation/widgets/admin_dialogs.dart';
@@ -83,10 +85,11 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
       final ok = await AdminDialogs.confirm(
         context,
         title: 'Verify ${operator.name}?',
-        message:
-            'Confirm you have checked the operator\'s licence, vehicle and '
-            'water source documents. Approved operators are listed for '
-            'citizens with their contact number.',
+        message: tx(
+          'Confirm you have checked the operator\'s licence, vehicle and '
+          'water source documents. Approved operators are listed for '
+          'citizens with their contact number.',
+        ),
         action: 'Verify',
       );
       if (!ok) return;
@@ -94,7 +97,7 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
       reason = await AdminDialogs.askText(
         context,
         title: '${status.label}: ${operator.name}',
-        label: 'Reason',
+        label: tx('Reason'),
         action: status.label,
       );
       if (reason == null) return;
@@ -116,12 +119,13 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
         }
         final operators = snapshot.data!;
         if (operators.isEmpty) {
-          return const AdminFeedbackState(
+          return AdminFeedbackState(
             icon: Icons.business_outlined,
-            title: 'No tanker operators',
-            message:
-                'Local administrators add government operators and approve '
-                'private sellers here.',
+            title: tx('No tanker operators'),
+            message: tx(
+              'Local administrators add government operators and approve '
+              'private sellers here.',
+            ),
           );
         }
         final pending = operators
@@ -143,7 +147,10 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
               ...pending.map(_operatorCard),
               const SizedBox(height: 16),
             ],
-            Text('Operators', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              tx('Operators'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             ...others.map(_operatorCard),
           ],
@@ -197,19 +204,13 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(
-                    value: 'edit',
-                    child: Text('Edit details'),
-                  ),
+                  PopupMenuItem(value: 'edit', child: Text(tx('Edit details'))),
                   if (status != OperatorStatus.verified)
-                    const PopupMenuItem(value: 'verify', child: Text('Verify')),
+                    PopupMenuItem(value: 'verify', child: Text(tx('Verify'))),
                   if (status == OperatorStatus.pending)
-                    const PopupMenuItem(value: 'reject', child: Text('Reject')),
+                    PopupMenuItem(value: 'reject', child: Text(tx('Reject'))),
                   if (status == OperatorStatus.verified)
-                    const PopupMenuItem(
-                      value: 'suspend',
-                      child: Text('Suspend'),
-                    ),
+                    PopupMenuItem(value: 'suspend', child: Text(tx('Suspend'))),
                 ],
               ),
       ),
@@ -256,10 +257,10 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
         }
         final tankers = snapshot.data!;
         if (tankers.isEmpty) {
-          return const AdminFeedbackState(
+          return AdminFeedbackState(
             icon: Icons.local_shipping_outlined,
-            title: 'No tankers registered',
-            message: 'Tanker vehicles of approved operators appear here.',
+            title: tx('No tankers registered'),
+            message: tx('Tanker vehicles of approved operators appear here.'),
           );
         }
         return ListView.builder(
@@ -281,7 +282,9 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
                     ? null
                     : (active) => _run(
                         () => _repository.setTankerActive(tanker, active),
-                        active ? 'Tanker activated.' : 'Tanker taken off duty.',
+                        active
+                            ? tx('Tanker activated.')
+                            : 'Tanker taken off duty.',
                       ),
               ),
             );
@@ -309,7 +312,7 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
   Widget _error(String what) => AdminFeedbackState(
     icon: Icons.lock_outline,
     title: 'Unable to load $what',
-    message: 'Check your connection, and that your account is active.',
+    message: tx('Check your connection, and that your account is active.'),
   );
 
   @override
@@ -321,11 +324,11 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
           final tabs = DefaultTabController.of(context);
           return Scaffold(
             appBar: AppBar(
-              title: const Text('Tanker Sellers'),
-              bottom: const TabBar(
+              title: Text(tx('Tanker Sellers')),
+              bottom: TabBar(
                 tabs: [
-                  Tab(text: 'Operators'),
-                  Tab(text: 'Tankers'),
+                  Tab(text: tx('Operators')),
+                  Tab(text: tx('Tankers')),
                 ],
               ),
             ),
@@ -337,7 +340,7 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
                   return FloatingActionButton.extended(
                     onPressed: () => _openOperatorForm(),
                     icon: const Icon(Icons.add),
-                    label: const Text('Add operator'),
+                    label: Text(tx('Add operator')),
                   );
                 }
                 if (tabs.index == 1) {
@@ -348,7 +351,7 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
                           onPressed: () =>
                               _registerTanker(snapshot.data ?? const []),
                           icon: const Icon(Icons.add),
-                          label: const Text('Register tanker'),
+                          label: Text(tx('Register tanker')),
                         ),
                   );
                 }
@@ -363,15 +366,15 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
                     child: DropdownButtonFormField<String?>(
                       initialValue: _districtFilter,
                       isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'District',
+                      decoration: InputDecoration(
+                        labelText: tx('District'),
                         isDense: true,
                         border: OutlineInputBorder(),
                       ),
                       items: [
-                        const DropdownMenuItem<String?>(
+                        DropdownMenuItem<String?>(
                           value: null,
-                          child: Text('All districts'),
+                          child: Text(tx('All districts')),
                         ),
                         ...DistrictScope.districts.map(
                           (d) => DropdownMenuItem<String?>(
@@ -392,11 +395,13 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
                     child: Text('District: $_ownDistrict'),
                   ),
                 if (!_canEdit)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
                     child: Text(
-                      'View only. Local administrators approve sellers in '
-                      'their district.',
+                      tx(
+                        'View only. Local administrators approve sellers in '
+                        'their district.',
+                      ),
                     ),
                   ),
                 Expanded(
@@ -454,7 +459,7 @@ class _TankerDialogState extends State<_TankerDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Register tanker'),
+      title: Text(tx('Register tanker')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -462,20 +467,20 @@ class _TankerDialogState extends State<_TankerDialog> {
             TextField(
               controller: _registration,
               textCapitalization: TextCapitalization.characters,
-              decoration: const InputDecoration(
-                labelText: 'Vehicle registration number',
-                hintText: 'MH12AB1234',
+              decoration: InputDecoration(
+                labelText: tx('Vehicle registration number'),
+                hintText: tx('MH12AB1234'),
               ),
             ),
             TextField(
               controller: _capacity,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Capacity (litres)'),
+              decoration: InputDecoration(labelText: tx('Capacity (litres)')),
             ),
             DropdownButtonFormField<TankerOperator>(
               initialValue: _operator,
               isExpanded: true,
-              decoration: const InputDecoration(labelText: 'Verified operator'),
+              decoration: InputDecoration(labelText: tx('Verified operator')),
               items: widget.operators
                   .map(
                     (o) => DropdownMenuItem(
@@ -499,9 +504,9 @@ class _TankerDialogState extends State<_TankerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(tx('Cancel')),
         ),
-        FilledButton(onPressed: _submit, child: const Text('Register')),
+        FilledButton(onPressed: _submit, child: Text(tx('Register'))),
       ],
     );
   }

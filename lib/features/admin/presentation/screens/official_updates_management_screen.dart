@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../../announcements/data/models/official_update_model.dart';
 import '../../../announcements/data/repositories/official_update_repository.dart';
 import '../../data/models/official_account_model.dart';
@@ -54,7 +56,7 @@ class _OfficialUpdatesManagementScreenState
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(tx('Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -81,7 +83,7 @@ class _OfficialUpdatesManagementScreenState
   Future<void> _publish(OfficialUpdateModel update) async {
     final ok = await _confirm(
       'Publish ${update.kind.label.toLowerCase()}?',
-      'Citizens in ${update.isStatewide ? 'all districts' : update.scopeId} '
+      'Citizens in ${update.isStatewide ? tx('all districts') : update.scopeId} '
           'will see "${update.title}".',
       'Publish',
     );
@@ -130,7 +132,7 @@ class _OfficialUpdatesManagementScreenState
   String _published(OfficialUpdateModel update) {
     final publishedAt = update.publishedAt;
     return publishedAt == null
-        ? 'Not yet published'
+        ? tx('Not yet published')
         : 'Published ${_dateFormat.format(publishedAt)}';
   }
 
@@ -138,23 +140,24 @@ class _OfficialUpdatesManagementScreenState
   Widget build(BuildContext context) {
     if (!widget.account.canAccess(AdminSection.announcements)) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Announcements and Notices')),
-        body: const AdminFeedbackState(
+        appBar: AppBar(title: Text(tx('Announcements and Notices'))),
+        body: AdminFeedbackState(
           icon: Icons.lock_outline_rounded,
-          title: 'Permission required',
-          message:
-              'Your assigned role does not permit access to '
-              'announcements and notices.',
+          title: tx('Permission required'),
+          message: tx(
+            'Your assigned role does not permit access to '
+            'announcements and notices.',
+          ),
         ),
       );
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Announcements and Notices')),
+      appBar: AppBar(title: Text(tx('Announcements and Notices'))),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
         icon: const Icon(Icons.add),
-        label: const Text('Add'),
+        label: Text(tx('Add')),
       ),
       body: Column(
         children: [
@@ -164,7 +167,7 @@ class _OfficialUpdatesManagementScreenState
             child: Row(
               children: [
                 ChoiceChip(
-                  label: const Text('All'),
+                  label: Text(tx('All')),
                   selected: _statusFilter == null,
                   onSelected: (_) => setState(() => _statusFilter = null),
                 ),
@@ -186,7 +189,7 @@ class _OfficialUpdatesManagementScreenState
                 if (snapshot.hasError) {
                   return AdminFeedbackState(
                     icon: Icons.error_outline_rounded,
-                    title: 'Unable to load updates',
+                    title: tx('Unable to load updates'),
                     message: '${snapshot.error}',
                   );
                 }
@@ -204,12 +207,13 @@ class _OfficialUpdatesManagementScreenState
                     .toList();
 
                 if (updates.isEmpty) {
-                  return const AdminFeedbackState(
+                  return AdminFeedbackState(
                     icon: Icons.campaign_outlined,
-                    title: 'Nothing here yet',
-                    message:
-                        'No announcements or notices match this view. '
-                        'Use Add to publish one.',
+                    title: tx('Nothing here yet'),
+                    message: tx(
+                      'No announcements or notices match this view. '
+                      'Use Add to publish one.',
+                    ),
                   );
                 }
 
@@ -230,13 +234,13 @@ class _OfficialUpdatesManagementScreenState
                         ),
                         subtitle: Text(
                           '${update.kind.label} · ${update.categoryLabel} · '
-                          '${update.isStatewide ? 'State-wide' : update.scopeId}\n'
+                          '${update.isStatewide ? tx('State-wide') : update.scopeId}\n'
                           '${_published(update)}\n'
                           'Status: ${update.status.label}',
                         ),
                         isThreeLine: true,
                         trailing: PopupMenuButton<String>(
-                          tooltip: 'Actions',
+                          tooltip: tx('Actions'),
                           onSelected: (value) {
                             switch (value) {
                               case 'edit':
@@ -250,24 +254,24 @@ class _OfficialUpdatesManagementScreenState
                             }
                           },
                           itemBuilder: (context) => [
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'edit',
-                              child: Text('Edit'),
+                              child: Text(tx('Edit')),
                             ),
                             if (update.status != UpdateStatus.published)
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'publish',
-                                child: Text('Publish'),
+                                child: Text(tx('Publish')),
                               ),
                             if (update.status == UpdateStatus.published)
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'withdraw',
-                                child: Text('Withdraw'),
+                                child: Text(tx('Withdraw')),
                               ),
                             if (update.status == UpdateStatus.draft)
-                              const PopupMenuItem(
+                              PopupMenuItem(
                                 value: 'delete',
-                                child: Text('Delete draft'),
+                                child: Text(tx('Delete draft')),
                               ),
                           ],
                         ),

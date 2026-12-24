@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/strings.dart';
+
 import '../../data/models/official_account_model.dart';
 import '../../data/models/managed_dam_model.dart';
 import '../../data/repositories/managed_dam_repository.dart';
@@ -110,8 +112,8 @@ class _DamFormScreenState extends State<DamFormScreen> {
 
     if (!account.canAccessSectionScope(AdminSection.dams, scope)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('You are not authorized for this jurisdiction.'),
+        SnackBar(
+          content: Text(tx('You are not authorized for this jurisdiction.')),
         ),
       );
       return;
@@ -119,7 +121,7 @@ class _DamFormScreenState extends State<DamFormScreen> {
 
     if (_isEditing && !account.canAccessScope(widget.existingDam!.scopeId)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You cannot edit this dam record.')),
+        SnackBar(content: Text(tx('You cannot edit this dam record.'))),
       );
       return;
     }
@@ -169,7 +171,7 @@ class _DamFormScreenState extends State<DamFormScreen> {
         SnackBar(
           content: Text(
             _isEditing
-                ? 'Dam record updated successfully.'
+                ? tx('Dam record updated successfully.')
                 : 'Dam record added successfully.',
           ),
         ),
@@ -220,35 +222,41 @@ class _DamFormScreenState extends State<DamFormScreen> {
           ..sort();
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isEditing ? 'Edit Dam' : 'Add New Dam')),
+      appBar: AppBar(
+        title: Text(_isEditing ? tx('Edit Dam') : tx('Add New Dam')),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
             Text(
-              'Dam Information',
+              tx('Dam Information'),
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 20),
 
             _field(
-              'Dam ID',
+              tx('Dam ID'),
               _idController,
               validator: _requiredValidator,
               enabled: !_isEditing,
             ),
 
-            _field('Dam Name', _nameController, validator: _requiredValidator),
+            _field(
+              tx('Dam Name'),
+              _nameController,
+              validator: _requiredValidator,
+            ),
 
-            _field('District', _districtController),
+            _field(tx('District'), _districtController),
 
-            _field('Taluka', _talukaController),
+            _field(tx('Taluka'), _talukaController),
 
-            _field('River', _riverController),
+            _field(tx('River'), _riverController),
 
             _field(
-              'Latitude',
+              tx('Latitude'),
               _latitudeController,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
@@ -258,7 +266,7 @@ class _DamFormScreenState extends State<DamFormScreen> {
             ),
 
             _field(
-              'Longitude',
+              tx('Longitude'),
               _longitudeController,
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
@@ -268,12 +276,12 @@ class _DamFormScreenState extends State<DamFormScreen> {
                   _coordinateValidator(value, latitude: false),
             ),
 
-            _field('Dam Category', _categoryController),
+            _field(tx('Dam Category'), _categoryController),
 
             const SizedBox(height: 8),
 
             Text(
-              'Jurisdiction',
+              tx('Jurisdiction'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
 
@@ -281,7 +289,7 @@ class _DamFormScreenState extends State<DamFormScreen> {
 
             if (account.isPersonalAdministrator)
               _field(
-                'Scope ID',
+                tx('Scope ID'),
                 _scopeController,
                 validator: _requiredValidator,
                 enabled: !_isEditing,
@@ -289,8 +297,8 @@ class _DamFormScreenState extends State<DamFormScreen> {
             else
               DropdownButtonFormField<String>(
                 initialValue: _selectedScope,
-                decoration: const InputDecoration(
-                  labelText: 'Authorized Scope',
+                decoration: InputDecoration(
+                  labelText: tx('Authorized Scope'),
                   border: OutlineInputBorder(),
                 ),
                 items: scopes
@@ -305,7 +313,7 @@ class _DamFormScreenState extends State<DamFormScreen> {
                         setState(() => _selectedScope = value);
                       },
                 validator: (value) =>
-                    value == null ? 'Select a jurisdiction' : null,
+                    value == null ? tx('Select a jurisdiction') : null,
               ),
 
             const SizedBox(height: 20),
@@ -314,7 +322,7 @@ class _DamFormScreenState extends State<DamFormScreen> {
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.info_outline),
-                  title: const Text('Verification status'),
+                  title: Text(tx('Verification status')),
                   subtitle: Text(widget.existingDam!.verificationStatus),
                 ),
               ),
@@ -323,7 +331,7 @@ class _DamFormScreenState extends State<DamFormScreen> {
               Card(
                 child: ListTile(
                   leading: const Icon(Icons.public_outlined),
-                  title: const Text('Publication status'),
+                  title: Text(tx('Publication status')),
                   subtitle: Text(widget.existingDam!.publicationStatus),
                 ),
               ),
@@ -341,7 +349,7 @@ class _DamFormScreenState extends State<DamFormScreen> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.save_outlined),
-                label: Text(_saving ? 'Saving...' : 'Save Dam Record'),
+                label: Text(_saving ? tx('Saving...') : tx('Save Dam Record')),
               ),
             ),
           ],

@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/strings.dart';
+
 import '../data/models/official_account_model.dart';
 import '../../complaints/data/complaint_repository.dart';
 import '../../complaints/presentation/complaints_management_screen.dart';
@@ -41,8 +43,8 @@ class AdminDashboardScreen extends StatelessWidget {
       if (canManageDams)
         _DashboardActionData(
           icon: Icons.water_rounded,
-          title: 'Dam Management',
-          subtitle: 'Manage Maharashtra dam directory',
+          title: tx('Dam Management'),
+          subtitle: tx('Manage Maharashtra dam directory'),
           onTap: () {
             _navigate(context, DamManagementScreen(account: account));
           },
@@ -51,8 +53,8 @@ class AdminDashboardScreen extends StatelessWidget {
       if (canManageMeasurements)
         _DashboardActionData(
           icon: Icons.analytics_outlined,
-          title: 'Dam Measurements',
-          subtitle: 'Enter official water level and storage readings',
+          title: tx('Dam Measurements'),
+          subtitle: tx('Enter official water level and storage readings'),
           onTap: () {
             _navigate(context, MeasurementEntryScreen(account: account));
           },
@@ -61,8 +63,8 @@ class AdminDashboardScreen extends StatelessWidget {
       if (account.canAccess(AdminSection.schedules))
         _DashboardActionData(
           icon: Icons.calendar_month_rounded,
-          title: 'Water Schedules',
-          subtitle: 'Publish water supply and dam release schedules',
+          title: tx('Water Schedules'),
+          subtitle: tx('Publish water supply and dam release schedules'),
           onTap: () {
             _navigate(context, WaterScheduleManagementScreen(account: account));
           },
@@ -71,8 +73,8 @@ class AdminDashboardScreen extends StatelessWidget {
       if (account.canAccess(AdminSection.announcements))
         _DashboardActionData(
           icon: Icons.campaign_rounded,
-          title: 'Announcements and Notices',
-          subtitle: 'Publish official updates and important notices',
+          title: tx('Announcements and Notices'),
+          subtitle: tx('Publish official updates and important notices'),
           onTap: () {
             _navigate(
               context,
@@ -84,8 +86,8 @@ class AdminDashboardScreen extends StatelessWidget {
       if (canReviewMeasurements)
         _DashboardActionData(
           icon: Icons.verified_user_rounded,
-          title: 'Measurement Verification',
-          subtitle: 'Review submitted reservoir measurements',
+          title: tx('Measurement Verification'),
+          subtitle: tx('Review submitted reservoir measurements'),
           onTap: () {
             _navigate(context, MeasurementVerificationScreen(account: account));
           },
@@ -94,9 +96,9 @@ class AdminDashboardScreen extends StatelessWidget {
       if (ApplicationApprovals.canApprove(account))
         _DashboardActionData(
           icon: Icons.assignment_ind_rounded,
-          title: 'Official Applications',
+          title: tx('Official Applications'),
           subtitle: isStateAdministrator
-              ? 'Review, approve and reject official registrations'
+              ? tx('Review, approve and reject official registrations')
               : 'Approve officials for the offices below yours',
           onTap: () {
             _navigate(
@@ -109,9 +111,10 @@ class AdminDashboardScreen extends StatelessWidget {
       if (account.canAccess(AdminSection.officialAccounts))
         _DashboardActionData(
           icon: Icons.manage_accounts_rounded,
-          title: 'Official Accounts',
-          subtitle:
-              'Suspend, reactivate or change an official\'s role and district',
+          title: tx('Official Accounts'),
+          subtitle: tx(
+            'Suspend, reactivate or change an official\'s role and district',
+          ),
           onTap: () {
             _navigate(context, OfficialAccountsScreen(account: account));
           },
@@ -120,9 +123,9 @@ class AdminDashboardScreen extends StatelessWidget {
       if (account.canAccess(AdminSection.tankers))
         _DashboardActionData(
           icon: Icons.local_shipping_rounded,
-          title: 'Tanker Sellers',
+          title: tx('Tanker Sellers'),
           subtitle: isStateAdministrator
-              ? 'View approved tanker operators across districts'
+              ? tx('View approved tanker operators across districts')
               : 'Approve tanker sellers and register their tankers',
           onTap: () {
             _navigate(context, TankerManagementScreen(account: account));
@@ -132,8 +135,8 @@ class AdminDashboardScreen extends StatelessWidget {
       if (account.canAccess(AdminSection.complaints))
         _DashboardActionData(
           icon: Icons.report_problem_rounded,
-          title: 'Complaints',
-          subtitle: 'Respond to citizen complaints and update their status',
+          title: tx('Complaints'),
+          subtitle: tx('Respond to citizen complaints and update their status'),
           badge: ComplaintRepository().watchForOfficial(account).map((list) {
             final now = DateTime.now();
             final fresh = list
@@ -154,8 +157,10 @@ class AdminDashboardScreen extends StatelessWidget {
       if (account.canAccess(AdminSection.reports))
         _DashboardActionData(
           icon: Icons.bar_chart_rounded,
-          title: 'Reports and Statistics',
-          subtitle: 'Requests, deliveries, complaints and operators by area',
+          title: tx('Reports and Statistics'),
+          subtitle: tx(
+            'Requests, deliveries, complaints and operators by area',
+          ),
           onTap: () {
             _navigate(context, ReportsScreen(account: account));
           },
@@ -165,11 +170,11 @@ class AdminDashboardScreen extends StatelessWidget {
         _DashboardActionData(
           icon: Icons.video_library_rounded,
           title: isStateAdministrator
-              ? 'Videos and Feedback'
+              ? tx('Videos and Feedback')
               : 'Project Videos',
           subtitle:
               'Review citizen project videos'
-              '${isStateAdministrator ? ' and app feedback' : ''}',
+              '${isStateAdministrator ? tx(' and app feedback') : ''}',
           onTap: () {
             _navigate(context, SubmissionsReviewScreen(account: account));
           },
@@ -180,8 +185,8 @@ class AdminDashboardScreen extends StatelessWidget {
               account.roles.contains(AdminRole.districtAdministrator)))
         _DashboardActionData(
           icon: Icons.menu_book_rounded,
-          title: 'Schemes and Help Contacts',
-          subtitle: 'Publish scheme information and help contacts',
+          title: tx('Schemes and Help Contacts'),
+          subtitle: tx('Publish scheme information and help contacts'),
           onTap: () {
             _navigate(context, InfoDirectoryManagementScreen(account: account));
           },
@@ -190,8 +195,8 @@ class AdminDashboardScreen extends StatelessWidget {
       if (account.isStateAdministrator)
         _DashboardActionData(
           icon: Icons.privacy_tip_rounded,
-          title: 'Personal Data Requests',
-          subtitle: 'Citizens\' requests to access, correct or delete data',
+          title: tx('Personal Data Requests'),
+          subtitle: tx('Citizens\' requests to access, correct or delete data'),
           onTap: () {
             _navigate(context, const DataRequestsScreen());
           },
@@ -200,8 +205,8 @@ class AdminDashboardScreen extends StatelessWidget {
       if (account.canAccess(AdminSection.auditHistory))
         _DashboardActionData(
           icon: Icons.history_rounded,
-          title: 'Audit History',
-          subtitle: 'Every approval, verification, edit and assignment',
+          title: tx('Audit History'),
+          subtitle: tx('Every approval, verification, edit and assignment'),
           onTap: () {
             _navigate(context, const AuditLogScreen());
           },
@@ -210,14 +215,14 @@ class AdminDashboardScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Jal Sanchar Admin'),
+        title: Text(tx('Jal Sanchar Admin')),
         actions: [
           StreamBuilder<int>(
             stream: NotificationsScreen.watchUnreadCount(),
             builder: (context, snapshot) {
               final unread = snapshot.data ?? 0;
               return IconButton(
-                tooltip: 'Notifications',
+                tooltip: tx('Notifications'),
                 onPressed: () =>
                     _navigate(context, const NotificationsScreen()),
                 icon: Badge(
@@ -247,7 +252,7 @@ class AdminDashboardScreen extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           children: [
             Text(
-              'Administration Dashboard',
+              tx('Administration Dashboard'),
               style: Theme.of(context).textTheme.headlineSmall
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
@@ -271,7 +276,7 @@ class AdminDashboardScreen extends StatelessWidget {
             ],
 
             Text(
-              'Administration Modules',
+              tx('Administration Modules'),
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
@@ -279,11 +284,13 @@ class AdminDashboardScreen extends StatelessWidget {
             const SizedBox(height: 14),
 
             if (actions.isEmpty)
-              const Card(
+              Card(
                 child: Padding(
                   padding: EdgeInsets.all(20),
                   child: Text(
-                    'No administration modules are assigned to this account.',
+                    tx(
+                      'No administration modules are assigned to this account.',
+                    ),
                   ),
                 ),
               )
@@ -307,12 +314,12 @@ class AdminDashboardScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(Icons.security_rounded),
                         SizedBox(width: 10),
                         Text(
-                          'Account security',
+                          tx('Account security'),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 17,
@@ -321,11 +328,13 @@ class AdminDashboardScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    const Text(
-                      'Access to administration modules depends on your '
-                      'official role and assigned jurisdiction. '
-                      'Database security rules independently enforce '
-                      'these permissions.',
+                    Text(
+                      tx(
+                        'Access to administration modules depends on your '
+                        'official role and assigned jurisdiction. '
+                        'Database security rules independently enforce '
+                        'these permissions.',
+                      ),
                     ),
                   ],
                 ),
@@ -381,8 +390,8 @@ class AdminDashboardScreen extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Official Applications',
+                        Text(
+                          tx('Official Applications'),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
@@ -393,11 +402,11 @@ class AdminDashboardScreen extends StatelessWidget {
 
                         Text(
                           snapshot.hasError
-                              ? 'Unable to load application count'
+                              ? tx('Unable to load application count')
                               : count == null
-                              ? 'Loading applications...'
+                              ? tx('Loading applications...')
                               : count == 0
-                              ? 'No pending applications'
+                              ? tx('No pending applications')
                               : '$count application(s) awaiting review',
                           style: TextStyle(
                             color: Colors.blue.shade900,
@@ -458,12 +467,12 @@ class AdminDashboardScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.verified_user_outlined),
                 SizedBox(width: 10),
                 Text(
-                  'Publication safeguards',
+                  tx('Publication safeguards'),
                   style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
               ],
@@ -472,9 +481,11 @@ class AdminDashboardScreen extends StatelessWidget {
             const SizedBox(height: 12),
 
             Text(
-              'Dam measurements must pass verification before '
-              'publication. Only verified and published readings '
-              'should become visible to citizens.',
+              tx(
+                'Dam measurements must pass verification before '
+                'publication. Only verified and published readings '
+                'should become visible to citizens.',
+              ),
               style: Theme.of(context).textTheme.bodyMedium,
             ),
           ],

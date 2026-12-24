@@ -48,7 +48,9 @@ class _InfoDirectoryScreenState extends State<InfoDirectoryScreen> {
     final isScheme = widget.kind == InfoKind.scheme;
     return Scaffold(
       appBar: AppBar(
-        title: Text(isScheme ? tx('Government Schemes') : 'Help and Contacts'),
+        title: Text(
+          isScheme ? tx('Government Schemes') : tx('Help and Contacts'),
+        ),
       ),
       body: _stream == null
           ? const Center(child: CircularProgressIndicator())

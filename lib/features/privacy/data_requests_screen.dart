@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/l10n/strings.dart';
+
 import '../admin/data/services/audited_write_service.dart';
 import '../admin/presentation/widgets/admin_dialogs.dart';
 import '../admin/presentation/widgets/admin_feedback_state.dart';
@@ -19,11 +21,11 @@ class DataRequestsScreen extends StatelessWidget {
   ) async {
     final note = await AdminDialogs.askText(
       context,
-      title: completed ? 'Mark request completed' : 'Reject request',
+      title: completed ? tx('Mark request completed') : tx('Reject request'),
       label: completed
-          ? 'What was done (shown to the citizen)'
+          ? tx('What was done (shown to the citizen)')
           : 'Reason (shown to the citizen)',
-      action: completed ? 'Completed' : 'Reject',
+      action: completed ? tx('Completed') : tx('Reject'),
     );
     if (note == null || !context.mounted) return;
     try {
@@ -50,17 +52,17 @@ class DataRequestsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final format = DateFormat('d MMM yyyy');
     return Scaffold(
-      appBar: AppBar(title: const Text('Personal Data Requests')),
+      appBar: AppBar(title: Text(tx('Personal Data Requests'))),
       body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance
             .collection('data_requests')
             .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const AdminFeedbackState(
+            return AdminFeedbackState(
               icon: Icons.lock_outline,
-              title: 'Unable to load requests',
-              message: 'Only the State Administrator can view these.',
+              title: tx('Unable to load requests'),
+              message: tx('Only the State Administrator can view these.'),
             );
           }
           if (!snapshot.hasData) {
@@ -73,10 +75,10 @@ class DataRequestsScreen extends StatelessWidget {
               ),
             );
           if (docs.isEmpty) {
-            return const AdminFeedbackState(
+            return AdminFeedbackState(
               icon: Icons.privacy_tip_outlined,
-              title: 'No requests',
-              message: 'Citizen data requests will appear here.',
+              title: tx('No requests'),
+              message: tx('Citizen data requests will appear here.'),
             );
           }
           return ListView(
@@ -104,14 +106,14 @@ class DataRequestsScreen extends StatelessWidget {
                         ? PopupMenuButton<bool>(
                             onSelected: (completed) =>
                                 _record(context, doc, completed),
-                            itemBuilder: (_) => const [
+                            itemBuilder: (_) => [
                               PopupMenuItem(
                                 value: true,
-                                child: Text('Mark completed'),
+                                child: Text(tx('Mark completed')),
                               ),
                               PopupMenuItem(
                                 value: false,
-                                child: Text('Reject'),
+                                child: Text(tx('Reject')),
                               ),
                             ],
                           )
