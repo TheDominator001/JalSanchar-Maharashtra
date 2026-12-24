@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
@@ -260,7 +261,7 @@ class _SubmissionsReviewScreenState extends State<SubmissionsReviewScreen> {
                     '${doc.data()['reviewStatus'] == 'reviewed' ? tx('Reviewed') : 'New'}',
                   ),
                   trailing: doc.data()['reviewStatus'] == 'reviewed'
-                      ? const Icon(Icons.check, color: Colors.green)
+                      ? Icon(Icons.check, color: AppTheme.ink(Colors.green))
                       : TextButton(
                           onPressed: () => _reviewFeedback(doc),
                           child: Text(tx('Reviewed')),

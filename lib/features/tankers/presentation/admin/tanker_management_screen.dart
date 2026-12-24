@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 
 import '../../../../core/l10n/strings.dart';
 
@@ -302,10 +303,13 @@ class _TankerManagementScreenState extends State<TankerManagementScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: AppTheme.fill(color.withValues(alpha: 0.12)),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text(label, style: TextStyle(color: color, fontSize: 12)),
+      child: Text(
+        label,
+        style: TextStyle(color: AppTheme.ink(color), fontSize: 15),
+      ),
     );
   }
 

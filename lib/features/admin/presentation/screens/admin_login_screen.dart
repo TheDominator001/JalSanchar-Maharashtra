@@ -3,6 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_theme.dart';
+import '../../../../shared/widgets/jal_ui.dart';
+
 import '../../../../core/l10n/strings.dart';
 
 import '../../../../core/firebase/firebase_service.dart';
@@ -316,10 +319,9 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5FAF3),
       appBar: AppBar(
         title: Text(tx('Official Administrator')),
-        backgroundColor: const Color(0xFF17351F),
+        backgroundColor: AppTheme.fill(const Color(0xFF17351F)),
         foregroundColor: Colors.white,
       ),
       body: Center(
@@ -329,7 +331,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
             constraints: const BoxConstraints(maxWidth: 460),
             child: Card(
               elevation: 5,
-              color: Colors.white,
+              color: AppTheme.fill(Colors.white),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(24),
               ),
@@ -338,19 +340,15 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(
-                      Icons.water_drop_rounded,
-                      size: 60,
-                      color: Color(0xFF1E5B34),
-                    ),
+                    const Center(child: AppLogo(size: 84)),
                     const SizedBox(height: 12),
                     Text(
                       tx('JAL SANCHAR'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 26,
+                        fontSize: 28,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF17351F),
+                        color: AppTheme.ink(Color(0xFF17351F)),
                         letterSpacing: 2,
                       ),
                     ),
@@ -358,13 +356,13 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     Text(
                       tx('Official Administration Portal'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(color: AppTheme.ink(AppTheme.muted)),
                     ),
                     const SizedBox(height: 30),
                     Text(
                       tx('Official Login'),
                       style: TextStyle(
-                        fontSize: 23,
+                        fontSize: 25,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -474,7 +472,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       Text(
                         _error!,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.red),
+                        style: TextStyle(color: AppTheme.ink(Colors.red)),
                       ),
                     ],
 
@@ -489,7 +487,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF17351F),
+                        color: AppTheme.ink(Color(0xFF17351F)),
                       ),
                     ),
 
@@ -500,8 +498,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       icon: const Icon(Icons.person_add_alt_1),
                       label: Text(tx('Register as Government Official')),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF1E5B34),
-                        side: const BorderSide(color: Color(0xFF1E5B34)),
+                        foregroundColor: AppTheme.ink(const Color(0xFF1E5B34)),
+                        side: BorderSide(
+                          color: AppTheme.line(Color(0xFF1E5B34)),
+                        ),
                         padding: const EdgeInsets.symmetric(vertical: 15),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -517,7 +517,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                         'officials only.',
                       ),
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey, fontSize: 12),
+                      style: TextStyle(
+                        color: AppTheme.ink(AppTheme.muted),
+                        fontSize: 15,
+                      ),
                     ),
                   ],
                 ),
@@ -537,10 +540,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     return OutlinedButton(
       onPressed: _loading ? null : onTap,
       style: OutlinedButton.styleFrom(
-        backgroundColor: selected ? const Color(0xFFE9F4E4) : Colors.white,
-        foregroundColor: const Color(0xFF1E5B34),
+        backgroundColor: AppTheme.fill(
+          selected ? const Color(0xFFE9F4E4) : Colors.white,
+        ),
+        foregroundColor: AppTheme.ink(const Color(0xFF1E5B34)),
         side: BorderSide(
-          color: selected ? const Color(0xFF1E5B34) : Colors.grey.shade300,
+          color: AppTheme.line(
+            selected ? const Color(0xFF1E5B34) : Colors.grey.shade300,
+          ),
         ),
         padding: const EdgeInsets.symmetric(vertical: 15),
       ),
@@ -558,7 +565,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       child: ElevatedButton(
         onPressed: _loading ? null : action,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF1E5B34),
+          backgroundColor: AppTheme.fill(const Color(0xFF1E5B34)),
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -566,7 +573,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
         ),
         child: Text(
           title,
-          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
         ),
       ),
     );

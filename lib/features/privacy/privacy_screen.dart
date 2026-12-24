@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/l10n/strings.dart';
@@ -170,7 +171,7 @@ class _MyDataState extends State<_MyData> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(tx('Request sent to the Jal Sanchar administrator.')),
-            backgroundColor: Colors.green,
+            backgroundColor: AppTheme.fill(Colors.green),
           ),
         );
       }

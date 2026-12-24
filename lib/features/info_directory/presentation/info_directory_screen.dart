@@ -104,7 +104,7 @@ class _InfoDirectoryScreenState extends State<InfoDirectoryScreen> {
           children: [
             Text(
               e.title,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
             ),
             Text(
               e.scopeId == statewideScope

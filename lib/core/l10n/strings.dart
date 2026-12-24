@@ -142,12 +142,13 @@ const Map<String, Map<String, String>> _strings = {
 
   // Drawer
   'drawer.account': {'en': 'My Account', 'hi': 'मेरा खाता', 'mr': 'माझे खाते'},
+  'drawer.appearance': {'en': 'Appearance', 'hi': 'रूप', 'mr': 'दिसणे'},
+  'drawer.settings': {'en': 'Settings', 'hi': 'सेटिंग्स', 'mr': 'सेटिंग्ज'},
   'drawer.language': {
     'en': 'Select Language',
     'hi': 'भाषा चुनें',
     'mr': 'भाषा निवडा',
   },
-  'drawer.appearance': {'en': 'Appearance', 'hi': 'रूप', 'mr': 'दिसणे'},
   'drawer.savedDams': {
     'en': 'Saved Dams',
     'hi': 'सहेजे गए बाँध',
@@ -173,7 +174,6 @@ const Map<String, Map<String, String>> _strings = {
     'hi': 'आपातकालीन सहायता',
     'mr': 'आपत्कालीन मदत',
   },
-  'drawer.settings': {'en': 'Settings', 'hi': 'सेटिंग्स', 'mr': 'सेटिंग्ज'},
   'drawer.privacy': {
     'en': 'Privacy Policy',
     'hi': 'गोपनीयता नीति',

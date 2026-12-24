@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_theme.dart';
+
 import '../../../../core/l10n/strings.dart';
 
 import '../../data/models/official_account_model.dart';
@@ -99,7 +101,7 @@ class _MeasurementVerificationScreenState
                   SizedBox(height: 16),
                   Text(
                     tx('No pending measurements.'),
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
                   ),
                   SizedBox(height: 8),
                   Text(tx('New submissions will appear here.')),
@@ -170,7 +172,9 @@ class _MeasurementVerificationScreenState
               child: Text(tx('Cancel')),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.fill(Colors.red),
+              ),
               onPressed: () {
                 if (controller.text.trim().length < 5) {
                   ScaffoldMessenger.of(dialogContext).showSnackBar(
@@ -270,7 +274,7 @@ class _MeasurementVerificationScreenState
                       : (error as ArgumentError).message.toString())
                 : error.toString(),
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.fill(Colors.red),
         ),
       );
     }
@@ -338,7 +342,7 @@ class _MeasurementReviewCard extends StatelessWidget {
                     'Dam ID: ${data['damId'] ?? 'Unknown'}',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      fontSize: 18,
                     ),
                   ),
                 ),
@@ -388,7 +392,7 @@ class _MeasurementReviewCard extends StatelessWidget {
             if (isDraft) ...[
               Text(
                 tx('Review this submission before verifying or rejecting it.'),
-                style: TextStyle(color: Colors.grey),
+                style: TextStyle(color: AppTheme.ink(AppTheme.muted)),
               ),
               const SizedBox(height: 12),
               Row(
@@ -399,7 +403,7 @@ class _MeasurementReviewCard extends StatelessWidget {
                       icon: const Icon(Icons.close),
                       label: Text(tx('Reject')),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.red,
+                        foregroundColor: AppTheme.ink(Colors.red),
                       ),
                     ),
                   ),
@@ -420,7 +424,7 @@ class _MeasurementReviewCard extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.green.withValues(alpha: 0.08),
+                  color: AppTheme.fill(Colors.green.withValues(alpha: 0.08)),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
@@ -454,7 +458,10 @@ class _MeasurementReviewCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: Text(label, style: const TextStyle(color: Colors.grey)),
+            child: Text(
+              label,
+              style: TextStyle(color: AppTheme.ink(AppTheme.muted)),
+            ),
           ),
           const SizedBox(width: 12),
           Flexible(
@@ -482,11 +489,13 @@ class _StatusChip extends StatelessWidget {
     return Chip(
       label: Text(
         isVerified ? tx('Verified') : tx('Draft'),
-        style: const TextStyle(fontSize: 12),
+        style: const TextStyle(fontSize: 15),
       ),
-      backgroundColor: isVerified
-          ? Colors.green.withValues(alpha: 0.12)
-          : Colors.orange.withValues(alpha: 0.12),
+      backgroundColor: AppTheme.fill(
+        isVerified
+            ? Colors.green.withValues(alpha: 0.12)
+            : Colors.orange.withValues(alpha: 0.12),
+      ),
       visualDensity: VisualDensity.compact,
     );
   }

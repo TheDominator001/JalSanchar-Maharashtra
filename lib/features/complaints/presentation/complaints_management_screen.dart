@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/l10n/strings.dart';
@@ -241,7 +242,7 @@ class _ComplaintsManagementScreenState
                       : 'Needs attention: open ${Complaint.overdueDays} '
                             'days or more, or not opened in '
                             '${Complaint.unopenedDays} days',
-                  style: const TextStyle(fontSize: 12),
+                  style: const TextStyle(fontSize: 15),
                 ),
                 selected: _attentionOnly,
                 onSelected: (v) => setState(() => _attentionOnly = v),
@@ -375,8 +376,8 @@ class _ComplaintsManagementScreenState
                   ),
                   Chip(
                     label: Text(complaint.status.label),
-                    labelStyle: TextStyle(color: color),
-                    side: BorderSide(color: color),
+                    labelStyle: TextStyle(color: AppTheme.ink(color)),
+                    side: BorderSide(color: AppTheme.line(color)),
                     visualDensity: VisualDensity.compact,
                   ),
                 ],
@@ -387,18 +388,18 @@ class _ComplaintsManagementScreenState
                   padding: const EdgeInsets.only(top: 4),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.trending_up_rounded,
                         size: 16,
-                        color: Colors.indigo,
+                        color: AppTheme.ink(Colors.indigo),
                       ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           route,
-                          style: const TextStyle(
-                            color: Colors.indigo,
-                            fontSize: 12,
+                          style: TextStyle(
+                            color: AppTheme.ink(Colors.indigo),
+                            fontSize: 15,
                           ),
                         ),
                       ),
@@ -410,18 +411,18 @@ class _ComplaintsManagementScreenState
                   padding: const EdgeInsets.only(top: 4),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.warning_amber_rounded,
                         size: 16,
-                        color: Colors.red,
+                        color: AppTheme.ink(Colors.red),
                       ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           flag,
-                          style: const TextStyle(
-                            color: Colors.red,
-                            fontSize: 12,
+                          style: TextStyle(
+                            color: AppTheme.ink(Colors.red),
+                            fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -569,15 +570,19 @@ class _LevelNote extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: Colors.indigo.withValues(alpha: 0.07),
+        color: AppTheme.fill(Colors.indigo.withValues(alpha: 0.07)),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 18, color: Colors.indigo),
+          Icon(
+            Icons.info_outline,
+            size: 18,
+            color: AppTheme.ink(Colors.indigo),
+          ),
           const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 12))),
+          Expanded(child: Text(text, style: const TextStyle(fontSize: 15))),
         ],
       ),
     );

@@ -226,14 +226,14 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                 children: [
                   Icon(
                     _categoryIcon(notice.category),
-                    color: AppTheme.primary,
+                    color: AppTheme.ink(AppTheme.primary),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       _categoryLabel(notice.category),
-                      style: const TextStyle(
-                        color: AppTheme.primary,
+                      style: TextStyle(
+                        color: AppTheme.ink(AppTheme.primary),
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -286,9 +286,11 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppTheme.fill(Colors.white),
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFDCE8D8)),
+                border: Border.all(
+                  color: AppTheme.line(const Color(0xFFDCE8D8)),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,7 +299,7 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                     children: [
                       Icon(
                         Icons.info_rounded,
-                        color: AppTheme.primary,
+                        color: AppTheme.ink(AppTheme.primary),
                         size: 20,
                       ),
                       SizedBox(width: 6),
@@ -305,7 +307,7 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                         tx('How to read the colours'),
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.dark,
+                          color: AppTheme.ink(AppTheme.dark),
                         ),
                       ),
                     ],
@@ -336,19 +338,24 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.amber.withValues(alpha: 0.13),
+                color: AppTheme.fill(Colors.amber.withValues(alpha: 0.13)),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.amber.withValues(alpha: 0.5)),
+                border: Border.all(
+                  color: AppTheme.line(Colors.amber.withValues(alpha: 0.5)),
+                ),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(Icons.info_outline_rounded, color: Colors.orange),
+                  Icon(
+                    Icons.info_outline_rounded,
+                    color: AppTheme.ink(Colors.orange),
+                  ),
                   const SizedBox(width: 9),
                   Expanded(
                     child: Text(
                       _statusMessage,
-                      style: const TextStyle(fontSize: 12),
+                      style: const TextStyle(fontSize: 15),
                     ),
                   ),
                 ],
@@ -357,7 +364,7 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
             const SizedBox(height: 20),
             Text(
               tx('Notice categories'),
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 10),
             SingleChildScrollView(
@@ -385,12 +392,15 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                 Expanded(
                   child: Text(
                     tx('Current notices'),
-                    style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
                   ),
                 ),
                 Text(
                   '${notices.length} items',
-                  style: const TextStyle(color: Colors.black54, fontSize: 12),
+                  style: TextStyle(
+                    color: AppTheme.ink(AppTheme.muted),
+                    fontSize: 15,
+                  ),
                 ),
               ],
             ),
@@ -451,9 +461,11 @@ class _NoticeCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: priorityColor.withValues(alpha: 0.05),
+        color: AppTheme.fill(priorityColor.withValues(alpha: 0.05)),
         borderRadius: BorderRadius.circular(16),
-        border: Border(left: BorderSide(color: priorityColor, width: 5)),
+        border: Border(
+          left: BorderSide(color: AppTheme.line(priorityColor), width: 5),
+        ),
         boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 8)],
       ),
       child: InkWell(
@@ -470,8 +482,8 @@ class _NoticeCard extends StatelessWidget {
                     child: Text(
                       categoryLabel,
                       style: TextStyle(
-                        color: priorityColor,
-                        fontSize: 12,
+                        color: AppTheme.ink(priorityColor),
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -483,37 +495,40 @@ class _NoticeCard extends StatelessWidget {
               Text(
                 notice.title,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: 18,
                   fontWeight: FontWeight.bold,
                 ),
               ),
               const SizedBox(height: 6),
               Text(
                 notice.summary,
-                style: const TextStyle(color: Colors.black54, fontSize: 13),
+                style: TextStyle(
+                  color: AppTheme.ink(AppTheme.muted),
+                  fontSize: 16,
+                ),
               ),
               const SizedBox(height: 10),
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.location_on_outlined,
                     size: 15,
-                    color: Colors.black54,
+                    color: AppTheme.ink(AppTheme.muted),
                   ),
                   const SizedBox(width: 4),
                   Expanded(
                     child: Text(
                       notice.area,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: Colors.black54,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: AppTheme.ink(AppTheme.muted),
                       ),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.arrow_forward_ios_rounded,
                     size: 13,
-                    color: Colors.black54,
+                    color: AppTheme.ink(AppTheme.muted),
                   ),
                 ],
               ),
@@ -536,14 +551,14 @@ class _PriorityPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
+        color: AppTheme.fill(color.withValues(alpha: 0.10)),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         label,
         style: TextStyle(
-          color: color,
-          fontSize: 10,
+          color: AppTheme.ink(color),
+          fontSize: 15,
           fontWeight: FontWeight.bold,
         ),
       ),
@@ -561,7 +576,7 @@ class _NoticeMeta extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 17, color: Colors.black54),
+        Icon(icon, size: 17, color: AppTheme.ink(AppTheme.muted)),
         const SizedBox(width: 9),
         Expanded(child: Text(text)),
       ],
@@ -591,10 +606,10 @@ class _ColourKey extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(6),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
+              color: AppTheme.fill(color.withValues(alpha: 0.12)),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, color: color, size: 18),
+            child: Icon(icon, color: AppTheme.ink(color), size: 18),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -603,12 +618,15 @@ class _ColourKey extends StatelessWidget {
                 children: [
                   TextSpan(
                     text: '$title: ',
-                    style: TextStyle(fontWeight: FontWeight.w600, color: color),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.ink(color),
+                    ),
                   ),
                   TextSpan(text: text),
                 ],
               ),
-              style: const TextStyle(fontSize: 12.5),
+              style: const TextStyle(fontSize: 15),
             ),
           ),
         ],

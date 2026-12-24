@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 
 import '../../../core/l10n/strings.dart';
 
@@ -322,7 +323,7 @@ class AdminDashboardScreen extends StatelessWidget {
                           tx('Account security'),
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 17,
+                            fontSize: 19,
                           ),
                         ),
                       ],
@@ -362,7 +363,7 @@ class AdminDashboardScreen extends StatelessWidget {
 
         return Card(
           clipBehavior: Clip.antiAlias,
-          color: Colors.blue.shade50,
+          color: AppTheme.fill(Colors.blue.shade50),
           child: InkWell(
             onTap: () {
               _navigate(
@@ -376,10 +377,10 @@ class AdminDashboardScreen extends StatelessWidget {
                 children: [
                   CircleAvatar(
                     radius: 27,
-                    backgroundColor: Colors.blue.shade100,
-                    child: const Icon(
+                    backgroundColor: AppTheme.fill(Colors.blue.shade100),
+                    child: Icon(
                       Icons.assignment_ind_rounded,
-                      color: Colors.blue,
+                      color: AppTheme.ink(Colors.blue),
                       size: 28,
                     ),
                   ),
@@ -393,7 +394,7 @@ class AdminDashboardScreen extends StatelessWidget {
                         Text(
                           tx('Official Applications'),
                           style: TextStyle(
-                            fontSize: 16,
+                            fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -409,8 +410,8 @@ class AdminDashboardScreen extends StatelessWidget {
                               ? tx('No pending applications')
                               : '$count application(s) awaiting review',
                           style: TextStyle(
-                            color: Colors.blue.shade900,
-                            fontSize: 13,
+                            color: AppTheme.ink(Colors.blue.shade900),
+                            fontSize: 16,
                           ),
                         ),
                       ],
@@ -424,13 +425,13 @@ class AdminDashboardScreen extends StatelessWidget {
                         vertical: 7,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.orange.shade100,
+                        color: AppTheme.fill(Colors.orange.shade100),
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         '$count',
-                        style: const TextStyle(
-                          color: Colors.deepOrange,
+                        style: TextStyle(
+                          color: AppTheme.ink(Colors.deepOrange),
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -473,7 +474,7 @@ class AdminDashboardScreen extends StatelessWidget {
                 SizedBox(width: 10),
                 Text(
                   tx('Publication safeguards'),
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -539,8 +540,8 @@ class _DashboardActionCard extends StatelessWidget {
         ),
         leading: CircleAvatar(
           radius: 25,
-          backgroundColor: colors.primaryContainer,
-          child: Icon(action.icon, color: colors.primary),
+          backgroundColor: AppTheme.fill(colors.primaryContainer),
+          child: Icon(action.icon, color: AppTheme.ink(colors.primary)),
         ),
         title: Row(
           children: [
@@ -563,14 +564,14 @@ class _DashboardActionCard extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: colors.error,
+                      color: AppTheme.fill(colors.error),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       text,
                       style: TextStyle(
-                        color: colors.onError,
-                        fontSize: 11,
+                        color: AppTheme.ink(colors.onError),
+                        fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

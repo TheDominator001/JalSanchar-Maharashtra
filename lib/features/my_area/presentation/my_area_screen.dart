@@ -229,9 +229,9 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
           Text(
             tx('Select Your Area'),
             style: TextStyle(
-              fontSize: 24,
+              fontSize: 26,
               fontWeight: FontWeight.bold,
-              color: AppTheme.dark,
+              color: AppTheme.ink(AppTheme.dark),
             ),
           ),
           const SizedBox(height: 8),
@@ -276,7 +276,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
             const SizedBox(height: 28),
             Text(
               tx('Location Details'),
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
 
@@ -307,7 +307,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
                     savingArea ? tx('Saving Area...') : tx('Save My Area'),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
+                    backgroundColor: AppTheme.fill(AppTheme.primary),
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                   ),
@@ -346,7 +346,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
                     savingArea ? tx('Saving Area...') : tx('Save My Area'),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
+                    backgroundColor: AppTheme.fill(AppTheme.primary),
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                   ),
@@ -358,12 +358,15 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppTheme.light,
+                color: AppTheme.fill(AppTheme.light),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, color: AppTheme.primary),
+                  Icon(
+                    Icons.info_outline,
+                    color: AppTheme.ink(AppTheme.primary),
+                  ),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -387,21 +390,26 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.fill(Colors.white),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.primary.withValues(alpha: 0.25)),
+        border: Border.all(
+          color: AppTheme.line(AppTheme.primary.withValues(alpha: 0.25)),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.my_location_rounded, color: AppTheme.primary),
+              Icon(
+                Icons.my_location_rounded,
+                color: AppTheme.ink(AppTheme.primary),
+              ),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
                   tx('Use your current location'),
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
                 ),
               ),
             ],
@@ -433,7 +441,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
                     : 'Use My Current Location',
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primary,
+                backgroundColor: AppTheme.fill(AppTheme.primary),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
@@ -445,7 +453,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.light,
+                color: AppTheme.fill(AppTheme.light),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
@@ -473,7 +481,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
             const SizedBox(height: 10),
             Text(
               gpsError!,
-              style: const TextStyle(color: Colors.red, fontSize: 13),
+              style: TextStyle(color: AppTheme.ink(Colors.red), fontSize: 16),
             ),
             const SizedBox(height: 4),
             TextButton.icon(
@@ -790,7 +798,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
           decoration: InputDecoration(
             labelText: label,
             filled: true,
-            fillColor: Colors.white,
+            fillColor: AppTheme.fill(Colors.white),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
           hint: Text(loading ? 'Loading $label...' : 'Select $label'),
@@ -812,7 +820,10 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
         ],
         if (error != null) ...[
           const SizedBox(height: 8),
-          Text(error, style: const TextStyle(color: Colors.red, fontSize: 12)),
+          Text(
+            error,
+            style: TextStyle(color: AppTheme.ink(Colors.red), fontSize: 15),
+          ),
           TextButton.icon(
             onPressed: () => _retryLoading(label),
             icon: const Icon(Icons.refresh),
@@ -1124,7 +1135,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(tx('Your area has been saved successfully.')),
-          backgroundColor: Colors.green,
+          backgroundColor: AppTheme.fill(Colors.green),
         ),
       );
       widget.onSaved?.call();
@@ -1134,7 +1145,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(tx('Could not save your area. Please try again.')),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.fill(Colors.red),
         ),
       );
 
@@ -1181,7 +1192,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(tx('Your Urban area has been saved successfully.')),
-          backgroundColor: Colors.green,
+          backgroundColor: AppTheme.fill(Colors.green),
         ),
       );
       widget.onSaved?.call();
@@ -1193,7 +1204,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
           content: Text(
             tx('Could not save your Urban area. Please try again.'),
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.fill(Colors.red),
         ),
       );
 
@@ -1247,26 +1258,26 @@ class _AreaTypeCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: selected ? AppTheme.light : Colors.white,
+          color: AppTheme.fill(selected ? AppTheme.light : Colors.white),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? AppTheme.primary : Colors.black12,
+            color: AppTheme.line(selected ? AppTheme.primary : Colors.black12),
             width: selected ? 2 : 1,
           ),
         ),
         child: Column(
           children: [
-            Icon(icon, size: 34, color: AppTheme.primary),
+            Icon(icon, size: 34, color: AppTheme.ink(AppTheme.primary)),
             const SizedBox(height: 10),
             Text(
               title,
-              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
             ),
             const SizedBox(height: 5),
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 11),
+              style: const TextStyle(fontSize: 15),
             ),
           ],
         ),

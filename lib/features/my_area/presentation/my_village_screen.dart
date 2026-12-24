@@ -97,24 +97,26 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
     if (!_hasArea) return MyAreaScreen(onSaved: _load);
 
     return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            _header(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _disruptions(),
-                  _complaintSection(),
-                  _contactSection(),
-                ],
+      body: StatusBarStrip(
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              _header(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _disruptions(),
+                    _complaintSection(),
+                    _contactSection(),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -146,13 +148,15 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
               Expanded(
                 child: Text(
                   tr(_urban ? 'village.myCity' : 'village.myVillage'),
-                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  style: const TextStyle(color: Colors.white, fontSize: 16),
                 ),
               ),
               TextButton.icon(
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,
-                  backgroundColor: Colors.white.withValues(alpha: 0.15),
+                  backgroundColor: AppTheme.fill(
+                    Colors.white.withValues(alpha: 0.15),
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -167,7 +171,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
             name.split(' - ').first,
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 24,
+              fontSize: 26,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -178,21 +182,18 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                 padding: const EdgeInsets.only(top: 3),
                 child: Row(
                   children: [
-                    Icon(icon, color: Colors.white70, size: 16),
+                    Icon(icon, color: Colors.white, size: 16),
                     const SizedBox(width: 8),
                     Text(
-                      '$label: ',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12.5,
-                      ),
+                      '${tx(label)}: ',
+                      style: const TextStyle(color: Colors.white, fontSize: 15),
                     ),
                     Expanded(
                       child: Text(
                         value,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 12.5,
+                          fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -264,7 +265,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
           return Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.fill(Colors.white),
               borderRadius: BorderRadius.circular(20),
               boxShadow: const [
                 BoxShadow(
@@ -280,8 +281,10 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                 Row(
                   children: [
                     CircleAvatar(
-                      backgroundColor: color.withValues(alpha: 0.12),
-                      child: Icon(icon, color: color),
+                      backgroundColor: AppTheme.fill(
+                        color.withValues(alpha: 0.12),
+                      ),
+                      child: Icon(icon, color: AppTheme.ink(color)),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
@@ -292,10 +295,10 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                             title,
                             style: TextStyle(
                               fontWeight: FontWeight.w700,
-                              color: color,
+                              color: AppTheme.ink(color),
                             ),
                           ),
-                          Text(body, style: const TextStyle(fontSize: 12.5)),
+                          Text(body, style: const TextStyle(fontSize: 15)),
                         ],
                       ),
                     ),
@@ -304,16 +307,16 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                 const Divider(height: 22),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.calendar_month_rounded,
-                      color: AppTheme.primary,
+                      color: AppTheme.ink(AppTheme.primary),
                       size: 18,
                     ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'You marked water on $came days this month',
-                        style: const TextStyle(fontSize: 12.5),
+                        '${tx('Days you marked water this month')}: $came',
+                        style: const TextStyle(fontSize: 15),
                       ),
                     ),
                     TextButton(
@@ -370,17 +373,19 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                   margin: const EdgeInsets.only(bottom: 10),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppTheme.fill(Colors.white),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
-                      color: noticeColor(n.priority).withValues(alpha: 0.5),
+                      color: AppTheme.line(
+                        noticeColor(n.priority).withValues(alpha: 0.5),
+                      ),
                     ),
                   ),
                   child: Row(
                     children: [
                       Icon(
                         Icons.report_rounded,
-                        color: noticeColor(n.priority),
+                        color: AppTheme.ink(noticeColor(n.priority)),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -397,7 +402,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                               n.message,
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12.5),
+                              style: const TextStyle(fontSize: 15),
                             ),
                           ],
                         ),
@@ -429,23 +434,25 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
         margin: const EdgeInsets.only(bottom: 8),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppTheme.fill(Colors.white),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: color.withValues(alpha: 0.45)),
+          border: Border.all(
+            color: AppTheme.line(color.withValues(alpha: 0.45)),
+          ),
         ),
         child: Row(
           children: [
-            Icon(Icons.circle, size: 12, color: color),
+            Icon(Icons.circle, size: 12, color: AppTheme.ink(color)),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(label, style: TextStyle(color: color)),
+              child: Text(label, style: TextStyle(color: AppTheme.ink(color))),
             ),
             Text(
               '$value',
               style: TextStyle(
-                fontSize: 18,
+                fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: color,
+                color: AppTheme.ink(color),
               ),
             ),
           ],
@@ -461,7 +468,9 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
     }
 
     final register = FilledButton.icon(
-      style: FilledButton.styleFrom(backgroundColor: AppTheme.terracotta),
+      style: FilledButton.styleFrom(
+        backgroundColor: AppTheme.fill(AppTheme.terracotta),
+      ),
       onPressed: () => context.go('/complaints'),
       icon: const Icon(Icons.edit_note_rounded),
       label: Text(tx('Register a complaint')),
@@ -539,10 +548,10 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppTheme.fill(Colors.white),
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: AppTheme.teal.withValues(alpha: 0.4),
+                    color: AppTheme.line(AppTheme.teal.withValues(alpha: 0.4)),
                   ),
                 ),
                 child: Row(
@@ -554,15 +563,15 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                           Text(
                             tx('Office'),
                             style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.black45,
+                              fontSize: 15,
+                              color: AppTheme.ink(AppTheme.muted),
                             ),
                           ),
                           Text(
                             c.title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.dark,
+                              color: AppTheme.ink(AppTheme.dark),
                             ),
                           ),
                           if (c.description.isNotEmpty)
@@ -570,12 +579,12 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                               c.description,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 12),
+                              style: const TextStyle(fontSize: 15),
                             ),
                           Text(
                             c.phone!,
-                            style: const TextStyle(
-                              color: AppTheme.primary,
+                            style: TextStyle(
+                              color: AppTheme.ink(AppTheme.primary),
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -584,7 +593,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                     ),
                     IconButton.filled(
                       style: IconButton.styleFrom(
-                        backgroundColor: AppTheme.green,
+                        backgroundColor: AppTheme.fill(AppTheme.green),
                       ),
                       tooltip: tx('Call'),
                       icon: const Icon(Icons.call_rounded, color: Colors.white),
@@ -604,18 +613,21 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.fill(Colors.white),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFDCE8D8)),
+        border: Border.all(color: AppTheme.line(const Color(0xFFDCE8D8))),
       ),
       child: Row(
         children: [
-          Icon(icon, color: color),
+          Icon(icon, color: AppTheme.ink(color)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+              style: TextStyle(
+                fontSize: 15,
+                color: AppTheme.ink(AppTheme.muted),
+              ),
             ),
           ),
         ],

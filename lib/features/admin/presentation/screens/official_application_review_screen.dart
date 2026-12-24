@@ -2,6 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_theme.dart';
+
 import '../../../../core/l10n/strings.dart';
 
 import '../../../../core/scope/district_scope.dart';
@@ -47,16 +49,20 @@ class OfficialApplicationReviewScreen extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.inbox_outlined, size: 70, color: Colors.grey),
+                  Icon(
+                    Icons.inbox_outlined,
+                    size: 70,
+                    color: AppTheme.ink(Colors.grey),
+                  ),
                   SizedBox(height: 16),
                   Text(
                     tx('No Pending Applications'),
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                   ),
                   SizedBox(height: 8),
                   Text(
                     tx('New official applications will appear here.'),
-                    style: TextStyle(color: Colors.grey),
+                    style: TextStyle(color: AppTheme.ink(AppTheme.muted)),
                   ),
                 ],
               ),
@@ -75,8 +81,11 @@ class OfficialApplicationReviewScreen extends StatelessWidget {
                 child: ListTile(
                   contentPadding: const EdgeInsets.all(16),
                   leading: CircleAvatar(
-                    backgroundColor: Colors.blue.shade50,
-                    child: const Icon(Icons.person_outline, color: Colors.blue),
+                    backgroundColor: AppTheme.fill(Colors.blue.shade50),
+                    child: Icon(
+                      Icons.person_outline,
+                      color: AppTheme.ink(Colors.blue),
+                    ),
                   ),
                   title: Text(
                     data['displayName']?.toString() ?? tx('Unknown Applicant'),
@@ -104,7 +113,7 @@ class OfficialApplicationReviewScreen extends StatelessWidget {
                         Text(
                           tx('● Pending Review'),
                           style: TextStyle(
-                            color: Colors.orange,
+                            color: AppTheme.ink(Colors.orange),
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -344,7 +353,7 @@ class _ApplicationReviewDetailScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(tx('Application approved successfully.')),
-          backgroundColor: Colors.green,
+          backgroundColor: AppTheme.fill(Colors.green),
         ),
       );
 
@@ -389,7 +398,9 @@ class _ApplicationReviewDetailScreenState
               child: Text(tx('Cancel')),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppTheme.fill(Colors.red),
+              ),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: Text(tx('Reject')),
             ),
@@ -448,7 +459,7 @@ class _ApplicationReviewDetailScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(tx('Application rejected successfully.')),
-          backgroundColor: Colors.red,
+          backgroundColor: AppTheme.fill(Colors.red),
         ),
       );
 
@@ -483,7 +494,10 @@ class _ApplicationReviewDetailScreenState
         children: [
           SizedBox(
             width: 125,
-            child: Text(title, style: const TextStyle(color: Colors.grey)),
+            child: Text(
+              title,
+              style: TextStyle(color: AppTheme.ink(AppTheme.muted)),
+            ),
           ),
           Expanded(
             child: Text(
@@ -511,7 +525,7 @@ class _ApplicationReviewDetailScreenState
         children: [
           Text(
             tx('Applicant Information'),
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 16),
 
@@ -547,7 +561,7 @@ class _ApplicationReviewDetailScreenState
 
           Text(
             tx('Administrator Approval'),
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
 
           const SizedBox(height: 8),
@@ -560,7 +574,7 @@ class _ApplicationReviewDetailScreenState
                   )
                 : 'You approve the role, district and area the applicant '
                       'asked for. Only the State Administrator can change them.',
-            style: const TextStyle(color: Colors.grey),
+            style: TextStyle(color: AppTheme.ink(AppTheme.muted)),
           ),
 
           const SizedBox(height: 16),
@@ -632,7 +646,7 @@ class _ApplicationReviewDetailScreenState
               icon: const Icon(Icons.check_circle_outline),
               label: Text(tx('Approve Application')),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.green,
+                backgroundColor: AppTheme.fill(Colors.green),
                 foregroundColor: Colors.white,
               ),
             ),
@@ -646,7 +660,9 @@ class _ApplicationReviewDetailScreenState
               onPressed: _processing ? null : _rejectApplication,
               icon: const Icon(Icons.cancel_outlined),
               label: Text(tx('Reject Application')),
-              style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.ink(Colors.red),
+              ),
             ),
           ),
 

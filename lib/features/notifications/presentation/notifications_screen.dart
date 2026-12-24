@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/l10n/strings.dart';
@@ -103,10 +104,10 @@ class NotificationsScreen extends StatelessWidget {
                         ),
                         isThreeLine: created is Timestamp,
                         trailing: unread
-                            ? const Icon(
+                            ? Icon(
                                 Icons.circle,
                                 size: 10,
-                                color: Colors.blue,
+                                color: AppTheme.ink(Colors.blue),
                               )
                             : null,
                         onTap: unread

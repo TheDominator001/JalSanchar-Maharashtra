@@ -1,10 +1,75 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../app/theme/app_theme.dart';
 
-/// Blue header with a curved bottom edge, used at the top of the main
+/// The Jal Sanchar water tank. It stands on a white tile where the
+/// background is dark: in the black look, or with [onWhite].
+class AppLogo extends StatelessWidget {
+  final double size;
+  final bool onWhite;
+
+  const AppLogo({super.key, required this.size, this.onWhite = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = onWhite || AppTheme.isBlack;
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(tile ? size * 0.1 : 0),
+      decoration: tile
+          ? BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(size * 0.24),
+            )
+          : null,
+      child: SvgPicture.asset(
+        'assets/images/logo.svg',
+        excludeFromSemantics: true,
+      ),
+    );
+  }
+}
+
+/// Keeps a strip of [color] behind the phone's status bar, so that a page
+/// scrolls below the clock and icons and never through them.
+class StatusBarStrip extends StatelessWidget {
+  final Widget child;
+  final Color color;
+  final SystemUiOverlayStyle style;
+
+  const StatusBarStrip({
+    super.key,
+    required this.child,
+    this.color = AppTheme.primary,
+    this.style = SystemUiOverlayStyle.light,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: style,
+      child: Column(
+        children: [
+          Container(height: MediaQuery.paddingOf(context).top, color: color),
+          Expanded(
+            child: MediaQuery.removePadding(
+              context: context,
+              removeTop: true,
+              child: child,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Green header with a curved bottom edge, used at the top of the main
 /// citizen screens. A [footer], such as a card or buttons, sits below the
-/// header content and hangs [overlap] pixels below the blue background.
+/// header content and hangs [overlap] pixels below the green background.
 /// Everything stays inside the header's own bounds, so taps on the
 /// overlapping part work.
 class CurvedHeader extends StatelessWidget {
@@ -31,12 +96,10 @@ class CurvedHeader extends StatelessWidget {
           left: 0,
           right: 0,
           bottom: footer == null ? 0 : overlap,
-          child: const DecoratedBox(
+          child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: AppTheme.headerGradient,
-              borderRadius: BorderRadius.vertical(
-                bottom: Radius.circular(30),
-              ),
+              color: AppTheme.fill(AppTheme.primary),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
             ),
           ),
         ),
@@ -88,7 +151,7 @@ class SectionTitle extends StatelessWidget {
       child: Row(
         children: [
           if (icon != null) ...[
-            Icon(icon, color: color, size: 22),
+            Icon(icon, color: AppTheme.ink(color), size: 22),
             const SizedBox(width: 8),
           ],
           Expanded(
@@ -98,11 +161,11 @@ class SectionTitle extends StatelessWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 17,
+                    fontSize: 19,
                     fontWeight: FontWeight.w600,
-                    color: color == AppTheme.primary
-                        ? AppTheme.dark
-                        : color,
+                    color: AppTheme.ink(
+                      color == AppTheme.primary ? AppTheme.dark : color,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -110,7 +173,7 @@ class SectionTitle extends StatelessWidget {
                   height: 3,
                   width: 46,
                   decoration: BoxDecoration(
-                    color: color,
+                    color: AppTheme.fill(color),
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
@@ -153,11 +216,13 @@ class IconTile extends StatelessWidget {
               height: 56,
               width: 56,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.13),
+                color: AppTheme.fill(color.withValues(alpha: 0.13)),
                 shape: BoxShape.circle,
-                border: Border.all(color: color.withValues(alpha: 0.35)),
+                border: Border.all(
+                  color: AppTheme.line(color.withValues(alpha: 0.35)),
+                ),
               ),
-              child: Icon(icon, color: color, size: 27),
+              child: Icon(icon, color: AppTheme.ink(color), size: 27),
             ),
             const SizedBox(height: 7),
             Text(
@@ -165,11 +230,11 @@ class IconTile extends StatelessWidget {
               textAlign: TextAlign.center,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11.5,
+              style: TextStyle(
+                fontSize: 15,
                 fontWeight: FontWeight.w500,
                 height: 1.25,
-                color: Color(0xFF17351F),
+                color: AppTheme.ink(Color(0xFF17351F)),
               ),
             ),
           ],
@@ -191,16 +256,16 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: AppTheme.fill(color.withValues(alpha: 0.12)),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.5)),
+        border: Border.all(color: AppTheme.line(color.withValues(alpha: 0.5))),
       ),
       child: Text(
         label,
         style: TextStyle(
-          fontSize: 11,
+          fontSize: 15,
           fontWeight: FontWeight.w600,
-          color: color,
+          color: AppTheme.ink(color),
         ),
       ),
     );

@@ -9,6 +9,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/scope/district_scope.dart';
 import '../../../shared/services/selected_area_storage.dart';
 import '../../../shared/widgets/jal_sanchar_drawer.dart';
+import '../../../shared/widgets/jal_ui.dart';
 import '../../announcements/data/models/official_update_model.dart';
 import '../../announcements/data/repositories/official_update_repository.dart';
 import '../../info_directory/data/info_entry.dart';
@@ -134,93 +135,92 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       drawer: const JalSancharDrawer(),
-      body: RefreshIndicator(
-        onRefresh: _loadArea,
-        child: ListView(
-          padding: EdgeInsets.zero,
-          physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            _header(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _servicesGrid(),
-                  _complaintBanner(),
-                  _noticesSection(),
-                  _contactsSection(),
-                ],
+      body: StatusBarStrip(
+        color: AppTheme.sky,
+        style: SystemUiOverlayStyle.dark,
+        child: RefreshIndicator(
+          onRefresh: _loadArea,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              _header(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _servicesGrid(),
+                    _complaintBanner(),
+                    _noticesSection(),
+                    _contactsSection(),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _header() {
-    final top = MediaQuery.paddingOf(context).top;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      // The sky is light in both display modes, so the status bar is dark.
-      value: SystemUiOverlayStyle.dark,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LayoutBuilder(
-            builder: (context, box) {
-              final sceneHeight = (box.maxWidth * 0.8)
-                  .clamp(0, 360)
-                  .roundToDouble();
-              return Stack(
-                children: [
-                  Container(
-                    color: AppTheme.sky,
-                    height: sceneHeight + top,
-                    alignment: Alignment.bottomCenter,
-                    child: SvgPicture.asset(
-                      'assets/images/village_scene.svg',
-                      width: box.maxWidth,
-                      height: sceneHeight,
-                      fit: BoxFit.cover,
-                      alignment: Alignment.bottomCenter,
-                      excludeFromSemantics: true,
-                    ),
-                  ),
-                  // Hides the hairline between the picture and the panel below.
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: 2,
-                    child: ColoredBox(color: AppTheme.primary),
-                  ),
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(6, top + 8, 16, 0),
-                    child: _placeBar(),
-                  ),
-                ],
-              );
-            },
-          ),
-          Container(
-            color: AppTheme.primary,
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, box) {
+            final sceneHeight = (box.maxWidth * 0.8)
+                .clamp(0, 360)
+                .roundToDouble();
+            return Stack(
               children: [
-                _nextSupply(),
-                const SizedBox(height: 16),
-                FilledButton(
-                  style: _bigButton(Colors.white, AppTheme.primary),
-                  onPressed: () => context.push('/water-calendar'),
-                  child: Text(tr('home.openCalendar')),
+                Container(
+                  color: AppTheme.sky,
+                  height: sceneHeight,
+                  alignment: Alignment.bottomCenter,
+                  child: SvgPicture.asset(
+                    'assets/images/village_scene.svg',
+                    width: box.maxWidth,
+                    height: sceneHeight,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.bottomCenter,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+                // Hides the hairline between the picture and the panel below.
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: 2,
+                  child: ColoredBox(color: AppTheme.primary),
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(6, 8, 16, 0),
+                  child: _placeBar(),
                 ),
               ],
-            ),
+            );
+          },
+        ),
+        Container(
+          color: AppTheme.primary,
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _nextSupply(),
+              const SizedBox(height: 16),
+              FilledButton(
+                style: _bigButton(Colors.white, AppTheme.primary),
+                onPressed: () => context.push('/water-calendar'),
+                child: Text(tr('home.openCalendar')),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -229,7 +229,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Builder(
           builder: (context) => IconButton(
-            icon: const Icon(Icons.menu_rounded, color: AppTheme.dark),
+            icon: Icon(Icons.menu_rounded, color: AppTheme.dark),
             tooltip: tx('Menu'),
             onPressed: () => Scaffold.of(context).openDrawer(),
           ),
@@ -242,9 +242,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 _placeName,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppTheme.dark,
-                  fontSize: 23,
+                  fontSize: 25,
                   height: 1.2,
                   fontWeight: FontWeight.w700,
                 ),
@@ -252,25 +252,28 @@ class _HomeScreenState extends State<HomeScreen> {
               if (_placeDetail != null)
                 Text(
                   _placeDetail!,
-                  style: const TextStyle(color: AppTheme.dark, fontSize: 14),
+                  style: TextStyle(color: AppTheme.dark, fontSize: 16),
                 ),
             ],
           ),
         ),
         const SizedBox(width: 10),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: AppTheme.dark,
-            minimumSize: const Size(0, 48),
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 150),
+          child: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: AppTheme.dark,
+              minimumSize: const Size(0, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
-          ),
-          onPressed: () => context.go('/my-area'),
-          child: Text(
-            _placeDetail == null ? tr('home.selectArea') : tr('home.change'),
+            onPressed: () => context.go('/my-area'),
+            child: Text(
+              _placeDetail == null ? tr('home.selectArea') : tr('home.change'),
+            ),
           ),
         ),
       ],
@@ -286,7 +289,7 @@ class _HomeScreenState extends State<HomeScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(
           fontFamily: AppTheme.fontFamily,
-          fontSize: 16,
+          fontSize: 18,
           fontWeight: FontWeight.w700,
         ),
       );
@@ -338,8 +341,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _supplyLabel(String text) => Text(
     text,
-    style: const TextStyle(
-      fontSize: 15,
+    style: TextStyle(
+      fontSize: 17,
       fontWeight: FontWeight.w600,
       color: AppTheme.lime,
     ),
@@ -354,7 +357,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Text(
           title,
           style: const TextStyle(
-            fontSize: 23,
+            fontSize: 25,
             height: 1.3,
             fontWeight: FontWeight.w700,
             color: Colors.white,
@@ -362,7 +365,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         if (body.isNotEmpty) ...[
           const SizedBox(height: 4),
-          Text(body, style: const TextStyle(fontSize: 15, color: Colors.white)),
+          Text(body, style: const TextStyle(fontSize: 17, color: Colors.white)),
         ],
       ],
     );
@@ -374,7 +377,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final updated = supply.publishedAt ?? supply.updatedAt;
     final onNow = next != null && next.isOnAt(now);
     final frequency = _frequencyText(supply);
-    const small = TextStyle(fontSize: 13, color: Color(0xFFDCEBDD));
+    const small = TextStyle(fontSize: 16, color: Color(0xFFDCEBDD));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -386,7 +389,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             supply.timings ?? supply.title,
             style: const TextStyle(
-              fontSize: 27,
+              fontSize: 29,
               height: 1.3,
               fontWeight: FontWeight.w700,
               color: Colors.white,
@@ -409,7 +412,7 @@ class _HomeScreenState extends State<HomeScreen> {
               Text(
                 '${_dayText(next.day, now)}\n${_partOfDay(next.range.start)}',
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: 22,
                   height: 1.3,
                   fontWeight: FontWeight.w600,
                   color: Colors.white,
@@ -430,12 +433,12 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 10),
         Text(
           supply.areaDescription ?? supply.title,
-          style: const TextStyle(fontSize: 15, color: Colors.white),
+          style: const TextStyle(fontSize: 17, color: Colors.white),
         ),
         if (supply.notes != null)
           Text(
             supply.notes!,
-            style: const TextStyle(fontSize: 14, color: Colors.white),
+            style: const TextStyle(fontSize: 16, color: Colors.white),
           ),
         const SizedBox(height: 8),
         Text('${tr('home.source')}: ${supply.dataSource}', style: small),
@@ -453,8 +456,8 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
     child: Text(
       text,
-      style: const TextStyle(
-        fontSize: 15,
+      style: TextStyle(
+        fontSize: 17,
         fontWeight: FontWeight.w700,
         color: AppTheme.dark,
       ),
@@ -585,7 +588,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             tr('home.problemTitle'),
             style: const TextStyle(
-              fontSize: 20,
+              fontSize: 22,
               height: 1.35,
               fontWeight: FontWeight.w700,
               color: Colors.white,
@@ -594,7 +597,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 6),
           Text(
             tr('home.problemBody'),
-            style: const TextStyle(fontSize: 15, color: Colors.white),
+            style: const TextStyle(fontSize: 17, color: Colors.white),
           ),
           const SizedBox(height: 16),
           Row(
@@ -690,18 +693,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-/// Pale green in the light mode, dark green in the black mode.
-Color _tileColor(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? const Color(0xFF16261B)
-    : AppTheme.light;
-
-/// Green for icons and links that stays readable in both modes.
-Color _accent(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-    ? AppTheme.lime
-    : AppTheme.primary;
-
 class _SectionHeading extends StatelessWidget {
   final String title;
   final Widget? trailing;
@@ -718,7 +709,7 @@ class _SectionHeading extends StatelessWidget {
             child: Text(
               title,
               style: const TextStyle(
-                fontSize: 21,
+                fontSize: 23,
                 height: 1.3,
                 fontWeight: FontWeight.w700,
               ),
@@ -746,7 +737,7 @@ class _ServiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final image = Icon(icon, size: 36, color: _accent(context));
+    final image = Icon(icon, size: 36, color: AppTheme.ink(AppTheme.primary));
     final text = Text(
       label,
       textAlign: wide ? TextAlign.start : TextAlign.center,
@@ -757,7 +748,7 @@ class _ServiceTile extends StatelessWidget {
       ),
     );
     return Material(
-      color: _tileColor(context),
+      color: AppTheme.fill(AppTheme.light),
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -814,7 +805,7 @@ class _NoticeTile extends StatelessWidget {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: color,
+              color: AppTheme.fill(color),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(icon, color: Colors.white, size: 25),
@@ -829,13 +820,13 @@ class _NoticeTile extends StatelessWidget {
                     Expanded(
                       child: Text(
                         notice.categoryLabel,
-                        style: const TextStyle(fontSize: 13.5),
+                        style: const TextStyle(fontSize: 16),
                       ),
                     ),
                     if (when != null)
                       Text(
                         _HomeScreenState._date('d MMM', when),
-                        style: const TextStyle(fontSize: 13.5),
+                        style: const TextStyle(fontSize: 16),
                       ),
                   ],
                 ),
@@ -843,7 +834,7 @@ class _NoticeTile extends StatelessWidget {
                   notice.title,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 16,
+                    fontSize: 18,
                     height: 1.3,
                   ),
                 ),
@@ -851,7 +842,7 @@ class _NoticeTile extends StatelessWidget {
                   notice.message,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 14),
+                  style: const TextStyle(fontSize: 16),
                 ),
               ],
             ),
@@ -873,7 +864,7 @@ class _ContactTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: _tileColor(context),
+        color: AppTheme.fill(AppTheme.light),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
@@ -887,10 +878,10 @@ class _ContactTile extends StatelessWidget {
                   entry.title,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 16,
+                    fontSize: 18,
                   ),
                 ),
-                Text(entry.phone!, style: const TextStyle(fontSize: 15)),
+                Text(entry.phone!, style: const TextStyle(fontSize: 17)),
               ],
             ),
           ),
@@ -916,10 +907,10 @@ class _EmptyLine extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _tileColor(context),
+        color: AppTheme.fill(AppTheme.light),
         borderRadius: BorderRadius.circular(18),
       ),
-      child: Text(text, style: const TextStyle(fontSize: 14.5)),
+      child: Text(text, style: const TextStyle(fontSize: 17)),
     );
   }
 }

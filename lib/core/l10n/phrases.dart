@@ -1109,13 +1109,11 @@ const Map<String, List<String>> _phrases = {
     'ऐप के पुराने संस्करण ने आपका नाम और पता सहेजा था। आप इसे अभी हटा सकते हैं।',
     'ॲपच्या जुन्या आवृत्तीने तुमचे नाव आणि पत्ता जतन केला होता. तुम्ही तो आता हटवू शकता.',
   ],
-  'Appearance': ['रूप', 'स्वरूप'],
   'Application submitted. You will be notified after verification.': [
     'आवेदन जमा हो गया। सत्यापन के बाद आपको सूचना मिलेगी।',
     'अर्ज सादर झाला. पडताळणीनंतर तुम्हाला सूचना मिळेल.',
   ],
   'Back': ['वापस', 'मागे'],
-  'Black': ['काला', 'काळा'],
   'Calendar': ['कैलेंडर', 'दिनदर्शिका'],
   'Call': ['कॉल करें', 'कॉल करा'],
   'Cancel': ['रद्द करें', 'रद्द करा'],
@@ -1173,10 +1171,6 @@ const Map<String, List<String>> _phrases = {
   'Dam Details': ['बाँध का विवरण', 'धरणाचा तपशील'],
   'Dam not found': ['बाँध नहीं मिला', 'धरण सापडले नाही'],
   'Dam release': ['बाँध से पानी छोड़ना', 'धरणातून विसर्ग'],
-  'Dark background, easier at night': [
-    'गहरी पृष्ठभूमि, रात में आसान',
-    'गडद पार्श्वभूमी, रात्री सोयीची',
-  ],
   'Data source': ['डेटा स्रोत', 'माहितीचा स्रोत'],
   'Data source verification pending': [
     'डेटा स्रोत का सत्यापन बाकी है',
@@ -1239,7 +1233,6 @@ const Map<String, List<String>> _phrases = {
   ],
   'Latest measurement': ['नवीनतम माप', 'ताजी मोजणी'],
   'Latest updates': ['नवीनतम अपडेट', 'ताज्या घडामोडी'],
-  'Light background': ['हल्की पृष्ठभूमि', 'फिकट पार्श्वभूमी'],
   'Loading water timing...': [
     'पानी का समय लोड हो रहा है...',
     'पाण्याची वेळ लोड होत आहे...',
@@ -1530,7 +1523,6 @@ const Map<String, List<String>> _phrases = {
     'जल संचारमध्ये तुमचे स्वागत आहे',
   ],
   'WhatsApp': ['WhatsApp', 'WhatsApp'],
-  'White': ['सफ़ेद', 'पांढरा'],
   'You already have a request in progress. Please wait for it to be completed.':
       [
         'आपका एक अनुरोध पहले से चल रहा है। कृपया उसके पूरा होने तक प्रतीक्षा करें।',
@@ -1594,6 +1586,22 @@ const Map<String, List<String>> _phrases = {
         'शुरू की तारीख, समय और कितनी बार भरने पर ऐप नागरिकों को अगली आपूर्ति का दिन और समय दिखाता है।',
         'सुरू होण्याची तारीख, वेळ आणि किती वेळा हे भरल्यास ॲप नागरिकांना पुढील पुरवठ्याचा दिवस आणि वेळ दाखवते.',
       ],
+  'Days you marked water this month': ['इस महीने पानी आने के दर्ज दिन', 'या महिन्यात पाणी आल्याची नोंद (दिवस)'],
+  'Fill in the details below correctly.': ['नीचे जानकारी सही भरें।', 'खालील माहिती बरोबर भरा.'],
+  'Water information for your village and city': ['आपके गाँव और शहर के लिए पानी की जानकारी', 'तुमच्या गावासाठी आणि शहरासाठी पाण्याची माहिती'],
+  'Designed and developed by': ['डिज़ाइन और विकास', 'रचना आणि निर्मिती'],
+  'Water timing, notices and complaints': ['पानी का समय, सूचनाएँ और शिकायत', 'पाण्याची वेळ, सूचना आणि तक्रार'],
+  'Log in to add information': ['जानकारी भरने के लिए लॉगिन करें', 'माहिती भरण्यासाठी लॉगिन करा'],
+  'Jal Sanchar is a water information and public service platform designed to connect citizens with water-related information and services across Maharashtra.': ['जल संचार महाराष्ट्र के नागरिकों को पानी से जुड़ी जानकारी और सेवाओं से जोड़ने वाला ऐप है।', 'जल संचार हे महाराष्ट्रातील नागरिकांना पाण्याची माहिती आणि सेवांशी जोडणारे ॲप आहे.'],
+  'Jal Sanchar support contact details will be added here.': ['जल संचार सहायता के संपर्क विवरण यहाँ जोड़े जाएँगे।', 'जल संचारचा मदत संपर्क येथे दिला जाईल.'],
+  'Appearance': ['रूप', 'स्वरूप'],
+  'White': ['सफ़ेद', 'पांढरा'],
+  'Black': ['काला', 'काळा'],
+  'Light background': ['हल्की पृष्ठभूमि', 'फिकट पार्श्वभूमी'],
+  'Dark background, easier at night': [
+    'गहरी पृष्ठभूमि, रात में आसान',
+    'गडद पार्श्वभूमी, रात्री सोयीची',
+  ],
   'जल संचार · Maharashtra': ['जल संचार · महाराष्ट्र', 'जल संचार · महाराष्ट्र'],
 };
 

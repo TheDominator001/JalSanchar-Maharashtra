@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 
 import '../../../../core/l10n/strings.dart';
 
@@ -258,12 +259,12 @@ class _OfficialAccountsScreenState extends State<OfficialAccountsScreen> {
     return Card(
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: official.isActive
-              ? Colors.green.shade100
-              : Colors.red.shade100,
+          backgroundColor: AppTheme.fill(
+            official.isActive ? Colors.green.shade100 : Colors.red.shade100,
+          ),
           child: Icon(
             official.isActive ? Icons.verified_user : Icons.block,
-            color: official.isActive ? Colors.green : Colors.red,
+            color: AppTheme.ink(official.isActive ? Colors.green : Colors.red),
           ),
         ),
         title: Text(official.displayName),

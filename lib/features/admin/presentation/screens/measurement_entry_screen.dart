@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 
 import '../../../../core/l10n/strings.dart';
 
@@ -216,7 +217,7 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
           const SizedBox(width: 10),
           Text(
             title,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -274,7 +275,7 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
                     'Saved records remain unpublished until verified '
                     'and approved.',
                   ),
-                  style: TextStyle(fontSize: 14, height: 1.5),
+                  style: TextStyle(fontSize: 16, height: 1.5),
                 ),
 
                 _sectionTitle('Select Dam', Icons.water),
@@ -347,16 +348,21 @@ class _MeasurementEntryScreenState extends State<MeasurementEntryScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.orange.withValues(alpha: 0.10),
+                    color: AppTheme.fill(Colors.orange.withValues(alpha: 0.10)),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: Colors.orange.withValues(alpha: 0.4),
+                      color: AppTheme.line(
+                        Colors.orange.withValues(alpha: 0.4),
+                      ),
                     ),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.info_outline, color: Colors.orange),
+                      Icon(
+                        Icons.info_outline,
+                        color: AppTheme.ink(Colors.orange),
+                      ),
                       SizedBox(width: 10),
                       Expanded(
                         child: Text(

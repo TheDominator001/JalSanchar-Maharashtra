@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 
@@ -229,7 +230,7 @@ class _NearbyDamsScreenState extends State<NearbyDamsScreen> {
                               : '$resultCount dam records',
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 15,
+                            fontSize: 17,
                           ),
                         ),
                       );
@@ -420,7 +421,7 @@ class _NearbyDamsScreenState extends State<NearbyDamsScreen> {
       padding: const EdgeInsets.symmetric(vertical: 40),
       child: Column(
         children: [
-          Icon(icon, size: 52, color: Colors.grey),
+          Icon(icon, size: 52, color: AppTheme.ink(Colors.grey)),
           const SizedBox(height: 12),
           Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 6),

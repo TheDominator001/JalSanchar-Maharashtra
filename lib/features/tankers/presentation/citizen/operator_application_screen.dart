@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 
 import '../../../../core/l10n/strings.dart';
 
@@ -126,7 +127,7 @@ class _ApplicationBodyState extends State<_ApplicationBody> {
               'Application submitted. You will be notified after verification.',
             ),
           ),
-          backgroundColor: Colors.green,
+          backgroundColor: AppTheme.fill(Colors.green),
         ),
       );
     } catch (_) {

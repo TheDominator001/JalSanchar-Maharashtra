@@ -114,17 +114,17 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF5E8),
+        color: AppTheme.fill(const Color(0xFFFFF5E8)),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF6C98E)),
+        border: Border.all(color: AppTheme.line(const Color(0xFFF6C98E))),
       ),
       child: Column(
         children: [
           Text(
             _recording ? tx('Recording... speak clearly') : tx('Tap to record'),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w600,
-              color: AppTheme.terracotta,
+              color: AppTheme.ink(AppTheme.terracotta),
             ),
           ),
           const SizedBox(height: 12),
@@ -135,7 +135,9 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
               height: 84,
               width: 84,
               decoration: BoxDecoration(
-                color: _recording ? AppTheme.red : AppTheme.orange,
+                color: AppTheme.fill(
+                  _recording ? AppTheme.red : AppTheme.orange,
+                ),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
@@ -156,9 +158,9 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
           const SizedBox(height: 10),
           Text(
             '${formatDuration(_elapsed)} / ${formatDuration(widget.maxLength)}',
-            style: const TextStyle(
+            style: TextStyle(
               fontFeatures: [FontFeature.tabularFigures()],
-              color: Colors.black54,
+              color: AppTheme.ink(AppTheme.muted),
             ),
           ),
         ],
@@ -185,9 +187,9 @@ class PendingMediaTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.fill(Colors.white),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
+        border: Border.all(color: AppTheme.line(color.withValues(alpha: 0.4))),
       ),
       child: Row(
         children: [
@@ -199,8 +201,11 @@ class PendingMediaTile extends StatelessWidget {
               child: media.kind == MediaKind.photo
                   ? Image.file(media.file, fit: BoxFit.cover)
                   : ColoredBox(
-                      color: color.withValues(alpha: 0.12),
-                      child: Icon(mediaIcon(media.kind), color: color),
+                      color: AppTheme.fill(color.withValues(alpha: 0.12)),
+                      child: Icon(
+                        mediaIcon(media.kind),
+                        color: AppTheme.ink(color),
+                      ),
                     ),
             ),
           ),
@@ -215,7 +220,10 @@ class PendingMediaTile extends StatelessWidget {
                 ),
                 Text(
                   formatBytes(media.sizeBytes),
-                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                  style: TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.ink(AppTheme.muted),
+                  ),
                 ),
               ],
             ),
@@ -223,7 +231,10 @@ class PendingMediaTile extends StatelessWidget {
           if (media.kind != MediaKind.photo)
             IconButton(
               tooltip: tx('Play'),
-              icon: Icon(Icons.play_circle_fill_rounded, color: color),
+              icon: Icon(
+                Icons.play_circle_fill_rounded,
+                color: AppTheme.ink(color),
+              ),
               onPressed: () => showMediaPlayer(context, media.file, media.kind),
             ),
           IconButton(
@@ -302,12 +313,12 @@ class _PlayerState extends State<_Player> {
       children: [
         Container(
           height: 120,
-          color: AppTheme.light,
+          color: AppTheme.fill(AppTheme.light),
           alignment: Alignment.center,
           child: Icon(
             mediaIcon(widget.kind),
             size: 54,
-            color: mediaColor(widget.kind),
+            color: AppTheme.ink(mediaColor(widget.kind)),
           ),
         ),
         Padding(
@@ -320,7 +331,7 @@ class _PlayerState extends State<_Player> {
                       ? Icons.pause_circle_filled_rounded
                       : Icons.play_circle_fill_rounded,
                   size: 36,
-                  color: AppTheme.primary,
+                  color: AppTheme.ink(AppTheme.primary),
                 ),
                 onPressed: !value.isInitialized
                     ? null
@@ -399,7 +410,7 @@ class ComplaintAttachments extends StatelessWidget {
             avatar: Icon(
               mediaIcon(media.kind),
               size: 18,
-              color: mediaColor(media.kind),
+              color: AppTheme.ink(mediaColor(media.kind)),
             ),
             label: Text(tx(media.kind.label)),
             onPressed: () => _open(context, media),

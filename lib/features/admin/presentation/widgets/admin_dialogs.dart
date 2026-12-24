@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 
 import '../../../../core/l10n/strings.dart';
 
@@ -62,7 +63,7 @@ abstract final class AdminDialogs {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: success ? Colors.green : null,
+        backgroundColor: success ? AppTheme.green : null,
       ),
     );
   }

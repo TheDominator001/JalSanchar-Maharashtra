@@ -1,4 +1,3 @@
-
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 
@@ -7,8 +6,7 @@ class GpsLocationService {
 
   /// Detect the phone's current GPS location.
   static Future<Position> getCurrentLocation() async {
-    final serviceEnabled =
-        await Geolocator.isLocationServiceEnabled();
+    final serviceEnabled = await Geolocator.isLocationServiceEnabled();
 
     if (!serviceEnabled) {
       throw Exception(
@@ -16,8 +14,7 @@ class GpsLocationService {
       );
     }
 
-    LocationPermission permission =
-        await Geolocator.checkPermission();
+    LocationPermission permission = await Geolocator.checkPermission();
 
     if (permission == LocationPermission.denied) {
       permission = await Geolocator.requestPermission();
@@ -43,12 +40,9 @@ class GpsLocationService {
   }
 
   /// Convert GPS coordinates into a readable address.
-  static Future<Placemark?> getAddressFromCoordinates(
-    Position position,
-  ) async {
+  static Future<Placemark?> getAddressFromCoordinates(Position position) async {
     try {
-      final placemarks =
-          await _geocoding.placemarkFromCoordinates(
+      final placemarks = await _geocoding.placemarkFromCoordinates(
         position.latitude,
         position.longitude,
       );
@@ -59,9 +53,7 @@ class GpsLocationService {
 
       return placemarks.first;
     } catch (error) {
-      throw Exception(
-        'Could not retrieve address: $error',
-      );
+      throw Exception('Could not retrieve address: $error');
     }
   }
 

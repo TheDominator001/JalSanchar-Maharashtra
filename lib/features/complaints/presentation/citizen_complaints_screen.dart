@@ -45,9 +45,11 @@ class CitizenComplaintsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: CitizenAuthGate(
-        purpose: 'register and track complaints',
-        builder: (context, user) => ComplaintFlow(uid: user.uid),
+      body: StatusBarStrip(
+        child: CitizenAuthGate(
+          purpose: 'register and track complaints',
+          builder: (context, user) => ComplaintFlow(uid: user.uid),
+        ),
       ),
     );
   }
@@ -314,9 +316,9 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
     return showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(
+        icon: Icon(
           Icons.check_circle_rounded,
-          color: AppTheme.green,
+          color: AppTheme.ink(AppTheme.green),
           size: 56,
         ),
         title: Text(tx('Complaint registered')),
@@ -327,10 +329,10 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
             const SizedBox(height: 6),
             SelectableText(
               reference,
-              style: const TextStyle(
-                fontSize: 20,
+              style: TextStyle(
+                fontSize: 22,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.dark,
+                color: AppTheme.ink(AppTheme.dark),
               ),
             ),
             const SizedBox(height: 8),
@@ -394,8 +396,8 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                     Text(
                       tx('Jal Sanchar'),
                       style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
+                        color: Colors.white,
+                        fontSize: 16,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -403,14 +405,14 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                       tr('complaint.title'),
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 22,
+                        fontSize: 24,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (AppSettings.language.value == 'en')
                       const Text(
                         'तक्रार नोंदवा',
-                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                        style: TextStyle(color: Colors.white, fontSize: 16),
                       ),
                   ],
                 ),
@@ -418,7 +420,9 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               TextButton.icon(
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.white,
-                  backgroundColor: Colors.white.withValues(alpha: 0.15),
+                  backgroundColor: AppTheme.fill(
+                    Colors.white.withValues(alpha: 0.15),
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
@@ -442,7 +446,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                   ),
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 12.5,
+                    fontSize: 15,
                     height: 1.45,
                   ),
                 ),
@@ -461,7 +465,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
       final selected = _mode == mode;
       return Expanded(
         child: Material(
-          color: selected ? AppTheme.orange : Colors.white,
+          color: AppTheme.fill(selected ? AppTheme.orange : Colors.white),
           borderRadius: BorderRadius.circular(16),
           elevation: 2,
           shadowColor: Colors.black26,
@@ -478,14 +482,21 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(icon, color: selected ? Colors.white : AppTheme.orange),
+                  Icon(
+                    icon,
+                    color: AppTheme.ink(
+                      selected ? Colors.white : AppTheme.orange,
+                    ),
+                  ),
                   const SizedBox(width: 8),
                   Text(
                     label,
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
-                      fontSize: 15,
-                      color: selected ? Colors.white : AppTheme.terracotta,
+                      fontSize: 17,
+                      color: AppTheme.ink(
+                        selected ? Colors.white : AppTheme.terracotta,
+                      ),
                     ),
                   ),
                 ],
@@ -518,7 +529,9 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
             height: 40,
             width: 40,
             decoration: BoxDecoration(
-              color: active ? AppTheme.teal : const Color(0xFFD3E0CE),
+              color: AppTheme.fill(
+                active ? AppTheme.teal : const Color(0xFFD3E0CE),
+              ),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: Colors.white, size: 20),
@@ -527,9 +540,9 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 12,
+              fontSize: 15,
               fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-              color: active ? AppTheme.teal : Colors.black45,
+              color: AppTheme.ink(active ? AppTheme.teal : AppTheme.muted),
             ),
           ),
         ],
@@ -550,7 +563,9 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
           child: Container(
             margin: const EdgeInsets.only(top: 19),
             height: 3,
-            color: _step >= 1 ? AppTheme.teal : const Color(0xFFD3E0CE),
+            color: AppTheme.fill(
+              _step >= 1 ? AppTheme.teal : const Color(0xFFD3E0CE),
+            ),
           ),
         ),
         Expanded(
@@ -563,9 +578,9 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
   Widget _card(Widget child) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppTheme.fill(Colors.white),
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: const Color(0xFFDCE8D8)),
+      border: Border.all(color: AppTheme.line(const Color(0xFFDCE8D8))),
     ),
     child: child,
   );
@@ -577,8 +592,8 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
         Container(
           height: 44,
           width: 44,
-          decoration: const BoxDecoration(
-            color: AppTheme.teal,
+          decoration: BoxDecoration(
+            color: AppTheme.fill(AppTheme.teal),
             shape: BoxShape.circle,
           ),
           child: Icon(icon, color: Colors.white),
@@ -590,15 +605,18 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  fontSize: 16,
+                style: TextStyle(
+                  fontSize: 18,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.dark,
+                  color: AppTheme.ink(AppTheme.dark),
                 ),
               ),
               Text(
                 subtitle,
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
+                style: TextStyle(
+                  fontSize: 15,
+                  color: AppTheme.ink(AppTheme.muted),
+                ),
               ),
             ],
           ),
@@ -612,12 +630,12 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
     child: Text.rich(
       TextSpan(
         text: text,
-        style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13.5),
+        style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 16),
         children: [
           if (required)
-            const TextSpan(
+            TextSpan(
               text: ' *',
-              style: TextStyle(color: AppTheme.red),
+              style: TextStyle(color: AppTheme.ink(AppTheme.red)),
             ),
         ],
       ),
@@ -637,7 +655,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
       initialValue: value,
       isExpanded: true,
       decoration: InputDecoration(
-        prefixIcon: Icon(icon, color: AppTheme.primary),
+        prefixIcon: Icon(icon, color: AppTheme.ink(AppTheme.primary)),
         hintText: items.isEmpty ? tx('Choose the one above first') : hint,
       ),
       items: [
@@ -673,8 +691,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                       'Say what the problem is and since when. Then choose '
                       'the place.',
                     )
-                  : 'Fill in the details below correctly to register '
-                        'your complaint.',
+                  : tx('Fill in the details below correctly.'),
             ),
             if (recording) ...[
               VoiceRecorder(onRecorded: _addVoice),
@@ -696,7 +713,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                   _category == null
                       ? Icons.report_problem_outlined
                       : categoryIcon(_category!),
-                  color: AppTheme.primary,
+                  color: AppTheme.ink(AppTheme.primary),
                 ),
                 hintText: tx('Choose the problem'),
               ),
@@ -774,7 +791,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               decoration: InputDecoration(
                 prefixIcon: Icon(
                   Icons.place_outlined,
-                  color: AppTheme.primary,
+                  color: AppTheme.ink(AppTheme.primary),
                 ),
                 hintText: tx('Lane, locality or nearby place'),
               ),
@@ -794,9 +811,12 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               maxLines: 6,
               maxLength: 1500,
               decoration: InputDecoration(
-                prefixIcon: const Padding(
+                prefixIcon: Padding(
                   padding: EdgeInsets.only(bottom: 48),
-                  child: Icon(Icons.notes_rounded, color: AppTheme.primary),
+                  child: Icon(
+                    Icons.notes_rounded,
+                    color: AppTheme.ink(AppTheme.primary),
+                  ),
                 ),
                 hintText: recording
                     ? tx('Optional')
@@ -828,21 +848,23 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
           child: Container(
             padding: const EdgeInsets.symmetric(vertical: 14),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.08),
+              color: AppTheme.fill(color.withValues(alpha: 0.08)),
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: color.withValues(alpha: 0.4)),
+              border: Border.all(
+                color: AppTheme.line(color.withValues(alpha: 0.4)),
+              ),
             ),
             child: Column(
               children: [
-                Icon(icon, color: color, size: 28),
+                Icon(icon, color: AppTheme.ink(color), size: 28),
                 const SizedBox(height: 6),
                 Text(
                   label,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: color,
+                    color: AppTheme.ink(color),
                   ),
                 ),
               ],
@@ -903,7 +925,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 _progress!,
-                style: const TextStyle(color: AppTheme.primary),
+                style: TextStyle(color: AppTheme.ink(AppTheme.primary)),
               ),
             ),
           if (_saving) const LinearProgressIndicator(),
@@ -927,7 +949,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               Expanded(
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.green,
+                    backgroundColor: AppTheme.fill(AppTheme.green),
                   ),
                   onPressed: _saving ? null : _submit,
                   icon: const Icon(Icons.send_rounded),
@@ -954,7 +976,7 @@ class _HeroArt extends StatelessWidget {
         children: [
           Container(
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
+              color: AppTheme.fill(Colors.white.withValues(alpha: 0.16)),
               shape: BoxShape.circle,
             ),
           ),
@@ -966,8 +988,8 @@ class _HeroArt extends StatelessWidget {
             bottom: 4,
             child: Container(
               padding: const EdgeInsets.all(5),
-              decoration: const BoxDecoration(
-                color: AppTheme.orange,
+              decoration: BoxDecoration(
+                color: AppTheme.fill(AppTheme.orange),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -1031,10 +1053,13 @@ class MyComplaintsScreen extends StatelessWidget {
                   margin: const EdgeInsets.only(top: 12),
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppTheme.fill(Colors.white),
                     borderRadius: BorderRadius.circular(18),
                     border: Border(
-                      left: BorderSide(color: statusColor(c.status), width: 5),
+                      left: BorderSide(
+                        color: AppTheme.line(statusColor(c.status)),
+                        width: 5,
+                      ),
                     ),
                     boxShadow: const [
                       BoxShadow(color: Color(0x0F000000), blurRadius: 8),
@@ -1047,7 +1072,7 @@ class MyComplaintsScreen extends StatelessWidget {
                         children: [
                           Icon(
                             categoryIcon(c.category),
-                            color: AppTheme.primary,
+                            color: AppTheme.ink(AppTheme.primary),
                             size: 20,
                           ),
                           const SizedBox(width: 6),
@@ -1068,21 +1093,21 @@ class MyComplaintsScreen extends StatelessWidget {
                       const SizedBox(height: 6),
                       Text(
                         c.referenceNumber,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.dark,
+                          color: AppTheme.ink(AppTheme.dark),
                         ),
                       ),
                       Text(
                         c.locationText,
-                        style: const TextStyle(fontSize: 12.5),
+                        style: const TextStyle(fontSize: 15),
                       ),
                       if (c.createdAt != null)
                         Text(
                           'Registered ${format.format(c.createdAt!)}',
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            color: Colors.black45,
+                          style: TextStyle(
+                            fontSize: 15,
+                            color: AppTheme.ink(AppTheme.muted),
                           ),
                         ),
                       if (c.attachments.isNotEmpty) ...[
@@ -1095,12 +1120,12 @@ class MyComplaintsScreen extends StatelessWidget {
                           width: double.infinity,
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppTheme.light,
+                            color: AppTheme.fill(AppTheme.light),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
                             'Response: ${c.officialResponse}',
-                            style: const TextStyle(fontSize: 12.5),
+                            style: const TextStyle(fontSize: 15),
                           ),
                         ),
                       ],
@@ -1132,21 +1157,23 @@ class _CountRow extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.08),
+          color: AppTheme.fill(color.withValues(alpha: 0.08)),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.4)),
+          border: Border.all(
+            color: AppTheme.line(color.withValues(alpha: 0.4)),
+          ),
         ),
         child: Column(
           children: [
             Text(
               '$value',
               style: TextStyle(
-                fontSize: 22,
+                fontSize: 24,
                 fontWeight: FontWeight.w700,
-                color: color,
+                color: AppTheme.ink(color),
               ),
             ),
-            Text(label, style: const TextStyle(fontSize: 12)),
+            Text(label, style: const TextStyle(fontSize: 15)),
           ],
         ),
       ),

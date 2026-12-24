@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/start/start_screen.dart';
 import '../../features/welcome/presentation/welcome_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/my_area/presentation/my_village_screen.dart';
@@ -14,8 +15,10 @@ import '../../features/complaints/presentation/citizen_complaints_screen.dart';
 import '../../core/l10n/strings.dart';
 
 final GoRouter appRouter = GoRouter(
-  initialLocation: '/welcome',
+  initialLocation: '/start',
   routes: [
+    GoRoute(path: '/start', builder: (context, state) => const StartScreen()),
+
     GoRoute(
       path: '/welcome',
       builder: (context, state) => const WelcomeScreen(),
@@ -102,7 +105,7 @@ class MainNavigation extends StatelessWidget {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
-        height: 68,
+        height: 76,
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (index) {
           navigationShell.goBranch(

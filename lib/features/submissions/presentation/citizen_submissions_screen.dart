@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:jal_sanchar/app/theme/app_theme.dart';
 
 import '../../../core/l10n/strings.dart';
 
@@ -238,7 +239,7 @@ class _FeedbackFormState extends State<_FeedbackForm> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(tx('Thank you for your feedback.')),
-          backgroundColor: Colors.green,
+          backgroundColor: AppTheme.fill(Colors.green),
         ),
       );
     } catch (_) {
@@ -265,7 +266,7 @@ class _FeedbackFormState extends State<_FeedbackForm> {
                 tooltip: '$i star${i == 1 ? '' : 's'}',
                 icon: Icon(
                   i <= _rating ? Icons.star : Icons.star_border,
-                  color: Colors.amber,
+                  color: AppTheme.ink(Colors.amber),
                   size: 36,
                 ),
                 onPressed: () => setState(() => _rating = i),

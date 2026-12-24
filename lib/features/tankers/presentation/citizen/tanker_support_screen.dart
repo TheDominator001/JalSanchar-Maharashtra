@@ -181,7 +181,7 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
                     o.name,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
-                      fontSize: 16,
+                      fontSize: 18,
                     ),
                   ),
                 ),
@@ -200,7 +200,7 @@ class _TankerSupportScreenState extends State<TankerSupportScreen> {
             const SizedBox(height: 4),
             SelectableText(
               phone,
-              style: const TextStyle(fontSize: 16, letterSpacing: 0.5),
+              style: const TextStyle(fontSize: 18, letterSpacing: 0.5),
             ),
             const SizedBox(height: 8),
             Wrap(
