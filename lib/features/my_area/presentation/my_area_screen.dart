@@ -231,7 +231,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
             style: TextStyle(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: AppTheme.darkBlue,
+              color: AppTheme.dark,
             ),
           ),
           const SizedBox(height: 8),
@@ -307,7 +307,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
                     savingArea ? tx('Saving Area...') : tx('Save My Area'),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryBlue,
+                    backgroundColor: AppTheme.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                   ),
@@ -346,7 +346,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
                     savingArea ? tx('Saving Area...') : tx('Save My Area'),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.primaryBlue,
+                    backgroundColor: AppTheme.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 15),
                   ),
@@ -358,12 +358,12 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppTheme.lightBlue,
+                color: AppTheme.light,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.info_outline, color: AppTheme.primaryBlue),
+                  Icon(Icons.info_outline, color: AppTheme.primary),
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -389,14 +389,14 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.primaryBlue.withValues(alpha: 0.25)),
+        border: Border.all(color: AppTheme.primary.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.my_location_rounded, color: AppTheme.primaryBlue),
+              Icon(Icons.my_location_rounded, color: AppTheme.primary),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -433,7 +433,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
                     : 'Use My Current Location',
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.primaryBlue,
+                backgroundColor: AppTheme.primary,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(vertical: 14),
               ),
@@ -445,7 +445,7 @@ class _MyAreaScreenState extends State<MyAreaScreen> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: AppTheme.lightBlue,
+                color: AppTheme.light,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Column(
@@ -1247,16 +1247,16 @@ class _AreaTypeCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: selected ? AppTheme.lightBlue : Colors.white,
+          color: selected ? AppTheme.light : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? AppTheme.primaryBlue : Colors.black12,
+            color: selected ? AppTheme.primary : Colors.black12,
             width: selected ? 2 : 1,
           ),
         ),
         child: Column(
           children: [
-            Icon(icon, size: 34, color: AppTheme.primaryBlue),
+            Icon(icon, size: 34, color: AppTheme.primary),
             const SizedBox(height: 10),
             Text(
               title,

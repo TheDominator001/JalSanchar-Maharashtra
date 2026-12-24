@@ -6,14 +6,14 @@ import '../../../core/l10n/strings.dart';
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
-  static const Color primaryBlue = Color(0xFF0877C9);
-  static const Color darkBlue = Color(0xFF064B7A);
-  static const Color lightBlue = Color(0xFFE8F5FC);
+  static const Color primaryGreen = Color(0xFF1E5B34);
+  static const Color darkGreen = Color(0xFF17351F);
+  static const Color lightGreen = Color(0xFFE9F4E4);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: const Color(0xFFF5FAF3),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -30,7 +30,7 @@ class WelcomeScreen extends StatelessWidget {
                       horizontal: 20,
                     ),
                     decoration: const BoxDecoration(
-                      color: lightBlue,
+                      color: lightGreen,
                       borderRadius: BorderRadius.vertical(
                         bottom: Radius.circular(30),
                         top: Radius.circular(20),
@@ -48,7 +48,7 @@ class WelcomeScreen extends StatelessWidget {
                           child: const Icon(
                             Icons.water_drop_rounded,
                             size: 48,
-                            color: primaryBlue,
+                            color: primaryGreen,
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -58,7 +58,7 @@ class WelcomeScreen extends StatelessWidget {
                             fontSize: 25,
                             fontWeight: FontWeight.bold,
                             letterSpacing: 2,
-                            color: darkBlue,
+                            color: darkGreen,
                           ),
                         ),
                         const SizedBox(height: 5),
@@ -67,7 +67,7 @@ class WelcomeScreen extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13,
                             letterSpacing: 3,
-                            color: darkBlue,
+                            color: darkGreen,
                           ),
                         ),
                       ],
@@ -143,8 +143,8 @@ class WelcomeScreen extends StatelessWidget {
                       icon: const Icon(Icons.info_outline_rounded),
                       label: Text(tx('About Jal Sanchar')),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: darkBlue,
-                        side: const BorderSide(color: primaryBlue),
+                        foregroundColor: darkGreen,
+                        side: const BorderSide(color: primaryGreen),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -171,7 +171,7 @@ class WelcomeScreen extends StatelessWidget {
                       label: Text(tx('Contact Us')),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.white,
-                        foregroundColor: darkBlue,
+                        foregroundColor: darkGreen,
                         elevation: 1,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -246,12 +246,12 @@ class _RoleCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE4EAF0)),
+            border: Border.all(color: const Color(0xFFDCE8D8)),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 48, color: const Color(0xFF0877C9)),
+              Icon(icon, size: 48, color: const Color(0xFF1E5B34)),
               const SizedBox(height: 12),
               Text(
                 title,

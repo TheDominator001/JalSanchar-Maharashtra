@@ -30,7 +30,7 @@ IconData categoryIcon(ComplaintCategory c) => switch (c) {
 
 Color statusColor(ComplaintStatus s) => switch (s) {
   ComplaintStatus.submitted => AppTheme.orange,
-  ComplaintStatus.inProgress => AppTheme.primaryBlue,
+  ComplaintStatus.inProgress => AppTheme.water,
   ComplaintStatus.resolved => AppTheme.green,
   ComplaintStatus.rejected => AppTheme.red,
   ComplaintStatus.closed => Colors.blueGrey,
@@ -330,7 +330,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
-                color: AppTheme.darkBlue,
+                color: AppTheme.dark,
               ),
             ),
             const SizedBox(height: 8),
@@ -485,7 +485,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                     style: TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 15,
-                      color: selected ? Colors.white : AppTheme.brown,
+                      color: selected ? Colors.white : AppTheme.terracotta,
                     ),
                   ),
                 ],
@@ -518,7 +518,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
             height: 40,
             width: 40,
             decoration: BoxDecoration(
-              color: active ? AppTheme.teal : const Color(0xFFDCE3EC),
+              color: active ? AppTheme.teal : const Color(0xFFD3E0CE),
               shape: BoxShape.circle,
             ),
             child: Icon(icon, color: Colors.white, size: 20),
@@ -550,7 +550,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
           child: Container(
             margin: const EdgeInsets.only(top: 19),
             height: 3,
-            color: _step >= 1 ? AppTheme.teal : const Color(0xFFDCE3EC),
+            color: _step >= 1 ? AppTheme.teal : const Color(0xFFD3E0CE),
           ),
         ),
         Expanded(
@@ -565,7 +565,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
     decoration: BoxDecoration(
       color: Colors.white,
       borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: const Color(0xFFE3EAF3)),
+      border: Border.all(color: const Color(0xFFDCE8D8)),
     ),
     child: child,
   );
@@ -593,7 +593,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppTheme.darkBlue,
+                  color: AppTheme.dark,
                 ),
               ),
               Text(
@@ -637,7 +637,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
       initialValue: value,
       isExpanded: true,
       decoration: InputDecoration(
-        prefixIcon: Icon(icon, color: AppTheme.primaryBlue),
+        prefixIcon: Icon(icon, color: AppTheme.primary),
         hintText: items.isEmpty ? tx('Choose the one above first') : hint,
       ),
       items: [
@@ -696,7 +696,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
                   _category == null
                       ? Icons.report_problem_outlined
                       : categoryIcon(_category!),
-                  color: AppTheme.primaryBlue,
+                  color: AppTheme.primary,
                 ),
                 hintText: tx('Choose the problem'),
               ),
@@ -774,7 +774,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               decoration: InputDecoration(
                 prefixIcon: Icon(
                   Icons.place_outlined,
-                  color: AppTheme.primaryBlue,
+                  color: AppTheme.primary,
                 ),
                 hintText: tx('Lane, locality or nearby place'),
               ),
@@ -796,7 +796,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               decoration: InputDecoration(
                 prefixIcon: const Padding(
                   padding: EdgeInsets.only(bottom: 48),
-                  child: Icon(Icons.notes_rounded, color: AppTheme.primaryBlue),
+                  child: Icon(Icons.notes_rounded, color: AppTheme.primary),
                 ),
                 hintText: recording
                     ? tx('Optional')
@@ -868,7 +868,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               pick(
                 Icons.photo_camera_rounded,
                 'Take\nphoto',
-                AppTheme.primaryBlue,
+                AppTheme.primary,
                 () => _addMedia(MediaKind.photo, ImageSource.camera),
               ),
               const SizedBox(width: 8),
@@ -903,7 +903,7 @@ class _ComplaintFlowState extends State<ComplaintFlow> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(
                 _progress!,
-                style: const TextStyle(color: AppTheme.primaryBlue),
+                style: const TextStyle(color: AppTheme.primary),
               ),
             ),
           if (_saving) const LinearProgressIndicator(),
@@ -1047,7 +1047,7 @@ class MyComplaintsScreen extends StatelessWidget {
                         children: [
                           Icon(
                             categoryIcon(c.category),
-                            color: AppTheme.primaryBlue,
+                            color: AppTheme.primary,
                             size: 20,
                           ),
                           const SizedBox(width: 6),
@@ -1070,7 +1070,7 @@ class MyComplaintsScreen extends StatelessWidget {
                         c.referenceNumber,
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
-                          color: AppTheme.darkBlue,
+                          color: AppTheme.dark,
                         ),
                       ),
                       Text(
@@ -1095,7 +1095,7 @@ class MyComplaintsScreen extends StatelessWidget {
                           width: double.infinity,
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: AppTheme.lightBlue,
+                            color: AppTheme.light,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
@@ -1153,7 +1153,7 @@ class _CountRow extends StatelessWidget {
     );
     return Row(
       children: [
-        box(tx('Total'), total, AppTheme.primaryBlue),
+        box(tx('Total'), total, AppTheme.water),
         const SizedBox(width: 8),
         box(tx('Pending'), pending, AppTheme.orange),
         const SizedBox(width: 8),

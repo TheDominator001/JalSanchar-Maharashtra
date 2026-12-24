@@ -108,7 +108,7 @@ class _AccountViewState extends State<AccountView> {
                 backgroundColor: Colors.white,
                 child: Icon(
                   Icons.phone_iphone_rounded,
-                  color: AppTheme.primaryBlue,
+                  color: AppTheme.primary,
                   size: 30,
                 ),
               ),
@@ -139,7 +139,7 @@ class _AccountViewState extends State<AccountView> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppTheme.lightBlue,
+            color: AppTheme.light,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(

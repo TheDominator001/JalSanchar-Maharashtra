@@ -37,7 +37,7 @@ class JalSancharDrawer extends StatelessWidget {
                     child: Icon(
                       Icons.water_drop_rounded,
                       size: 36,
-                      color: AppTheme.primaryBlue,
+                      color: AppTheme.primary,
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -179,7 +179,7 @@ class _DrawerItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      leading: Icon(icon, color: AppTheme.primaryBlue),
+      leading: Icon(icon, color: AppTheme.primary),
       title: Text(title, style: const TextStyle(fontSize: 14)),
       trailing: const Icon(
         Icons.chevron_right,
@@ -246,8 +246,8 @@ class LanguageScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: current == entry.key
-                        ? AppTheme.primaryBlue
-                        : const Color(0xFFE3EAF3),
+                        ? AppTheme.primary
+                        : const Color(0xFFDCE8D8),
                     width: current == entry.key ? 2 : 1,
                   ),
                 ),
@@ -256,11 +256,11 @@ class LanguageScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                   ),
                   leading: CircleAvatar(
-                    backgroundColor: AppTheme.lightBlue,
+                    backgroundColor: AppTheme.light,
                     child: Text(
                       entry.value.characters.first,
                       style: const TextStyle(
-                        color: AppTheme.primaryBlue,
+                        color: AppTheme.primary,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -275,7 +275,7 @@ class LanguageScreen extends StatelessWidget {
                   trailing: current == entry.key
                       ? const Icon(
                           Icons.check_circle_rounded,
-                          color: AppTheme.primaryBlue,
+                          color: AppTheme.primary,
                         )
                       : null,
                   onTap: () => AppSettings.setLanguage(entry.key),

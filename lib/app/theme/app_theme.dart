@@ -1,16 +1,23 @@
 import 'package:flutter/material.dart';
 
-/// Jal Sanchar visual style: deep blue curved headers, rounded colourful
-/// cards and the Poppins typeface (which also covers Devanagari, so Marathi
+/// Jal Sanchar visual style: deep green headers, rounded pale green
+/// cards and the Laila typeface (which also covers Devanagari, so Marathi
 /// and Hindi text uses the same font).
 class AppTheme {
-  static const String fontFamily = 'Poppins';
+  static const String fontFamily = 'Laila';
 
   // Brand colours.
-  static const Color primaryBlue = Color(0xFF1F5FAF);
-  static const Color darkBlue = Color(0xFF123F7A);
-  static const Color lightBlue = Color(0xFFE8F1FC);
-  static const Color background = Color(0xFFF4F7FB);
+  static const Color primary = Color(0xFF1E5B34);
+  static const Color dark = Color(0xFF17351F);
+  static const Color light = Color(0xFFE9F4E4);
+  static const Color lime = Color(0xFFCDEBB0);
+  static const Color sky = Color(0xFFBFE4F5);
+  static const Color sun = Color(0xFFFFD25E);
+  static const Color terracotta = Color(0xFF9A3A1A);
+
+  /// Water supply and work in progress, where green already means done.
+  static const Color water = Color(0xFF1F6FA0);
+  static const Color background = Color(0xFFF5FAF3);
 
   // Accent colours for tiles, status chips and notices.
   static const Color orange = Color(0xFFF39C1F);
@@ -19,12 +26,11 @@ class AppTheme {
   static const Color red = Color(0xFFE5484D);
   static const Color purple = Color(0xFF7A4FD1);
   static const Color pink = Color(0xFFE0457B);
-  static const Color brown = Color(0xFF7A3E12);
 
   static const LinearGradient headerGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF2A6FC4), darkBlue],
+    colors: [Color(0xFF2F7D4F), primary],
   );
 
   static TextTheme _text(TextTheme base) => base.apply(fontFamily: fontFamily);
@@ -34,8 +40,8 @@ class AppTheme {
       useMaterial3: true,
       fontFamily: fontFamily,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: primaryBlue,
-        primary: primaryBlue,
+        seedColor: primary,
+        primary: primary,
         secondary: orange,
         surface: Colors.white,
       ),
@@ -45,7 +51,7 @@ class AppTheme {
       textTheme: _text(base.textTheme),
       scaffoldBackgroundColor: background,
       appBarTheme: const AppBarTheme(
-        backgroundColor: primaryBlue,
+        backgroundColor: primary,
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: false,
@@ -61,12 +67,12 @@ class AppTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: Color(0xFFE3EAF3)),
+          side: const BorderSide(color: Color(0xFFDCE8D8)),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: primaryBlue,
+          backgroundColor: primary,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -82,16 +88,16 @@ class AppTheme {
         fillColor: Colors.white,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFD5DEEA)),
+          borderSide: const BorderSide(color: Color(0xFFC9D9C4)),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFD5DEEA)),
+          borderSide: const BorderSide(color: Color(0xFFC9D9C4)),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
-        indicatorColor: lightBlue,
+        backgroundColor: light,
+        indicatorColor: lime,
         elevation: 8,
         shadowColor: Colors.black26,
         labelTextStyle: WidgetStateProperty.resolveWith(
@@ -102,15 +108,15 @@ class AppTheme {
                 ? FontWeight.w600
                 : FontWeight.w500,
             color: states.contains(WidgetState.selected)
-                ? primaryBlue
-                : const Color(0xFF8A94A6),
+                ? primary
+                : const Color(0xFF3F5A47),
           ),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? primaryBlue
-                : const Color(0xFF8A94A6),
+                ? primary
+                : const Color(0xFF3F5A47),
           ),
         ),
       ),
@@ -124,7 +130,7 @@ class AppTheme {
       brightness: Brightness.dark,
       fontFamily: fontFamily,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: primaryBlue,
+        seedColor: primary,
         brightness: Brightness.dark,
         surface: const Color(0xFF121212),
       ),
@@ -134,7 +140,7 @@ class AppTheme {
       textTheme: _text(base.textTheme),
       scaffoldBackgroundColor: Colors.black,
       appBarTheme: const AppBarTheme(
-        backgroundColor: Color(0xFF0D2A52),
+        backgroundColor: Color(0xFF17351F),
         foregroundColor: Colors.white,
         elevation: 0,
       ),

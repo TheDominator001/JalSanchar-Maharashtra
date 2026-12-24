@@ -212,14 +212,14 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                   children: [
                     Icon(
                       _categoryIcon(announcement.category),
-                      color: AppTheme.primaryBlue,
+                      color: AppTheme.primary,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         _categoryLabel(announcement.category),
                         style: const TextStyle(
-                          color: AppTheme.primaryBlue,
+                          color: AppTheme.primary,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -284,14 +284,14 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: AppTheme.lightBlue,
+                color: AppTheme.light,
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 children: [
                   Icon(
                     Icons.campaign_rounded,
-                    color: AppTheme.primaryBlue,
+                    color: AppTheme.primary,
                     size: 34,
                   ),
                   SizedBox(width: 12),
@@ -304,7 +304,7 @@ class _AnnouncementsScreenState extends State<AnnouncementsScreen> {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.darkBlue,
+                            color: AppTheme.dark,
                           ),
                         ),
                         SizedBox(height: 5),
@@ -448,13 +448,13 @@ class _AnnouncementCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(categoryIcon, color: AppTheme.primaryBlue, size: 19),
+                  Icon(categoryIcon, color: AppTheme.primary, size: 19),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
                       categoryLabel,
                       style: const TextStyle(
-                        color: AppTheme.primaryBlue,
+                        color: AppTheme.primary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),

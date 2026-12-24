@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -13,6 +14,7 @@ import '../../home/presentation/home_screen.dart';
 import '../../info_directory/data/info_entry.dart';
 import '../../water_calendar/presentation/water_calendar_screen.dart';
 import '../../water_schedule/data/models/water_schedule_model.dart';
+import '../../water_schedule/data/supply_timing.dart';
 import 'my_area_screen.dart';
 import '../../../core/l10n/strings.dart';
 
@@ -215,6 +217,12 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
             noticeSnap.data ?? const [],
             _log,
           );
+          final upcoming = (scheduleSnap.data ?? const <WaterScheduleModel>[])
+              .where((s) => s.type == WaterScheduleType.waterSupply)
+              .map((s) => s.nextSupply(DateTime.now()))
+              .nonNulls
+              .sortedByStart
+              .firstOrNull;
           final urgent = today.problems.any(
             (n) => n.priority == OfficialUpdatePriority.urgent,
           );
@@ -232,8 +240,17 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                   'Supply scheduled today',
                   today.supply.first.timings ?? today.supply.first.title,
                 )
+              : upcoming != null
+              ? (
+                  AppTheme.water,
+                  Icons.event_rounded,
+                  tx('No supply scheduled today'),
+                  '${tx('Next supply')}: '
+                      '${DateFormat('EEE, d MMM').format(upcoming.day)}, '
+                      '${SupplyTiming.formatTime(upcoming.range.start)}',
+                )
               : (
-                  AppTheme.primaryBlue,
+                  AppTheme.water,
                   Icons.info_rounded,
                   'No schedule published for today',
                   'Your water office has not published one in the app.',
@@ -251,7 +268,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
               borderRadius: BorderRadius.circular(20),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x1A123F7A),
+                  color: Color(0x1A17351F),
                   blurRadius: 18,
                   offset: Offset(0, 6),
                 ),
@@ -289,7 +306,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                   children: [
                     const Icon(
                       Icons.calendar_month_rounded,
-                      color: AppTheme.primaryBlue,
+                      color: AppTheme.primary,
                       size: 18,
                     ),
                     const SizedBox(width: 8),
@@ -436,7 +453,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
       );
       return Column(
         children: [
-          row(tx('My complaints from here'), total, AppTheme.primaryBlue),
+          row(tx('My complaints from here'), total, AppTheme.water),
           row(tx('Pending'), pending, AppTheme.orange),
           row(tx('Resolved'), resolved, AppTheme.green),
         ],
@@ -444,7 +461,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
     }
 
     final register = FilledButton.icon(
-      style: FilledButton.styleFrom(backgroundColor: AppTheme.brown),
+      style: FilledButton.styleFrom(backgroundColor: AppTheme.terracotta),
       onPressed: () => context.go('/complaints'),
       icon: const Icon(Icons.edit_note_rounded),
       label: Text(tx('Register a complaint')),
@@ -461,7 +478,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
         if (_complaints == null) ...[
           _emptyCard(
             Icons.lock_outline_rounded,
-            AppTheme.primaryBlue,
+            AppTheme.primary,
             'Sign in with your mobile number on the Complaint tab to see '
             'your complaints from here.',
           ),
@@ -545,7 +562,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                             c.title,
                             style: const TextStyle(
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.darkBlue,
+                              color: AppTheme.dark,
                             ),
                           ),
                           if (c.description.isNotEmpty)
@@ -558,7 +575,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
                           Text(
                             c.phone!,
                             style: const TextStyle(
-                              color: AppTheme.primaryBlue,
+                              color: AppTheme.primary,
                               fontWeight: FontWeight.w500,
                             ),
                           ),
@@ -589,7 +606,7 @@ class _MyVillageScreenState extends State<MyVillageScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE3EAF3)),
+        border: Border.all(color: const Color(0xFFDCE8D8)),
       ),
       child: Row(
         children: [

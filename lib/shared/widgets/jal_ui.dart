@@ -77,7 +77,7 @@ class SectionTitle extends StatelessWidget {
     this.title, {
     super.key,
     this.icon,
-    this.color = AppTheme.primaryBlue,
+    this.color = AppTheme.primary,
     this.trailing,
   });
 
@@ -100,8 +100,8 @@ class SectionTitle extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: color == AppTheme.primaryBlue
-                        ? AppTheme.darkBlue
+                    color: color == AppTheme.primary
+                        ? AppTheme.dark
                         : color,
                   ),
                 ),
@@ -169,7 +169,7 @@ class IconTile extends StatelessWidget {
                 fontSize: 11.5,
                 fontWeight: FontWeight.w500,
                 height: 1.25,
-                color: Color(0xFF2B3445),
+                color: Color(0xFF17351F),
               ),
             ),
           ],

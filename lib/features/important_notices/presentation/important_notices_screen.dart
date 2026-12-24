@@ -226,14 +226,14 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                 children: [
                   Icon(
                     _categoryIcon(notice.category),
-                    color: AppTheme.primaryBlue,
+                    color: AppTheme.primary,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       _categoryLabel(notice.category),
                       style: const TextStyle(
-                        color: AppTheme.primaryBlue,
+                        color: AppTheme.primary,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -288,7 +288,7 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: const Color(0xFFE3EAF3)),
+                border: Border.all(color: const Color(0xFFDCE8D8)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,7 +297,7 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                     children: [
                       Icon(
                         Icons.info_rounded,
-                        color: AppTheme.primaryBlue,
+                        color: AppTheme.primary,
                         size: 20,
                       ),
                       SizedBox(width: 6),
@@ -305,7 +305,7 @@ class _ImportantNoticesScreenState extends State<ImportantNoticesScreen> {
                         tx('How to read the colours'),
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: AppTheme.darkBlue,
+                          color: AppTheme.dark,
                         ),
                       ),
                     ],

@@ -597,7 +597,7 @@ class _DamDetailsScreenState extends State<DamDetailsScreen> {
         if (chartRecords.length >= 2) ...[
           Row(
             children: [
-              _ChartKey(color: AppTheme.primaryBlue, label: tx('This year')),
+              _ChartKey(color: AppTheme.primary, label: tx('This year')),
               SizedBox(width: 16),
               _ChartKey(color: AppTheme.orange, label: tx('Last year')),
             ],
@@ -805,12 +805,12 @@ class _StorageChartPainter extends CustomPainter {
       ..strokeWidth = 1;
 
     final linePaint = Paint()
-      ..color = AppTheme.primaryBlue
+      ..color = AppTheme.primary
       ..strokeWidth = 2.5
       ..style = PaintingStyle.stroke;
 
     final pointPaint = Paint()
-      ..color = AppTheme.primaryBlue
+      ..color = AppTheme.primary
       ..style = PaintingStyle.fill;
 
     for (var i = 0; i <= 4; i++) {

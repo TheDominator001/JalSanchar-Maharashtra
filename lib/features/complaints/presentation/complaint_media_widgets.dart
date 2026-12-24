@@ -17,7 +17,7 @@ IconData mediaIcon(MediaKind kind) => switch (kind) {
 };
 
 Color mediaColor(MediaKind kind) => switch (kind) {
-  MediaKind.photo => AppTheme.primaryBlue,
+  MediaKind.photo => AppTheme.primary,
   MediaKind.audio => AppTheme.orange,
 };
 
@@ -124,7 +124,7 @@ class _VoiceRecorderState extends State<VoiceRecorder> {
             _recording ? tx('Recording... speak clearly') : tx('Tap to record'),
             style: const TextStyle(
               fontWeight: FontWeight.w600,
-              color: AppTheme.brown,
+              color: AppTheme.terracotta,
             ),
           ),
           const SizedBox(height: 12),
@@ -302,7 +302,7 @@ class _PlayerState extends State<_Player> {
       children: [
         Container(
           height: 120,
-          color: AppTheme.lightBlue,
+          color: AppTheme.light,
           alignment: Alignment.center,
           child: Icon(
             mediaIcon(widget.kind),
@@ -320,7 +320,7 @@ class _PlayerState extends State<_Player> {
                       ? Icons.pause_circle_filled_rounded
                       : Icons.play_circle_fill_rounded,
                   size: 36,
-                  color: AppTheme.primaryBlue,
+                  color: AppTheme.primary,
                 ),
                 onPressed: !value.isInitialized
                     ? null
@@ -334,7 +334,7 @@ class _PlayerState extends State<_Player> {
                         _controller,
                         allowScrubbing: true,
                         colors: const VideoProgressColors(
-                          playedColor: AppTheme.primaryBlue,
+                          playedColor: AppTheme.primary,
                         ),
                       )
                     : const LinearProgressIndicator(),

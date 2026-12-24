@@ -23,10 +23,10 @@ class JalSancharAdminApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF0877C9),
+          seedColor: const Color(0xFF1E5B34),
           brightness: Brightness.light,
         ),
-        scaffoldBackgroundColor: const Color(0xFFF2F6FC),
+        scaffoldBackgroundColor: const Color(0xFFF5FAF3),
       ),
       home: const AdminLoginScreen(),
     );

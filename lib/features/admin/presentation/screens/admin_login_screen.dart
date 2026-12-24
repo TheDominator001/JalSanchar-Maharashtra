@@ -316,10 +316,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5FB),
+      backgroundColor: const Color(0xFFF5FAF3),
       appBar: AppBar(
         title: Text(tx('Official Administrator')),
-        backgroundColor: const Color(0xFF064B7A),
+        backgroundColor: const Color(0xFF17351F),
         foregroundColor: Colors.white,
       ),
       body: Center(
@@ -341,7 +341,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                     const Icon(
                       Icons.water_drop_rounded,
                       size: 60,
-                      color: Color(0xFF0877C9),
+                      color: Color(0xFF1E5B34),
                     ),
                     const SizedBox(height: 12),
                     Text(
@@ -350,7 +350,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF064B7A),
+                        color: Color(0xFF17351F),
                         letterSpacing: 2,
                       ),
                     ),
@@ -489,7 +489,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF064B7A),
+                        color: Color(0xFF17351F),
                       ),
                     ),
 
@@ -500,8 +500,8 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       icon: const Icon(Icons.person_add_alt_1),
                       label: Text(tx('Register as Government Official')),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF0877C9),
-                        side: const BorderSide(color: Color(0xFF0877C9)),
+                        foregroundColor: const Color(0xFF1E5B34),
+                        side: const BorderSide(color: Color(0xFF1E5B34)),
                         padding: const EdgeInsets.symmetric(vertical: 15),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -537,10 +537,10 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     return OutlinedButton(
       onPressed: _loading ? null : onTap,
       style: OutlinedButton.styleFrom(
-        backgroundColor: selected ? const Color(0xFFE5F2FC) : Colors.white,
-        foregroundColor: const Color(0xFF0877C9),
+        backgroundColor: selected ? const Color(0xFFE9F4E4) : Colors.white,
+        foregroundColor: const Color(0xFF1E5B34),
         side: BorderSide(
-          color: selected ? const Color(0xFF0877C9) : Colors.grey.shade300,
+          color: selected ? const Color(0xFF1E5B34) : Colors.grey.shade300,
         ),
         padding: const EdgeInsets.symmetric(vertical: 15),
       ),
@@ -558,7 +558,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
       child: ElevatedButton(
         onPressed: _loading ? null : action,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color(0xFF0877C9),
+          backgroundColor: const Color(0xFF1E5B34),
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,7 +9,6 @@ import '../../../app/theme/app_theme.dart';
 import '../../../core/scope/district_scope.dart';
 import '../../../shared/services/selected_area_storage.dart';
 import '../../../shared/widgets/jal_sanchar_drawer.dart';
-import '../../../shared/widgets/jal_ui.dart';
 import '../../announcements/data/models/official_update_model.dart';
 import '../../announcements/data/repositories/official_update_repository.dart';
 import '../../info_directory/data/info_entry.dart';
@@ -16,7 +17,9 @@ import '../../submissions/presentation/video_gallery_screen.dart';
 import '../../tankers/presentation/citizen/tanker_support_screen.dart';
 import '../../water_schedule/data/models/water_schedule_model.dart';
 import '../../water_schedule/data/repositories/water_schedule_repository.dart';
+import '../../water_schedule/data/supply_timing.dart';
 import '../../../core/l10n/strings.dart';
+import '../../../core/settings/app_settings.dart';
 
 /// Where the home screen gets its live information. The default reads the
 /// published records from Firestore; tests pass their own.
@@ -53,7 +56,14 @@ class FirestoreHomeFeeds implements HomeFeeds {
 class HomeScreen extends StatefulWidget {
   final HomeFeeds feeds;
 
-  const HomeScreen({super.key, this.feeds = const FirestoreHomeFeeds()});
+  /// The current time; tests pass a fixed one.
+  final DateTime Function() clock;
+
+  const HomeScreen({
+    super.key,
+    this.feeds = const FirestoreHomeFeeds(),
+    this.clock = DateTime.now,
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -150,106 +160,63 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _header() {
-    return CurvedHeader(
-      bottomPadding: 18,
-      overlap: 70,
-      footer: _nextSupplyCard(),
+    final top = MediaQuery.paddingOf(context).top;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The sky is light in both display modes, so the status bar is dark.
+      value: SystemUiOverlayStyle.dark,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Builder(
-                builder: (context) => IconButton(
-                  icon: const Icon(Icons.menu_rounded, color: Colors.white),
-                  tooltip: tx('Menu'),
-                  onPressed: () => Scaffold.of(context).openDrawer(),
-                ),
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tx('Jal Sanchar'),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 21,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      tx('जल संचार · Maharashtra'),
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                height: 46,
-                width: 46,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const Icon(
-                  Icons.water_drop_rounded,
-                  color: AppTheme.primaryBlue,
-                  size: 28,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          InkWell(
-            onTap: () => context.go('/my-area'),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.white24),
-              ),
-              child: Row(
+          LayoutBuilder(
+            builder: (context, box) {
+              final sceneHeight = (box.maxWidth * 0.8)
+                  .clamp(0, 360)
+                  .roundToDouble();
+              return Stack(
                 children: [
-                  const Icon(Icons.location_on_rounded, color: Colors.white),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _placeName,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 15,
-                          ),
-                        ),
-                        if (_placeDetail != null)
-                          Text(
-                            _placeDetail!,
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                            ),
-                          ),
-                      ],
+                  Container(
+                    color: AppTheme.sky,
+                    height: sceneHeight + top,
+                    alignment: Alignment.bottomCenter,
+                    child: SvgPicture.asset(
+                      'assets/images/village_scene.svg',
+                      width: box.maxWidth,
+                      height: sceneHeight,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.bottomCenter,
+                      excludeFromSemantics: true,
                     ),
                   ),
-                  Text(
-                    tr('home.change'),
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  // Hides the hairline between the picture and the panel below.
+                  const Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 2,
+                    child: ColoredBox(color: AppTheme.primary),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(6, top + 8, 16, 0),
+                    child: _placeBar(),
+                  ),
                 ],
-              ),
+              );
+            },
+          ),
+          Container(
+            color: AppTheme.primary,
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _nextSupply(),
+                const SizedBox(height: 16),
+                FilledButton(
+                  style: _bigButton(Colors.white, AppTheme.primary),
+                  onPressed: () => context.push('/water-calendar'),
+                  child: Text(tr('home.openCalendar')),
+                ),
+              ],
             ),
           ),
         ],
@@ -257,9 +224,76 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Widget _placeBar() {
+    return Row(
+      children: [
+        Builder(
+          builder: (context) => IconButton(
+            icon: const Icon(Icons.menu_rounded, color: AppTheme.dark),
+            tooltip: tx('Menu'),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                _placeName,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppTheme.dark,
+                  fontSize: 23,
+                  height: 1.2,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              if (_placeDetail != null)
+                Text(
+                  _placeDetail!,
+                  style: const TextStyle(color: AppTheme.dark, fontSize: 14),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 10),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: AppTheme.dark,
+            minimumSize: const Size(0, 48),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          onPressed: () => context.go('/my-area'),
+          child: Text(
+            _placeDetail == null ? tr('home.selectArea') : tr('home.change'),
+          ),
+        ),
+      ],
+    );
+  }
+
+  static ButtonStyle _bigButton(Color background, Color foreground) =>
+      FilledButton.styleFrom(
+        backgroundColor: background,
+        foregroundColor: foreground,
+        minimumSize: const Size(0, 50),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(
+          fontFamily: AppTheme.fontFamily,
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+        ),
+      );
+
   /// The schedule in force today, if an official has published one.
   WaterScheduleModel? _currentSupply(List<WaterScheduleModel> all) {
-    final now = DateTime.now();
+    final now = widget.clock();
     final today = DateTime(now.year, now.month, now.day);
     final active = all.where((s) {
       if (s.type != WaterScheduleType.waterSupply) return false;
@@ -270,18 +304,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return active.isEmpty ? null : active.first;
   }
 
-  Widget _nextSupplyCard() {
+  Widget _nextSupply() {
     if (_schedules == null) {
-      return _supplyShell(
-        icon: Icons.add_location_alt_rounded,
+      return _supplyMessage(
         title: _loadingArea ? tx('Loading...') : tr('home.chooseArea'),
         body: tr('home.chooseAreaBody'),
-        action: _loadingArea
-            ? null
-            : TextButton(
-                onPressed: () => context.go('/my-area'),
-                child: Text(tr('home.selectArea')),
-              ),
       );
     }
 
@@ -289,250 +316,256 @@ class _HomeScreenState extends State<HomeScreen> {
       stream: _schedules,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return _supplyShell(
-            icon: Icons.cloud_off_rounded,
+          return _supplyMessage(
             title: tx('Could not load the schedule'),
             body: tx('Pull down to try again.'),
           );
         }
         if (!snapshot.hasData) {
-          return _supplyShell(
-            icon: Icons.schedule_rounded,
-            title: tx('Loading water timing...'),
-            body: '',
-          );
+          return _supplyMessage(title: tx('Loading water timing...'));
         }
         final supply = _currentSupply(snapshot.data!);
         if (supply == null) {
-          return _supplyShell(
-            icon: Icons.info_outline_rounded,
+          return _supplyMessage(
             title: tr('home.noSchedule'),
             body: tr('home.noScheduleBody'),
-            action: TextButton(
-              onPressed: () => context.push('/water-calendar'),
-              child: Text(tr('home.openCalendar')),
-            ),
           );
         }
-        return _supplyCard(supply);
+        return _supplyDetails(supply);
       },
     );
   }
 
-  Widget _supplyShell({
-    required IconData icon,
-    required String title,
-    required String body,
-    Widget? action,
-  }) {
-    return _whiteCard(
-      Row(
-        children: [
-          Container(
-            height: 52,
-            width: 52,
-            decoration: const BoxDecoration(
-              color: AppTheme.lightBlue,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: AppTheme.primaryBlue),
+  Widget _supplyLabel(String text) => Text(
+    text,
+    style: const TextStyle(
+      fontSize: 15,
+      fontWeight: FontWeight.w600,
+      color: AppTheme.lime,
+    ),
+  );
+
+  Widget _supplyMessage({required String title, String body = ''}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _supplyLabel(tr('home.nextSupply')),
+        const SizedBox(height: 6),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 23,
+            height: 1.3,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  tr('home.nextSupply'),
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    letterSpacing: 1.2,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.primaryBlue,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (body.isNotEmpty)
-                  Text(
-                    body,
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
-                  ),
-                if (action != null)
-                  Align(alignment: Alignment.centerLeft, child: action),
-              ],
-            ),
-          ),
+        ),
+        if (body.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(body, style: const TextStyle(fontSize: 15, color: Colors.white)),
         ],
-      ),
+      ],
     );
   }
 
-  Widget _supplyCard(WaterScheduleModel supply) {
+  Widget _supplyDetails(WaterScheduleModel supply) {
+    final now = widget.clock();
+    final next = supply.nextSupply(now);
     final updated = supply.publishedAt ?? supply.updatedAt;
-    return _whiteCard(
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.water_drop_rounded,
-                color: AppTheme.teal,
-                size: 18,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                tr('home.nextSupply'),
-                style: TextStyle(
-                  fontSize: 10.5,
-                  letterSpacing: 1.2,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.teal,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
+    final onNow = next != null && next.isOnAt(now);
+    final frequency = _frequencyText(supply);
+    const small = TextStyle(fontSize: 13, color: Color(0xFFDCEBDD));
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _supplyLabel(tr(onNow ? 'home.supplyNow' : 'home.nextSupply')),
+        const SizedBox(height: 4),
+        if (next == null)
+          // Timing written in words: shown as the official wrote it.
           Text(
             supply.timings ?? supply.title,
             style: const TextStyle(
-              fontSize: 26,
+              fontSize: 27,
+              height: 1.3,
               fontWeight: FontWeight.w700,
-              color: AppTheme.darkBlue,
-              height: 1.15,
+              color: Colors.white,
             ),
-          ),
-          if (supply.frequency != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: StatusChip(supply.frequency!, color: AppTheme.teal),
-            ),
-          const SizedBox(height: 8),
-          Text(
-            supply.areaDescription ?? supply.title,
-            style: const TextStyle(fontSize: 13, color: Colors.black87),
-          ),
-          if (supply.notes != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                supply.notes!,
-                style: const TextStyle(fontSize: 12, color: Colors.black54),
-              ),
-            ),
-          const Divider(height: 22),
-          Row(
+          )
+        else
+          Wrap(
+            spacing: 14,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Expanded(
-                child: Text(
-                  [
-                    'Source: ${supply.dataSource}',
-                    if (updated != null)
-                      'Updated ${DateFormat('d MMM, h:mm a').format(updated)}',
-                  ].join(' · '),
-                  style: const TextStyle(fontSize: 11, color: Colors.black45),
+              Text(
+                _digits(SupplyTiming.clock(next.range.start)),
+                style: const TextStyle(
+                  fontSize: 76,
+                  height: 1.15,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
                 ),
               ),
-              TextButton(
-                onPressed: () => context.push('/water-calendar'),
-                child: Text(tx('Calendar')),
+              Text(
+                '${_dayText(next.day, now)}\n${_partOfDay(next.range.start)}',
+                style: const TextStyle(
+                  fontSize: 20,
+                  height: 1.3,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
               ),
             ],
           ),
-        ],
-      ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (frequency != null) _supplyChip(frequency),
+            if (next?.range.end case final end?)
+              _supplyChip(tr('home.until').replaceFirst('{time}', _time(end))),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(
+          supply.areaDescription ?? supply.title,
+          style: const TextStyle(fontSize: 15, color: Colors.white),
+        ),
+        if (supply.notes != null)
+          Text(
+            supply.notes!,
+            style: const TextStyle(fontSize: 14, color: Colors.white),
+          ),
+        const SizedBox(height: 8),
+        Text('${tr('home.source')}: ${supply.dataSource}', style: small),
+        if (updated != null)
+          Text('${tr('home.updated')}: ${_dateTime(updated)}', style: small),
+      ],
     );
   }
 
-  Widget _whiteCard(Widget child) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A123F7A),
-            blurRadius: 18,
-            offset: Offset(0, 6),
-          ),
-        ],
+  Widget _supplyChip(String text) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+    decoration: BoxDecoration(
+      color: AppTheme.lime,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: AppTheme.dark,
       ),
-      child: child,
-    );
+    ),
+  );
+
+  String? _frequencyText(WaterScheduleModel supply) {
+    final days = SupplyTiming.parseInterval(supply.frequency);
+    return switch (days) {
+      null => supply.frequency,
+      1 => tr('home.daily'),
+      7 => tr('home.weekly'),
+      _ => tr('home.everyDays').replaceFirst('{n}', _digits('$days')),
+    };
   }
+
+  static String _dayText(DateTime day, DateTime now) {
+    if (DateUtils.isSameDay(day, now)) return tr('home.today');
+    if (DateUtils.isSameDay(day, DateTime(now.year, now.month, now.day + 1))) {
+      return tr('home.tomorrow');
+    }
+    return _date('EEE, d MMM', day);
+  }
+
+  static String _partOfDay(int minutes) => switch (minutes ~/ 60 % 24) {
+    < 4 => tr('home.night'),
+    < 12 => tr('home.morning'),
+    < 16 => tr('home.afternoon'),
+    < 20 => tr('home.evening'),
+    _ => tr('home.night'),
+  };
+
+  static String _date(String pattern, DateTime date) {
+    final language = AppSettings.language.value;
+    final known = DateFormat.localeExists(language);
+    return DateFormat(pattern, known ? language : null).format(date);
+  }
+
+  static String _dateTime(DateTime at) {
+    final minutes = at.hour * 60 + at.minute;
+    return '${_date('d MMM', at)}, ${_time(minutes)}';
+  }
+
+  /// "9:00 AM" in English; the other languages name the part of the day.
+  static String _time(int minutes) => AppSettings.language.value == 'en'
+      ? SupplyTiming.formatTime(minutes)
+      : '${_partOfDay(minutes)} ${_digits(SupplyTiming.clock(minutes))}';
+
+  /// Marathi numbers are written in Devanagari, as in the app's dates.
+  static String _digits(String text) => AppSettings.language.value != 'mr'
+      ? text
+      : text.replaceAllMapped(
+          RegExp('[0-9]'),
+          (m) => String.fromCharCode(0x0966 + int.parse(m[0]!)),
+        );
 
   Widget _servicesGrid() {
     final tiles = [
-      IconTile(
-        icon: Icons.calendar_month_rounded,
-        label: tr('tile.calendar'),
-        color: AppTheme.primaryBlue,
-        onTap: () => context.push('/water-calendar'),
-      ),
-      IconTile(
-        icon: Icons.campaign_rounded,
+      _ServiceTile(
+        icon: Icons.campaign_outlined,
         label: tr('tile.notices'),
-        color: AppTheme.orange,
         onTap: () => context.push('/important-notices'),
       ),
-      IconTile(
+      _ServiceTile(
         icon: Icons.water_rounded,
         label: tr('tile.dams'),
-        color: AppTheme.teal,
         onTap: () => context.push('/nearby-dams'),
       ),
-      IconTile(
-        icon: Icons.local_shipping_rounded,
+      _ServiceTile(
+        icon: Icons.local_shipping_outlined,
         label: tr('tile.tankers'),
-        color: AppTheme.purple,
         onTap: () => _push(const TankerSupportScreen()),
       ),
-      IconTile(
-        icon: Icons.report_problem_rounded,
+      _ServiceTile(
+        icon: Icons.report_problem_outlined,
         label: tr('tile.complaint'),
-        color: AppTheme.red,
         onTap: () => context.go('/complaints'),
       ),
-      IconTile(
-        icon: Icons.account_balance_rounded,
+      _ServiceTile(
+        icon: Icons.account_balance_outlined,
         label: tr('tile.schemes'),
-        color: AppTheme.green,
         onTap: () => _push(const InfoDirectoryScreen(kind: InfoKind.scheme)),
       ),
-      IconTile(
+      _ServiceTile(
         icon: Icons.support_agent_rounded,
         label: tr('tile.contacts'),
-        color: AppTheme.pink,
         onTap: () => _push(const InfoDirectoryScreen(kind: InfoKind.contact)),
-      ),
-      IconTile(
-        icon: Icons.video_library_rounded,
-        label: tr('tile.videos'),
-        color: AppTheme.brown,
-        onTap: () => _push(const VideoGalleryScreen()),
       ),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(tr('home.services'), icon: Icons.apps_rounded),
-        GridView.count(
-          crossAxisCount: 4,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 4,
-          crossAxisSpacing: 4,
-          childAspectRatio: 0.78,
-          children: tiles,
+        _SectionHeading(tr('home.services')),
+        for (var i = 0; i < tiles.length; i += 3) ...[
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 10,
+              children: [
+                for (final tile in tiles.skip(i).take(3)) Expanded(child: tile),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
+        _ServiceTile(
+          icon: Icons.play_circle_outline_rounded,
+          label: tr('tile.videos'),
+          wide: true,
+          onTap: () => _push(const VideoGalleryScreen()),
         ),
       ],
     );
@@ -540,71 +573,45 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _complaintBanner() {
     return Container(
-      margin: const EdgeInsets.only(top: 18),
-      padding: const EdgeInsets.all(18),
+      margin: const EdgeInsets.only(top: 26),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFF3E3), Color(0xFFFFE2BF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF6C98E)),
+        color: AppTheme.terracotta,
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  tr('home.problemTitle'),
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.brown,
-                  ),
-                ),
-              ),
-              const Icon(
-                Icons.plumbing_rounded,
-                color: AppTheme.orange,
-                size: 34,
-              ),
-            ],
+          Text(
+            tr('home.problemTitle'),
+            style: const TextStyle(
+              fontSize: 20,
+              height: 1.35,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             tr('home.problemBody'),
-            style: TextStyle(fontSize: 12.5, color: Color(0xFF6B4A2B)),
+            style: const TextStyle(fontSize: 15, color: Colors.white),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Row(
+            spacing: 10,
             children: [
               Expanded(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.brown,
-                  ),
+                child: FilledButton(
+                  style: _bigButton(AppTheme.sun, const Color(0xFF3B1A08)),
                   onPressed: () => context.go('/complaints'),
-                  icon: const Icon(Icons.edit_note_rounded),
-                  label: Text(tr('home.register')),
+                  child: Text(tr('home.register')),
                 ),
               ),
-              const SizedBox(width: 10),
               Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.brown,
-                    side: const BorderSide(color: AppTheme.brown),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
+                child: FilledButton(
+                  style: _bigButton(Colors.white, AppTheme.terracotta),
                   onPressed: () => context.go('/complaints'),
-                  icon: const Icon(Icons.track_changes_rounded),
-                  label: Text(tr('home.track')),
+                  child: Text(tr('home.track')),
                 ),
               ),
             ],
@@ -612,17 +619,6 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
-  }
-
-  static Color noticeColor(OfficialUpdatePriority priority) {
-    switch (priority) {
-      case OfficialUpdatePriority.urgent:
-        return AppTheme.red;
-      case OfficialUpdatePriority.high:
-        return AppTheme.orange;
-      case OfficialUpdatePriority.normal:
-        return AppTheme.green;
-    }
   }
 
   Widget _noticesSection() {
@@ -635,10 +631,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SectionTitle(
+            _SectionHeading(
               tr('home.latestNotices'),
-              icon: Icons.campaign_rounded,
-              color: AppTheme.orange,
               trailing: TextButton(
                 onPressed: () => context.push('/important-notices'),
                 child: Text(tr('home.viewAll')),
@@ -669,10 +663,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SectionTitle(
+            _SectionHeading(
               tr('home.emergencyContacts'),
-              icon: Icons.phone_in_talk_rounded,
-              color: AppTheme.red,
               trailing: TextButton(
                 onPressed: () =>
                     _push(const InfoDirectoryScreen(kind: InfoKind.contact)),
@@ -698,6 +690,101 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+/// Pale green in the light mode, dark green in the black mode.
+Color _tileColor(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? const Color(0xFF16261B)
+    : AppTheme.light;
+
+/// Green for icons and links that stays readable in both modes.
+Color _accent(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? AppTheme.lime
+    : AppTheme.primary;
+
+class _SectionHeading extends StatelessWidget {
+  final String title;
+  final Widget? trailing;
+
+  const _SectionHeading(this.title, {this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 24, bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 21,
+                height: 1.3,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+class _ServiceTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool wide;
+  final VoidCallback onTap;
+
+  const _ServiceTile({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.wide = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final image = Icon(icon, size: 36, color: _accent(context));
+    final text = Text(
+      label,
+      textAlign: wide ? TextAlign.start : TextAlign.center,
+      style: TextStyle(
+        fontSize: wide ? 16 : 14.5,
+        height: 1.25,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+    return Material(
+      color: _tileColor(context),
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: wide
+            ? Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
+                child: Row(
+                  spacing: 14,
+                  children: [
+                    image,
+                    Expanded(child: text),
+                  ],
+                ),
+              )
+            : Padding(
+                padding: const EdgeInsets.fromLTRB(4, 14, 4, 12),
+                child: Column(spacing: 8, children: [image, text]),
+              ),
+      ),
+    );
+  }
+}
+
 class _NoticeTile extends StatelessWidget {
   final OfficialUpdateModel notice;
 
@@ -705,42 +792,69 @@ class _NoticeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _HomeScreenState.noticeColor(notice.priority);
-    final when = notice.publishedAt;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border(left: BorderSide(color: color, width: 5)),
-        boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 8)],
+    final (color, icon) = switch (notice.priority) {
+      OfficialUpdatePriority.urgent => (
+        AppTheme.terracotta,
+        Icons.error_rounded,
       ),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      child: Column(
+      OfficialUpdatePriority.high => (
+        const Color(0xFF8A5A00),
+        Icons.warning_rounded,
+      ),
+      OfficialUpdatePriority.normal => (AppTheme.water, Icons.campaign_rounded),
+    };
+    final when = notice.publishedAt;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 14,
         children: [
-          Row(
-            children: [
-              StatusChip(notice.categoryLabel, color: color),
-              const Spacer(),
-              if (when != null)
-                Text(
-                  DateFormat('d MMM').format(when),
-                  style: const TextStyle(fontSize: 11, color: Colors.black45),
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: Colors.white, size: 25),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  spacing: 8,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        notice.categoryLabel,
+                        style: const TextStyle(fontSize: 13.5),
+                      ),
+                    ),
+                    if (when != null)
+                      Text(
+                        _HomeScreenState._date('d MMM', when),
+                        style: const TextStyle(fontSize: 13.5),
+                      ),
+                  ],
                 ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            notice.title,
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            notice.message,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+                Text(
+                  notice.title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                    height: 1.3,
+                  ),
+                ),
+                Text(
+                  notice.message,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -757,13 +871,13 @@ class _ContactTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE3EAF3)),
+        color: _tileColor(context),
+        borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
+        spacing: 12,
         children: [
           Expanded(
             child: Column(
@@ -772,24 +886,18 @@ class _ContactTile extends StatelessWidget {
                 Text(
                   entry.title,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
                   ),
                 ),
-                Text(
-                  entry.phone!,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppTheme.primaryBlue,
-                  ),
-                ),
+                Text(entry.phone!, style: const TextStyle(fontSize: 15)),
               ],
             ),
           ),
-          IconButton.filled(
-            style: IconButton.styleFrom(backgroundColor: AppTheme.green),
-            tooltip: tx('Call'),
-            icon: const Icon(Icons.call_rounded, color: Colors.white),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+            icon: const Icon(Icons.call_rounded),
+            label: Text(tx('Call')),
             onPressed: () => launchUrl(Uri(scheme: 'tel', path: entry.phone)),
           ),
         ],
@@ -806,16 +914,12 @@ class _EmptyLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE3EAF3)),
+        color: _tileColor(context),
+        borderRadius: BorderRadius.circular(18),
       ),
-      child: Text(
-        text,
-        style: const TextStyle(fontSize: 12.5, color: Colors.black54),
-      ),
+      child: Text(text, style: const TextStyle(fontSize: 14.5)),
     );
   }
 }

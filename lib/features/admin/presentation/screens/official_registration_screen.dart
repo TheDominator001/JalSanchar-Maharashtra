@@ -308,7 +308,7 @@ class _OfficialRegistrationScreenState
         style: const TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.bold,
-          color: Color(0xFF064B7A),
+          color: Color(0xFF17351F),
         ),
       ),
     );
@@ -325,7 +325,7 @@ class _OfficialRegistrationScreenState
         const Icon(
           Icons.water_drop_rounded,
           size: 55,
-          color: Color(0xFF0877C9),
+          color: Color(0xFF1E5B34),
         ),
         const SizedBox(height: 12),
         Text(
@@ -334,7 +334,7 @@ class _OfficialRegistrationScreenState
           style: TextStyle(
             fontSize: 25,
             fontWeight: FontWeight.bold,
-            color: Color(0xFF064B7A),
+            color: Color(0xFF17351F),
             letterSpacing: 2,
           ),
         ),
@@ -463,7 +463,7 @@ class _OfficialRegistrationScreenState
           const Icon(
             Icons.account_balance_rounded,
             size: 54,
-            color: Color(0xFF0877C9),
+            color: Color(0xFF1E5B34),
           ),
           const SizedBox(height: 12),
           Text(
@@ -668,14 +668,14 @@ class _OfficialRegistrationScreenState
     final user = _user;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5FB),
+      backgroundColor: const Color(0xFFF5FAF3),
       appBar: AppBar(
         title: Text(
           user == null
               ? tx('Create Official Account')
               : 'Official Registration',
         ),
-        backgroundColor: const Color(0xFF064B7A),
+        backgroundColor: const Color(0xFF17351F),
         foregroundColor: Colors.white,
       ),
       body: SafeArea(
