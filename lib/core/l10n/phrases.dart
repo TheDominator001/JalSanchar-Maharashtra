@@ -236,6 +236,25 @@ const Map<String, List<String>> _phrases = {
   'Eligibility (optional)': ['पात्रता (वैकल्पिक)', 'पात्रता (ऐच्छिक)'],
   'Email (optional)': ['ईमेल (वैकल्पिक)', 'ईमेल (ऐच्छिक)'],
   'Email Address': ['ईमेल पता', 'ईमेल पत्ता'],
+  'Forgot password?': ['पासवर्ड भूल गए?', 'पासवर्ड विसरलात?'],
+  'Email or password is not correct. Tap "Forgot password?" to set a new one.':
+      [
+        'ईमेल या पासवर्ड सही नहीं है। नया पासवर्ड बनाने के लिए "पासवर्ड भूल गए?" दबाएँ।',
+        'ईमेल किंवा पासवर्ड बरोबर नाही. नवीन पासवर्डसाठी "पासवर्ड विसरलात?" दाबा.',
+      ],
+  'Enter your email address first.': [
+    'पहले अपना ईमेल पता लिखें।',
+    'आधी तुमचा ईमेल पत्ता लिहा.',
+  ],
+  'If this email has an account, a password reset link has been sent. Check your inbox and spam folder.':
+      [
+        'यदि इस ईमेल का खाता है, तो पासवर्ड बदलने का लिंक भेज दिया गया है। इनबॉक्स और स्पैम फ़ोल्डर देखें।',
+        'या ईमेलचे खाते असल्यास पासवर्ड बदलण्याची लिंक पाठवली आहे. इनबॉक्स आणि स्पॅम फोल्डर पाहा.',
+      ],
+  'Could not send the reset email.': [
+    'रीसेट ईमेल भेजा नहीं जा सका।',
+    'रीसेट ईमेल पाठवता आला नाही.',
+  ],
   'Email login failed.': ['ईमेल लॉगिन विफल।', 'ईमेल लॉगिन अयशस्वी.'],
   'Employee ID': ['कर्मचारी ID', 'कर्मचारी ID'],
   'End date (optional)': ['अंतिम तारीख (वैकल्पिक)', 'शेवटची तारीख (ऐच्छिक)'],
