@@ -14,6 +14,19 @@ import '../admin_dashboard_screen.dart';
 import 'official_registration_screen.dart';
 import 'official_application_status_screen.dart';
 
+/// Firebase sends one code for a wrong password, an unknown email and an
+/// account without a password, and its own text wrongly suggests "expired".
+@visibleForTesting
+String emailLoginError(FirebaseAuthException e) => switch (e.code) {
+  'invalid-credential' ||
+  'wrong-password' ||
+  'user-not-found' => tx(
+    'Email or password is not correct. '
+    'Tap "Forgot password?" to set a new one.',
+  ),
+  _ => e.message ?? tx('Email login failed.'),
+};
+
 class AdminLoginScreen extends StatefulWidget {
   const AdminLoginScreen({super.key});
 
@@ -150,7 +163,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
 
       await _verifyOfficial(result.user);
     } on FirebaseAuthException catch (e) {
-      _showError(e.message ?? tx('Email login failed.'));
+      _showError(emailLoginError(e));
     } on FirebaseException catch (e) {
       _showError('Verification failed: ${e.message ?? e.code}');
     } catch (e) {
@@ -160,6 +173,56 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
         setState(() => _loading = false);
       }
     }
+  }
+
+  // ------------------------------------------------------------
+  // FORGOT PASSWORD
+  // ------------------------------------------------------------
+
+  Future<void> _resetPassword() async {
+    final email = _emailController.text.trim();
+
+    if (email.isEmpty) {
+      _showError(tx('Enter your email address first.'));
+      return;
+    }
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+
+    // Same words whether or not the account exists, so that this screen
+    // does not reveal which emails belong to officials.
+    final sent = tx(
+      'If this email has an account, a password reset link has been sent. '
+      'Check your inbox and spam folder.',
+    );
+
+    try {
+      await FirebaseService.auth.sendPasswordResetEmail(email: email);
+      _showNotice(sent);
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'user-not-found') {
+        _showNotice(sent);
+      } else {
+        _showError(e.message ?? tx('Could not send the reset email.'));
+      }
+    } catch (_) {
+      _showError(tx('Could not send the reset email.'));
+    } finally {
+      if (mounted) {
+        setState(() => _loading = false);
+      }
+    }
+  }
+
+  void _showNotice(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   // ------------------------------------------------------------
@@ -428,7 +491,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           border: const OutlineInputBorder(),
                         ),
                       ),
-                      const SizedBox(height: 22),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _loading ? null : _resetPassword,
+                          child: Text(tx('Forgot password?')),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       _primaryButton('Sign In Securely', _emailLogin),
                     ] else ...[
                       TextField(
